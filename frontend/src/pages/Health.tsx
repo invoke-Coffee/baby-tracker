@@ -1,13 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts'
 import { useActions } from '../actions'
 import { api, call, describe } from '../api'
 import { useChild } from '../child'
 import { MeasurementSheet } from '../components/MeasurementSheet'
+import { Sheet } from '../components/Sheet'
+import { AppointmentForm, TestResultForm } from '../components/VisitForms'
 import { ageLabel, ageTicks, chartUnit, percentileText } from '../growth'
-import { MEASURES, measureValue, type Percentiles } from '../records'
-import { useFmt, useSettings } from '../settings'
+import { describeTestResult, MEASURES, measureValue, type Percentiles, type TestResult } from '../records'
+import { useFmt, useSettings, useTestTypes } from '../settings'
+import { useResultActions } from '../visits'
 import { addDays, localDate } from '../trends'
 import { fromCc, temperature } from '../units'
 
@@ -30,6 +34,20 @@ export default function Health() {
   const settings = useSettings().data
   const actions = useActions(child?.id, fmt.unit, fmt.temp)
   const [adding, setAdding] = useState<null | 'now' | 'birth'>(null)
+  const [sheet, setSheet] = useState<null | 'visit' | 'test'>(null)
+  const navigate = useNavigate()
+  const types = useTestTypes().current.data ?? []
+  const results = useResultActions(child?.id)
+  const visits = useQuery({
+    queryKey: ['visits', child?.id],
+    enabled: !!child,
+    queryFn: () => call(api.GET('/api/v1/appointments', { params: { query: { child_id: child!.id, limit: 5 } } })),
+  })
+  const recent = useQuery({
+    queryKey: ['test-results', child?.id, 'recent'],
+    enabled: !!child,
+    queryFn: () => call(api.GET('/api/v1/children/{id}/test-results', { params: { path: { id: child!.id }, query: { limit: 200 } } })),
+  })
   const pct = useQuery({
     queryKey: ['percentiles', child?.id],
     enabled: !!child,
@@ -46,6 +64,9 @@ export default function Health() {
   })
 
   if (!child) return <p className="center muted">No child yet.</p>
+  // The newest result of each test type.
+  const latest = new Map<string, TestResult>()
+  for (const r of recent.data?.items ?? []) if (!latest.has(r.test_type_id)) latest.set(r.test_type_id, r)
   const p = pct.data
   const none = p && p.series.every((s) => s.points.length === 0)
   const weeksEarly = p ? Math.round(p.correction_days / 7) : 0
@@ -62,6 +83,51 @@ export default function Health() {
         <button onClick={() => setAdding('now')}>Add measurements</button>
       </div>
       {pct.isError && <p className="error">{describe(pct.error)}</p>}
+      <section className="card">
+        <div className="row-between">
+          <h2>Visits</h2>
+          <button onClick={() => setSheet('visit')}>Add visit</button>
+        </div>
+        {(visits.data?.items.length ?? 0) === 0 ? (
+          <p className="muted">No visits logged yet.</p>
+        ) : (
+          <ul className="list">
+            {visits.data!.items.map((a) => (
+              <li key={a.id}>
+                <Link to={`/health/visits/${a.id}`}>
+                  <strong>{a.reason || 'Visit'}</strong>
+                  <div className="muted small">
+                    {new Date(a.visited_at).toLocaleDateString([], { dateStyle: 'medium' })}
+                    {a.provider && ` · ${a.provider}`}
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="card">
+        <div className="row-between">
+          <h2>Tests</h2>
+          <button onClick={() => setSheet('test')}>Add result</button>
+        </div>
+        {latest.size === 0 ? (
+          <p className="muted">No test results yet.</p>
+        ) : (
+          <ul className="list">
+            {[...latest.values()].map((r) => (
+              <li key={r.test_type_id}>
+                <Link to={`/health/tests/${r.test_type_id}`}>
+                  <strong>{describeTestResult(r, fmt)}</strong>
+                  <div className="muted small">{new Date(r.taken_at).toLocaleDateString([], { dateStyle: 'medium' })}</div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <h2 className="section">Growth</h2>
       {p?.corrected && (
         <p className="notice small">
@@ -99,6 +165,19 @@ export default function Health() {
         </div>
       </figure>
 
+      <Sheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet === 'visit' ? 'Add visit' : 'Add test result'}>
+        {sheet === 'visit' && (
+          <AppointmentForm
+            submitLabel="Save visit"
+            busy={results.visit.isPending}
+            onSubmit={(f) => results.visit.mutate(f, { onSuccess: (a) => navigate(`/health/visits/${a.id}`) })}
+          />
+        )}
+        {sheet === 'test' && (
+          <TestResultForm types={types} submitLabel="Save" busy={results.create.isPending} onSubmit={(f) => results.create.mutate(f, { onSuccess: () => setSheet(null) })} />
+        )}
+        {(results.visit.isError || results.create.isError) && <p className="error">{describe(results.visit.error ?? results.create.error)}</p>}
+      </Sheet>
       <MeasurementSheet
         open={adding !== null}
         onClose={() => setAdding(null)}

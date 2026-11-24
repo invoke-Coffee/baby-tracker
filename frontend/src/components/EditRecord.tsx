@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ApiError, describe, send } from '../api'
 import { DiaperForm, type DiaperFields } from './DiaperSheet'
 import type { Diaper } from '../diapers'
-import { MEASURES, PATHS, sideMinutes, type Dose, type Entry, type Feed, type Fmt, type Measurement, type Pump, type Sleep, type Temperature } from '../records'
+import { basePath, MEASURES, sideMinutes, type Appointment, type Dose, type Entry, type Feed, type Fmt, type Measurement, type Pump, type Sleep, type Temperature, type TestResult } from '../records'
 import { invalidateRecords } from '../sync'
 import { useToast } from '../toast-context'
 import type { VolumeUnit } from '../units'
@@ -11,10 +11,11 @@ import { Note, Volume, When } from './Fields'
 import { inRange } from '../growth'
 import { LengthInput, SourcePick, WeightInput } from './MeasurementSheet'
 import { TemperatureForm } from './MedsSheet'
+import { AppointmentForm, TestResultForm } from './VisitForms'
 import { Sheet } from './Sheet'
 
-const TITLE = { diaper: 'Edit diaper', feed: 'Edit feed', sleep: 'Edit sleep', pump: 'Edit pump', dose: 'Edit dose', temperature: 'Edit temperature', measurement: 'Edit measurement' } as const
-const NAME = { diaper: 'Diaper', feed: 'Feed', sleep: 'Sleep', pump: 'Pump', dose: 'Dose', temperature: 'Temperature', measurement: 'Measurement' } as const
+const TITLE = { diaper: 'Edit diaper', feed: 'Edit feed', sleep: 'Edit sleep', pump: 'Edit pump', dose: 'Edit dose', temperature: 'Edit temperature', measurement: 'Edit measurement', appointment: 'Edit visit', test_result: 'Edit test result' } as const
+const NAME = { diaper: 'Diaper', feed: 'Feed', sleep: 'Sleep', pump: 'Pump', dose: 'Dose', temperature: 'Temperature', measurement: 'Measurement', appointment: 'Visit', test_result: 'Test result' } as const
 
 /** Edit or delete any timeline entry, with conflict handling and undo. */
 export function EditRecord({ entry, onClose, fmt }: { entry: Entry; onClose: () => void; fmt: Fmt }) {
@@ -23,7 +24,7 @@ export function EditRecord({ entry, onClose, fmt }: { entry: Entry; onClose: () 
   const toast = useToast()
   const [current, setCurrent] = useState(entry.data)
   const [conflict, setConflict] = useState(false)
-  const base = `${PATHS[entry.type]}/${entry.id}`
+  const base = `${basePath(entry)}/${entry.id}`
   const done = () => {
     invalidateRecords(qc)
     onClose()
@@ -55,7 +56,7 @@ export function EditRecord({ entry, onClose, fmt }: { entry: Entry; onClose: () 
       <div key={current.updated_at}>
         {entry.type === 'diaper' && (
           <DiaperForm
-            initial={{ ...(current as Diaper), note: current.note ?? '' }}
+            initial={{ ...(current as Diaper), note: (current as Diaper).note ?? '' }}
             submitLabel="Save changes"
             busy={busy}
             onSubmit={(f: DiaperFields) =>
@@ -67,11 +68,28 @@ export function EditRecord({ entry, onClose, fmt }: { entry: Entry; onClose: () 
         {entry.type === 'sleep' && <SleepForm sleep={current as Sleep} busy={busy} onSave={save.mutate} />}
         {entry.type === 'pump' && <PumpForm pump={current as Pump} unit={unit} busy={busy} onSave={save.mutate} />}
         {entry.type === 'measurement' && <MeasurementForm m={current as Measurement} fmt={fmt} busy={busy} onSave={save.mutate} />}
+        {entry.type === 'appointment' && (
+          <AppointmentForm
+            initial={current as Appointment}
+            submitLabel="Save changes"
+            busy={busy}
+            onSubmit={(f) => save.mutate({ visited_at: f.visited_at, provider: f.provider || null, reason: f.reason || null, notes: f.notes || null })}
+          />
+        )}
+        {entry.type === 'test_result' && (
+          <TestResultForm
+            types={[...fmt.tests.values()]}
+            initial={current as TestResult}
+            submitLabel="Save changes"
+            busy={busy}
+            onSubmit={(f) => save.mutate({ taken_at: f.taken_at, method: f.method, note: f.note, values: f.values })}
+          />
+        )}
         {entry.type === 'dose' && <DoseForm dose={current as Dose} fmt={fmt} busy={busy} onSave={save.mutate} />}
         {entry.type === 'temperature' && (
           <TemperatureForm
             unit={fmt.temp}
-            initial={{ ...(current as Temperature), note: current.note ?? '' }}
+            initial={{ ...(current as Temperature), note: (current as Temperature).note ?? '' }}
             submitLabel="Save changes"
             busy={busy}
             onSubmit={(t) => save.mutate({ ...t, note: t.note.trim() || null })}

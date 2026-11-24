@@ -56,6 +56,13 @@ async fn serve() -> Result<()> {
     tracing::info!("migrations applied");
 
     let pool = app_pool(&config.database_url).await?;
+    let seeded = baby_tracker::seed(&pool).await?;
+    tracing::info!(
+        inserted = seeded.inserted,
+        updated = seeded.updated,
+        kept = seeded.kept,
+        "test types seeded"
+    );
     if ensure_admin(&pool, config.admin.as_ref()).await? {
         tracing::info!("created the first admin from ADMIN_USERNAME");
     }

@@ -6,9 +6,357 @@
     "license": {
       "name": ""
     },
-    "version": "0.8.0"
+    "version": "0.9.0"
   },
   "paths": {
+    "/api/v1/appointments": {
+      "get": {
+        "tags": [
+          "appointments"
+        ],
+        "summary": "A child's visits, newest first.",
+        "operationId": "appointments_list",
+        "parameters": [
+          {
+            "name": "child_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Only entries at or after this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Only entries before this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Up to 200; default 50.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "`next_cursor` from the previous page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Appointment"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "appointments"
+        ],
+        "summary": "Log a visit (usually after it). Future times are fine: a visit can be logged ahead.",
+        "operationId": "appointments_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAppointment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Already created with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Appointment"
+                }
+              }
+            }
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Appointment"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/appointments/{id}": {
+      "get": {
+        "tags": [
+          "appointments"
+        ],
+        "operationId": "appointments_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Visit"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "appointments"
+        ],
+        "summary": "Delete a visit. Its measurements and results stay and keep pointing at\nit, so restoring it brings the whole hub back.",
+        "operationId": "appointments_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "appointments"
+        ],
+        "operationId": "appointments_update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAppointment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Appointment"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "edit_conflict, with details.current",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/appointments/{id}/restore": {
+      "post": {
+        "tags": [
+          "appointments"
+        ],
+        "operationId": "appointments_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Appointment"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "tags": [
@@ -1092,6 +1440,420 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/test-results": {
+      "get": {
+        "tags": [
+          "tests"
+        ],
+        "summary": "A child's results, newest first. With `test_type_id`, every result of that type, without paging.",
+        "operationId": "test_results_list",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "test_type_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Only entries at or after this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Only entries before this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Up to 200; default 50.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "`next_cursor` from the previous page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_TestResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "tests"
+        ],
+        "operationId": "test_results_create",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTestResult"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Already logged with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestResult"
+                }
+              }
+            }
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/test-results/{result_id}": {
+      "get": {
+        "tags": [
+          "tests"
+        ],
+        "operationId": "test_results_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "tests"
+        ],
+        "operationId": "test_results_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "tests"
+        ],
+        "operationId": "test_results_update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTestResult"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "edit_conflict, with details.current",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/test-results/{result_id}/restore": {
+      "post": {
+        "tags": [
+          "tests"
+        ],
+        "operationId": "test_results_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "result_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestResult"
                 }
               }
             }
@@ -4537,6 +5299,170 @@
         ]
       }
     },
+    "/api/v1/test-types": {
+      "get": {
+        "tags": [
+          "tests"
+        ],
+        "operationId": "test_types_list",
+        "parameters": [
+          {
+            "name": "archived",
+            "in": "query",
+            "description": "The archived ones instead of the current ones.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TestType"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "tests"
+        ],
+        "summary": "Add a custom test type.",
+        "operationId": "test_types_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTestType"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestType"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "key_taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/test-types/{id}": {
+      "patch": {
+        "tags": [
+          "tests"
+        ],
+        "summary": "Edit a type, its readings, or archive it. Seeded types can be edited and\narchived but not deleted (nothing is deleted).",
+        "operationId": "test_types_update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTestType"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestType"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "edit_conflict or reading_in_use",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/api/v1/trash": {
       "get": {
         "tags": [
@@ -4843,6 +5769,68 @@
           }
         }
       },
+      "Appointment": {
+        "type": "object",
+        "required": [
+          "id",
+          "child_id",
+          "visited_at",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "child_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deleted_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "visited_at": {
+            "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
       "Band": {
         "type": "object",
         "description": "The WHO curves at one age, in grams or millimetres.",
@@ -4950,6 +5938,47 @@
           "formed",
           "hard"
         ]
+      },
+      "CreateAppointment": {
+        "type": "object",
+        "required": [
+          "child_id",
+          "visited_at"
+        ],
+        "properties": {
+          "child_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "visited_at": {
+            "$ref": "#/components/schemas/Ts"
+          }
+        }
       },
       "CreateChild": {
         "type": "object",
@@ -5142,10 +6171,17 @@
           "child_id",
           "measured_at",
           "type",
-          "value",
-          "source"
+          "value"
         ],
         "properties": {
+          "appointment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The visit it was taken at; sets the source to `doctor`."
+          },
           "child_id": {
             "type": "string",
             "format": "uuid"
@@ -5167,7 +6203,15 @@
             ]
           },
           "source": {
-            "$ref": "#/components/schemas/Source"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Source",
+                "description": "Required unless `appointment_id` is given (then it's `doctor`)."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type": {
             "$ref": "#/components/schemas/MeasurementType"
@@ -5336,6 +6380,86 @@
             "type": "integer",
             "format": "int32",
             "description": "Hundredths of a degree Celsius, 3000 to 4500 (37.5 °C is 3750)."
+          }
+        }
+      },
+      "CreateTestResult": {
+        "type": "object",
+        "required": [
+          "test_type_id",
+          "taken_at",
+          "values"
+        ],
+        "properties": {
+          "appointment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "method": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "One of the type's methods when it lists some (bilirubin: TcB or TSB)."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taken_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "test_type_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValueIn"
+            },
+            "description": "One per reading of the type."
+          }
+        }
+      },
+      "CreateTestType": {
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "readings"
+        ],
+        "properties": {
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "description": "Lowercase letters, digits and `_`, e.g. `ferritin`."
+          },
+          "name": {
+            "type": "string"
+          },
+          "readings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadingIn"
+            }
           }
         }
       },
@@ -5555,6 +6679,60 @@
                 "type": "string",
                 "enum": [
                   "measurement"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "deleted_at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/Appointment"
+              },
+              "deleted_at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "appointment"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "deleted_at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/TestResult"
+              },
+              "deleted_at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "test_result"
                 ]
               }
             }
@@ -5935,6 +7113,60 @@
                 ]
               }
             }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "data": {
+                "$ref": "#/components/schemas/Appointment"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "appointment"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "data": {
+                "$ref": "#/components/schemas/TestResult"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "test_result"
+                ]
+              }
+            }
           }
         ],
         "description": "One timeline entry. `type` says which record `data` is; `at` is when it\nhappened (a timer's start)."
@@ -6290,6 +7522,14 @@
           "updated_at"
         ],
         "properties": {
+          "appointment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The visit it was taken at, if any."
+          },
           "child_id": {
             "type": "string",
             "format": "uuid"
@@ -6506,6 +7746,85 @@
           "breast_milk",
           "formula"
         ]
+      },
+      "Page_Appointment": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "child_id",
+                "visited_at",
+                "created_by",
+                "created_at",
+                "updated_at"
+              ],
+              "properties": {
+                "child_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "created_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "created_by": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "deleted_at": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "notes": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "provider": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "updated_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "visited_at": {
+                  "$ref": "#/components/schemas/Ts"
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       },
       "Page_Diaper": {
         "type": "object",
@@ -6873,6 +8192,60 @@
                       ]
                     }
                   }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "at",
+                    "data",
+                    "type"
+                  ],
+                  "properties": {
+                    "at": {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Appointment"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "appointment"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "at",
+                    "data",
+                    "type"
+                  ],
+                  "properties": {
+                    "at": {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TestResult"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "test_result"
+                      ]
+                    }
+                  }
                 }
               ],
               "description": "One timeline entry. `type` says which record `data` is; `at` is when it\nhappened (a timer's start)."
@@ -7022,6 +8395,14 @@
                 "updated_at"
               ],
               "properties": {
+                "appointment_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid",
+                  "description": "The visit it was taken at, if any."
+                },
                 "child_id": {
                   "type": "string",
                   "format": "uuid"
@@ -7344,6 +8725,105 @@
           }
         }
       },
+      "Page_TestResult": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "child_id",
+                "test_type_id",
+                "taken_at",
+                "values",
+                "age_hours",
+                "created_by",
+                "created_at",
+                "updated_at"
+              ],
+              "properties": {
+                "age_hours": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "The child's age in whole hours when it was taken (bilirubin is read against it)."
+                },
+                "appointment_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "child_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "created_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "created_by": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "deleted_at": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "method": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "taken_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "test_type_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "updated_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResultValue"
+                  },
+                  "description": "One per reading, in the type's order."
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "Percentiles": {
         "type": "object",
         "required": [
@@ -7506,6 +8986,140 @@
           },
           "updated_at": {
             "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
+      "Reading": {
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "label",
+          "result_kind",
+          "sort_order"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "normal_high": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "normal_low": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "options": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "`{\"methods\": [...]}` and/or `{\"max\": n}` for scores."
+          },
+          "result_kind": {
+            "$ref": "#/components/schemas/ResultKind"
+          },
+          "sort_order": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ReadingIn": {
+        "type": "object",
+        "description": "A reading as given to create or edit a type (or in the seed file).",
+        "required": [
+          "key",
+          "label",
+          "result_kind"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "normal_high": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "normal_low": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "options": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "result_kind": {
+            "$ref": "#/components/schemas/ResultKind"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ResultKind": {
+        "type": "string",
+        "enum": [
+          "number",
+          "pass_fail",
+          "score"
+        ]
+      },
+      "ResultValue": {
+        "type": "object",
+        "required": [
+          "reading_key"
+        ],
+        "properties": {
+          "numeric_value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "passed": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "reading_key": {
+            "type": "string"
           }
         }
       },
@@ -8520,6 +10134,146 @@
           }
         }
       },
+      "TestResult": {
+        "type": "object",
+        "required": [
+          "id",
+          "child_id",
+          "test_type_id",
+          "taken_at",
+          "values",
+          "age_hours",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "age_hours": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The child's age in whole hours when it was taken (bilirubin is read against it)."
+          },
+          "appointment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "child_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deleted_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taken_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "test_type_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResultValue"
+            },
+            "description": "One per reading, in the type's order."
+          }
+        }
+      },
+      "TestType": {
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "name",
+          "is_seeded",
+          "updated_at",
+          "readings"
+        ],
+        "properties": {
+          "archived_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "is_seeded": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "readings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reading"
+            }
+          },
+          "seed_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
       "TimerLimits": {
         "type": "object",
         "description": "After this long a running timer shows \"Still going?\".",
@@ -8581,6 +10335,45 @@
           },
           "weight": {
             "$ref": "#/components/schemas/WeightUnit"
+          }
+        }
+      },
+      "UpdateAppointment": {
+        "type": "object",
+        "required": [
+          "updated_at"
+        ],
+        "properties": {
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "visited_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -8792,6 +10585,13 @@
           "updated_at"
         ],
         "properties": {
+          "appointment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
           "measured_at": {
             "oneOf": [
               {
@@ -9078,6 +10878,95 @@
           }
         }
       },
+      "UpdateTestResult": {
+        "type": "object",
+        "required": [
+          "updated_at"
+        ],
+        "properties": {
+          "appointment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "method": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taken_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "values": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ValueIn"
+            },
+            "description": "Replaces all values."
+          }
+        }
+      },
+      "UpdateTestType": {
+        "type": "object",
+        "required": [
+          "updated_at"
+        ],
+        "properties": {
+          "archived": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "readings": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ReadingIn"
+            },
+            "description": "The full list of readings, matched by key. A reading with results can\nbe relabelled but not removed, and keeps its kind."
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
       "UpdateUser": {
         "type": "object",
         "description": "Only the fields present change. `email: null` clears it.",
@@ -9146,6 +11035,32 @@
           }
         }
       },
+      "ValueIn": {
+        "type": "object",
+        "required": [
+          "reading_key"
+        ],
+        "properties": {
+          "numeric_value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "For `number` and `score` readings."
+          },
+          "passed": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "For `pass_fail` readings."
+          },
+          "reading_key": {
+            "type": "string"
+          }
+        }
+      },
       "Version": {
         "type": "object",
         "required": [
@@ -9160,6 +11075,32 @@
           "version": {
             "type": "string",
             "description": "Semantic version of the running build."
+          }
+        }
+      },
+      "Visit": {
+        "type": "object",
+        "description": "A visit and everything recorded at it.",
+        "required": [
+          "appointment",
+          "measurements",
+          "test_results"
+        ],
+        "properties": {
+          "appointment": {
+            "$ref": "#/components/schemas/Appointment"
+          },
+          "measurements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Measurement"
+            }
+          },
+          "test_results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TestResult"
+            }
           }
         }
       },

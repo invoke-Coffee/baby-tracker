@@ -1,0 +1,61 @@
+{
+  "about": "Seeded test types. The app matches on `key` and only overwrites a type the household has edited when its `version` here is higher. Normal ranges are left empty on purpose: enter the range printed on your lab report.",
+  "types": [
+    {
+      "key": "bilirubin",
+      "version": 1,
+      "name": "Bilirubin",
+      "description": "Jaundice check. The level that needs treatment depends on the baby's age in hours, gestational age and risk factors, so read it with your doctor.",
+      "readings": [
+        { "key": "value", "label": "Bilirubin", "result_kind": "number", "unit": "µmol/L", "options": { "methods": ["TcB (skin)", "TSB (blood)"] } }
+      ]
+    },
+    {
+      "key": "newborn_screening",
+      "version": 1,
+      "name": "Newborn screening",
+      "description": "The heel-prick blood spot screen.",
+      "readings": [{ "key": "result", "label": "Screen negative", "result_kind": "pass_fail" }]
+    },
+    {
+      "key": "hearing",
+      "version": 1,
+      "name": "Hearing screen",
+      "readings": [
+        { "key": "left_ear", "label": "Left ear", "result_kind": "pass_fail" },
+        { "key": "right_ear", "label": "Right ear", "result_kind": "pass_fail" }
+      ]
+    },
+    {
+      "key": "pulse_oximetry",
+      "version": 1,
+      "name": "Pulse oximetry (heart screen)",
+      "readings": [
+        { "key": "hand", "label": "Right hand", "result_kind": "number", "unit": "%" },
+        { "key": "foot", "label": "Foot", "result_kind": "number", "unit": "%" },
+        { "key": "passed", "label": "Passed", "result_kind": "pass_fail" }
+      ]
+    },
+    {
+      "key": "hemoglobin",
+      "version": 1,
+      "name": "Hemoglobin",
+      "readings": [{ "key": "value", "label": "Hemoglobin", "result_kind": "number", "unit": "g/L" }]
+    },
+    {
+      "key": "blood_glucose",
+      "version": 1,
+      "name": "Blood glucose",
+      "readings": [{ "key": "value", "label": "Glucose", "result_kind": "number", "unit": "mmol/L" }]
+    },
+    {
+      "key": "apgar",
+      "version": 1,
+      "name": "Apgar score",
+      "readings": [
+        { "key": "one_minute", "label": "At 1 minute", "result_kind": "score", "options": { "max": 10 } },
+        { "key": "five_minutes", "label": "At 5 minutes", "result_kind": "score", "options": { "max": 10 } }
+      ]
+    }
+  ]
+}

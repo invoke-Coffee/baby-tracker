@@ -13,6 +13,8 @@ import { ToastProvider } from './toast'
 // Recharts is big: load it only when Trends opens.
 const Trends = lazy(() => import('./pages/Trends'))
 const Health = lazy(() => import('./pages/Health'))
+const Visit = lazy(() => import('./pages/Visit'))
+const TestTypePage = lazy(() => import('./pages/TestTypePage'))
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } },
@@ -41,6 +43,22 @@ export default function App() {
               element={signedIn(() => (
                 <Suspense fallback={<p className="center muted">Loading…</p>}>
                   <Health />
+                </Suspense>
+              ))}
+            />
+            <Route
+              path="/health/visits/:id"
+              element={signedIn(() => (
+                <Suspense fallback={<p className="center muted">Loading…</p>}>
+                  <Visit />
+                </Suspense>
+              ))}
+            />
+            <Route
+              path="/health/tests/:typeId"
+              element={signedIn(() => (
+                <Suspense fallback={<p className="center muted">Loading…</p>}>
+                  <TestTypePage />
                 </Suspense>
               ))}
             />

@@ -1,5 +1,6 @@
 //! Queries, one module per table, plus the shared record plumbing.
 
+pub mod appointments;
 pub mod audit;
 pub mod children;
 pub mod diapers;
@@ -14,6 +15,8 @@ pub mod settings;
 pub mod sleeps;
 pub mod stats;
 pub mod temperatures;
+pub mod test_results;
+pub mod test_types;
 pub mod throttle;
 pub mod users;
 

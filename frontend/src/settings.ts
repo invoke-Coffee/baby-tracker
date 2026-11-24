@@ -33,10 +33,21 @@ export function useMedications(childId: string | undefined) {
   return { current, archived }
 }
 
-/** What `describeEntry` needs: units and medicine names. */
+/** Test types, current and archived (old results still need their names). */
+export function useTestTypes() {
+  const q = (archived: boolean) => ({
+    queryKey: ['test-types', archived],
+    queryFn: () => call(api.GET('/api/v1/test-types', { params: { query: { archived } } })),
+    staleTime: 60_000,
+  })
+  return { current: useQuery(q(false)), archived: useQuery(q(true)) }
+}
+
+/** What `describeEntry` needs: units, medicine names and test types. */
 export function useFmt(childId: string | undefined): Fmt {
   const s = useSettings().data
   const { current, archived } = useMedications(childId)
+  const tt = useTestTypes()
   return useMemo(
     () => ({
       unit: s?.units.volume ?? 'ml',
@@ -44,7 +55,8 @@ export function useFmt(childId: string | undefined): Fmt {
       weight: s?.units.weight ?? 'kg',
       length: s?.units.length ?? 'cm',
       meds: new Map([...(archived.data ?? []), ...(current.data ?? [])].map((m) => [m.id, m])),
+      tests: new Map([...(tt.archived.data ?? []), ...(tt.current.data ?? [])].map((t) => [t.id, t])),
     }),
-    [s, current.data, archived.data],
+    [s, current.data, archived.data, tt.current.data, tt.archived.data],
   )
 }

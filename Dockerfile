@@ -23,6 +23,7 @@ COPY backend/ ./
 COPY migrations/ /src/migrations/
 # The WHO growth tables are embedded in the binary.
 COPY data/who/ /src/data/who/
+COPY data/tests.json /src/data/tests.json
 ARG GIT_SHA=dev
 ENV GIT_SHA=${GIT_SHA} SQLX_OFFLINE=true
 RUN cargo build --release --locked

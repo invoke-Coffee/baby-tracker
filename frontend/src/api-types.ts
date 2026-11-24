@@ -4,6 +4,60 @@
  */
 
 export interface paths {
+    "/api/v1/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A child's visits, newest first. */
+        get: operations["appointments_list"];
+        put?: never;
+        /** Log a visit (usually after it). Future times are fine: a visit can be logged ahead. */
+        post: operations["appointments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["appointments_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a visit. Its measurements and results stay and keep pointing at
+         *     it, so restoring it brings the whole hub back.
+         */
+        delete: operations["appointments_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["appointments_update"];
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["appointments_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -273,6 +327,55 @@ export interface paths {
         get: operations["children_status"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/children/{id}/test-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A child's results, newest first. With `test_type_id`, every result of that type, without paging. */
+        get: operations["test_results_list"];
+        put?: never;
+        post: operations["test_results_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/children/{id}/test-results/{result_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["test_results_get"];
+        put?: never;
+        post?: never;
+        delete: operations["test_results_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["test_results_update"];
+        trace?: never;
+    };
+    "/api/v1/children/{id}/test-results/{result_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["test_results_restore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -907,6 +1010,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/test-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["test_types_list"];
+        put?: never;
+        /** Add a custom test type. */
+        post: operations["test_types_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/test-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a type, its readings, or archive it. Seeded types can be edited and
+         *     archived but not deleted (nothing is deleted).
+         */
+        patch: operations["test_types_update"];
+        trace?: never;
+    };
     "/api/v1/trash": {
         parameters: {
             query?: never;
@@ -1016,6 +1156,21 @@ export interface components {
             started_by: string;
             type: components["schemas"]["TimerType"];
         };
+        Appointment: {
+            /** Format: uuid */
+            child_id: string;
+            created_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            created_by: string;
+            deleted_at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            id: string;
+            notes?: string | null;
+            provider?: string | null;
+            reason?: string | null;
+            updated_at: components["schemas"]["Ts"];
+            visited_at: components["schemas"]["Ts"];
+        };
         /** @description The WHO curves at one age, in grams or millimetres. */
         Band: {
             /** Format: int64 */
@@ -1055,6 +1210,16 @@ export interface components {
         Color: "black" | "green" | "yellow" | "brown" | "red" | "pale";
         /** @enum {string} */
         Consistency: "watery" | "seedy" | "soft" | "formed" | "hard";
+        CreateAppointment: {
+            /** Format: uuid */
+            child_id: string;
+            /** Format: uuid */
+            id?: string | null;
+            notes?: string | null;
+            provider?: string | null;
+            reason?: string | null;
+            visited_at: components["schemas"]["Ts"];
+        };
         CreateChild: {
             born_at: components["schemas"]["Ts"];
             /** Format: int32 */
@@ -1103,13 +1268,18 @@ export interface components {
             started_at?: components["schemas"]["Ts"] | null;
         };
         CreateMeasurement: {
+            /**
+             * Format: uuid
+             * @description The visit it was taken at; sets the source to `doctor`.
+             */
+            appointment_id?: string | null;
             /** Format: uuid */
             child_id: string;
             /** Format: uuid */
             id?: string | null;
             measured_at: components["schemas"]["Ts"];
             note?: string | null;
-            source: components["schemas"]["Source"];
+            source?: components["schemas"]["Source"] | null;
             type: components["schemas"]["MeasurementType"];
             /**
              * Format: int32
@@ -1159,6 +1329,27 @@ export interface components {
              * @description Hundredths of a degree Celsius, 3000 to 4500 (37.5 °C is 3750).
              */
             temp_cc: number;
+        };
+        CreateTestResult: {
+            /** Format: uuid */
+            appointment_id?: string | null;
+            /** Format: uuid */
+            id?: string | null;
+            /** @description One of the type's methods when it lists some (bilirubin: TcB or TSB). */
+            method?: string | null;
+            note?: string | null;
+            taken_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            test_type_id: string;
+            /** @description One per reading of the type. */
+            values: components["schemas"]["ValueIn"][];
+        };
+        CreateTestType: {
+            description?: string | null;
+            /** @description Lowercase letters, digits and `_`, e.g. `ferritin`. */
+            key: string;
+            name: string;
+            readings: components["schemas"]["ReadingIn"][];
         };
         CreateUser: {
             display_name: string;
@@ -1218,6 +1409,20 @@ export interface components {
             id: string;
             /** @enum {string} */
             type: "measurement";
+        } | {
+            data: components["schemas"]["Appointment"];
+            deleted_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "appointment";
+        } | {
+            data: components["schemas"]["TestResult"];
+            deleted_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "test_result";
         };
         Diaper: {
             at: components["schemas"]["Ts"];
@@ -1319,6 +1524,20 @@ export interface components {
             id: string;
             /** @enum {string} */
             type: "measurement";
+        } | {
+            at: components["schemas"]["Ts"];
+            data: components["schemas"]["Appointment"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "appointment";
+        } | {
+            at: components["schemas"]["Ts"];
+            data: components["schemas"]["TestResult"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "test_result";
         };
         ErrorBody: {
             error: components["schemas"]["ErrorDetail"];
@@ -1430,6 +1649,11 @@ export interface components {
             username: string;
         };
         Measurement: {
+            /**
+             * Format: uuid
+             * @description The visit it was taken at, if any.
+             */
+            appointment_id?: string | null;
             /** Format: uuid */
             child_id: string;
             created_at: components["schemas"]["Ts"];
@@ -1496,6 +1720,24 @@ export interface components {
         Method: "rectal" | "armpit" | "ear" | "forehead";
         /** @enum {string} */
         MilkType: "breast_milk" | "formula";
+        Page_Appointment: {
+            items: {
+                /** Format: uuid */
+                child_id: string;
+                created_at: components["schemas"]["Ts"];
+                /** Format: uuid */
+                created_by: string;
+                deleted_at?: components["schemas"]["Ts"] | null;
+                /** Format: uuid */
+                id: string;
+                notes?: string | null;
+                provider?: string | null;
+                reason?: string | null;
+                updated_at: components["schemas"]["Ts"];
+                visited_at: components["schemas"]["Ts"];
+            }[];
+            next_cursor?: string | null;
+        };
         Page_Diaper: {
             items: {
                 at: components["schemas"]["Ts"];
@@ -1585,6 +1827,20 @@ export interface components {
                 id: string;
                 /** @enum {string} */
                 type: "measurement";
+            } | {
+                at: components["schemas"]["Ts"];
+                data: components["schemas"]["Appointment"];
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "appointment";
+            } | {
+                at: components["schemas"]["Ts"];
+                data: components["schemas"]["TestResult"];
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "test_result";
             })[];
             next_cursor?: string | null;
         };
@@ -1614,6 +1870,11 @@ export interface components {
         };
         Page_Measurement: {
             items: {
+                /**
+                 * Format: uuid
+                 * @description The visit it was taken at, if any.
+                 */
+                appointment_id?: string | null;
                 /** Format: uuid */
                 child_id: string;
                 created_at: components["schemas"]["Ts"];
@@ -1700,6 +1961,34 @@ export interface components {
             }[];
             next_cursor?: string | null;
         };
+        Page_TestResult: {
+            items: {
+                /**
+                 * Format: int64
+                 * @description The child's age in whole hours when it was taken (bilirubin is read against it).
+                 */
+                age_hours: number;
+                /** Format: uuid */
+                appointment_id?: string | null;
+                /** Format: uuid */
+                child_id: string;
+                created_at: components["schemas"]["Ts"];
+                /** Format: uuid */
+                created_by: string;
+                deleted_at?: components["schemas"]["Ts"] | null;
+                /** Format: uuid */
+                id: string;
+                method?: string | null;
+                note?: string | null;
+                taken_at: components["schemas"]["Ts"];
+                /** Format: uuid */
+                test_type_id: string;
+                updated_at: components["schemas"]["Ts"];
+                /** @description One per reading, in the type's order. */
+                values: components["schemas"]["ResultValue"][];
+            }[];
+            next_cursor?: string | null;
+        };
         Percentiles: {
             /** @description Ages are corrected (born before 37 weeks and younger than 24 months now). */
             corrected: boolean;
@@ -1761,6 +2050,42 @@ export interface components {
             /** Format: int32 */
             total_ml?: number | null;
             updated_at: components["schemas"]["Ts"];
+        };
+        Reading: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            label: string;
+            /** Format: double */
+            normal_high?: number | null;
+            /** Format: double */
+            normal_low?: number | null;
+            /** @description `{"methods": [...]}` and/or `{"max": n}` for scores. */
+            options?: Record<string, never> | null;
+            result_kind: components["schemas"]["ResultKind"];
+            /** Format: int32 */
+            sort_order: number;
+            unit?: string | null;
+        };
+        /** @description A reading as given to create or edit a type (or in the seed file). */
+        ReadingIn: {
+            key: string;
+            label: string;
+            /** Format: double */
+            normal_high?: number | null;
+            /** Format: double */
+            normal_low?: number | null;
+            options?: Record<string, never> | null;
+            result_kind: components["schemas"]["ResultKind"];
+            unit?: string | null;
+        };
+        /** @enum {string} */
+        ResultKind: "number" | "pass_fail" | "score";
+        ResultValue: {
+            /** Format: double */
+            numeric_value?: number | null;
+            passed?: boolean | null;
+            reading_key: string;
         };
         ResumeFeed: {
             at?: components["schemas"]["Ts"] | null;
@@ -2036,6 +2361,44 @@ export interface components {
             /** Format: int32 */
             temp_cc: number;
         };
+        TestResult: {
+            /**
+             * Format: int64
+             * @description The child's age in whole hours when it was taken (bilirubin is read against it).
+             */
+            age_hours: number;
+            /** Format: uuid */
+            appointment_id?: string | null;
+            /** Format: uuid */
+            child_id: string;
+            created_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            created_by: string;
+            deleted_at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            id: string;
+            method?: string | null;
+            note?: string | null;
+            taken_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            test_type_id: string;
+            updated_at: components["schemas"]["Ts"];
+            /** @description One per reading, in the type's order. */
+            values: components["schemas"]["ResultValue"][];
+        };
+        TestType: {
+            archived_at?: components["schemas"]["Ts"] | null;
+            description?: string | null;
+            /** Format: uuid */
+            id: string;
+            is_seeded: boolean;
+            key: string;
+            name: string;
+            readings: components["schemas"]["Reading"][];
+            /** Format: int32 */
+            seed_version?: number | null;
+            updated_at: components["schemas"]["Ts"];
+        };
         /** @description After this long a running timer shows "Still going?". */
         TimerLimits: {
             /** Format: int32 */
@@ -2059,6 +2422,13 @@ export interface components {
             temperature: components["schemas"]["TempUnit"];
             volume: components["schemas"]["VolumeUnit"];
             weight: components["schemas"]["WeightUnit"];
+        };
+        UpdateAppointment: {
+            notes?: string | null;
+            provider?: string | null;
+            reason?: string | null;
+            updated_at: components["schemas"]["Ts"];
+            visited_at?: components["schemas"]["Ts"] | null;
         };
         UpdateChild: {
             born_at?: components["schemas"]["Ts"] | null;
@@ -2101,6 +2471,8 @@ export interface components {
             updated_at: components["schemas"]["Ts"];
         };
         UpdateMeasurement: {
+            /** Format: uuid */
+            appointment_id?: string | null;
             measured_at?: components["schemas"]["Ts"] | null;
             note?: string | null;
             source?: components["schemas"]["Source"] | null;
@@ -2155,6 +2527,27 @@ export interface components {
             temp_cc?: number | null;
             updated_at: components["schemas"]["Ts"];
         };
+        UpdateTestResult: {
+            /** Format: uuid */
+            appointment_id?: string | null;
+            method?: string | null;
+            note?: string | null;
+            taken_at?: components["schemas"]["Ts"] | null;
+            updated_at: components["schemas"]["Ts"];
+            /** @description Replaces all values. */
+            values?: components["schemas"]["ValueIn"][] | null;
+        };
+        UpdateTestType: {
+            archived?: boolean | null;
+            description?: string | null;
+            name?: string | null;
+            /**
+             * @description The full list of readings, matched by key. A reading with results can
+             *     be relabelled but not removed, and keeps its kind.
+             */
+            readings?: components["schemas"]["ReadingIn"][] | null;
+            updated_at: components["schemas"]["Ts"];
+        };
         /** @description Only the fields present change. `email: null` clears it. */
         UpdateUser: {
             /** @description Required when changing your own password. */
@@ -2173,11 +2566,27 @@ export interface components {
             is_admin: boolean;
             username: string;
         };
+        ValueIn: {
+            /**
+             * Format: double
+             * @description For `number` and `score` readings.
+             */
+            numeric_value?: number | null;
+            /** @description For `pass_fail` readings. */
+            passed?: boolean | null;
+            reading_key: string;
+        };
         Version: {
             /** @description Git commit the image was built from, or `dev`. */
             commit: string;
             /** @description Semantic version of the running build. */
             version: string;
+        };
+        /** @description A visit and everything recorded at it. */
+        Visit: {
+            appointment: components["schemas"]["Appointment"];
+            measurements: components["schemas"]["Measurement"][];
+            test_results: components["schemas"]["TestResult"][];
         };
         /** @enum {string} */
         VolumeUnit: "ml" | "oz";
@@ -2210,6 +2619,218 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    appointments_list: {
+        parameters: {
+            query: {
+                child_id: string;
+                /** @description Only entries at or after this time. */
+                from?: components["schemas"]["Ts"] | null;
+                /** @description Only entries before this time. */
+                to?: components["schemas"]["Ts"] | null;
+                /** @description Up to 200; default 50. */
+                limit?: number | null;
+                /** @description `next_cursor` from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Appointment"];
+                };
+            };
+        };
+    };
+    appointments_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAppointment"];
+            };
+        };
+        responses: {
+            /** @description Already created with this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appointment"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appointment"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    appointments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Visit"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    appointments_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    appointments_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAppointment"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appointment"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description edit_conflict, with details.current */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    appointments_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Appointment"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     auth_login: {
         parameters: {
             query?: never;
@@ -2826,6 +3447,234 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Status"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    test_results_list: {
+        parameters: {
+            query?: {
+                test_type_id?: string | null;
+                /** @description Only entries at or after this time. */
+                from?: components["schemas"]["Ts"] | null;
+                /** @description Only entries before this time. */
+                to?: components["schemas"]["Ts"] | null;
+                /** @description Up to 200; default 50. */
+                limit?: number | null;
+                /** @description `next_cursor` from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_TestResult"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    test_results_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTestResult"];
+            };
+        };
+        responses: {
+            /** @description Already logged with this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResult"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResult"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    test_results_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResult"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    test_results_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    test_results_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTestResult"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResult"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description edit_conflict, with details.current */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    test_results_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                result_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResult"];
                 };
             };
             404: {
@@ -4968,6 +5817,118 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    test_types_list: {
+        parameters: {
+            query?: {
+                /** @description The archived ones instead of the current ones. */
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestType"][];
+                };
+            };
+        };
+    };
+    test_types_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTestType"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestType"];
+                };
+            };
+            /** @description key_taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    test_types_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTestType"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestType"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description edit_conflict or reading_in_use */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
