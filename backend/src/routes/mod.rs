@@ -4,12 +4,14 @@ pub mod auth;
 pub mod children;
 pub mod diapers;
 pub mod feeds;
+pub mod meds;
 pub mod page;
 pub mod pumps;
 pub mod record;
 pub mod settings;
 pub mod sleeps;
 pub mod stats;
+pub mod temperatures;
 pub mod timeline;
 pub mod users;
 
@@ -51,7 +53,9 @@ pub const PUBLIC: &[(&str, &str)] = &[
         pumps::list, pumps::get, pumps::create, pumps::start, pumps::stop, pumps::update, pumps::delete, pumps::restore,
         settings::get, settings::update,
         timeline::timeline, timeline::trash, crate::events::stream,
-        stats::sleep_total, stats::sleep_longest, stats::feed_intervals, stats::feed_times, stats::intake, stats::diapers,
+        meds::list, meds::create, meds::update, meds::list_doses, meds::give, meds::get_dose, meds::update_dose, meds::delete_dose, meds::restore_dose,
+        temperatures::list, temperatures::create, temperatures::get, temperatures::update, temperatures::delete, temperatures::restore,
+        stats::sleep_total, stats::sleep_longest, stats::feed_intervals, stats::feed_times, stats::intake, stats::diapers, stats::temperature,
     ),
     components(schemas(Health, Version, crate::error::ErrorBody, crate::error::ErrorDetail))
 )]
@@ -160,6 +164,40 @@ pub fn api(state: AppState) -> Router {
         )
         .route("/api/v1/children/{id}/stats/intake", get(stats::intake))
         .route("/api/v1/children/{id}/stats/diapers", get(stats::diapers))
+        .route(
+            "/api/v1/children/{id}/stats/temperature",
+            get(stats::temperature),
+        )
+        .route("/api/v1/medications", get(meds::list).post(meds::create))
+        .route("/api/v1/medications/{id}", patch(meds::update))
+        .route(
+            "/api/v1/medication-doses",
+            get(meds::list_doses).post(meds::give),
+        )
+        .route(
+            "/api/v1/medication-doses/{id}",
+            get(meds::get_dose)
+                .patch(meds::update_dose)
+                .delete(meds::delete_dose),
+        )
+        .route(
+            "/api/v1/medication-doses/{id}/restore",
+            post(meds::restore_dose),
+        )
+        .route(
+            "/api/v1/temperatures",
+            get(temperatures::list).post(temperatures::create),
+        )
+        .route(
+            "/api/v1/temperatures/{id}",
+            get(temperatures::get)
+                .patch(temperatures::update)
+                .delete(temperatures::delete),
+        )
+        .route(
+            "/api/v1/temperatures/{id}/restore",
+            post(temperatures::restore),
+        )
         .route("/api/v1/sleeps", get(sleeps::list).post(sleeps::create))
         .route("/api/v1/sleeps/start", post(sleeps::start))
         .route(

@@ -1,20 +1,12 @@
-import { useEffect, useState } from 'react'
+import { medView, nextText } from '../meds'
+import { useNow } from '../now'
 import { describeDiaper, type Kind } from '../diapers'
 import { sideLabel, type Side, type Status } from '../records'
 import { useOutbox } from '../sync'
-import { since } from '../time'
+import { dayKey, since } from '../time'
 import type { Timer } from '../timers'
-import { volume, type VolumeUnit } from '../units'
+import { temperature, volume, type TempUnit, type VolumeUnit } from '../units'
 
-/** Re-render every 30 s so "x min ago" stays true. */
-function useNow() {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 30_000)
-    return () => clearInterval(t)
-  }, [])
-  return now
-}
 
 const ago = (iso: string, now: number) => {
   const s = since(iso, now)
@@ -38,11 +30,13 @@ export function StatusStrip({
   status,
   timers,
   unit,
+  temp,
 }: {
   childId: string
   status: Status | undefined
   timers: Timer[]
   unit: VolumeUnit
+  temp: TempUnit
 }) {
   const now = useNow()
   const pending = useOutbox().pending
@@ -86,6 +80,20 @@ export function StatusStrip({
       ? { at: String(qDiaper.body.at), kind: qDiaper.body.kind as Kind, color: null, consistency: null, pending: true }
       : sd && { ...sd, pending: false }
 
+  // Medicines: daily ones as done / not yet; others when given recently or waiting on a limit.
+  const today = dayKey(new Date(now).toISOString())
+  const meds = (status?.medications ?? []).map((m) => medView(m, pending, now, (iso) => dayKey(iso) === today))
+  const medLines = meds
+    .filter((v) => v.status.medication.daily || v.nextAt || (v.lastGivenAt && now - Date.parse(v.lastGivenAt) < 24 * 3600_000))
+    .map((v) => {
+      const m = v.status.medication
+      if (m.daily) return { id: m.id, text: `${m.name}: ${v.givenToday ? 'done today' : 'not yet today'}`, warn: !v.givenToday }
+      const last = v.lastGivenAt ? `${m.name} ${ago(v.lastGivenAt, now)}` : m.name
+      return { id: m.id, text: v.nextAt ? `${last} · ${nextText(v.nextAt, now).toLowerCase()}` : last, warn: false }
+    })
+  const t = status?.last_temperature
+  const recentTemp = t && now - Date.parse(t.taken_at) < 24 * 3600_000 ? t : null
+
   return (
     <section className="strip" aria-label="Status">
       <div className="stat">
@@ -126,6 +134,21 @@ export function StatusStrip({
           <strong className="muted">{status ? 'None yet' : '…'}</strong>
         )}
       </div>
+      {(medLines.length > 0 || recentTemp) && (
+        <div className="stat">
+          <span className="label">{medLines.length ? 'Medicine' : 'Temperature'}</span>
+          {medLines.map((l) => (
+            <span key={l.id} className={l.warn ? 'small' : 'muted small'}>
+              {l.text}
+            </span>
+          ))}
+          {recentTemp && (
+            <span className="muted small">
+              {temperature(recentTemp.temp_cc, temp)} {ago(recentTemp.taken_at, now)}
+            </span>
+          )}
+        </div>
+      )}
     </section>
   )
 }

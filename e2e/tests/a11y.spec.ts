@@ -36,6 +36,8 @@ for (const night of [false, true]) {
     await sheet('Feed', 'bottle', () => page.getByRole('tab', { name: 'Bottle' }).click())
     await sheet('Feed', 'past feed', () => page.getByRole('button', { name: 'Log a past feed' }).click())
     await sheet('Pump', 'pump sheet')
+    await sheet('Meds & temperature', 'meds sheet')
+    await sheet('Meds & temperature', 'temperature', () => page.getByRole('button', { name: 'Log a temperature' }).click())
 
     // With timers running: the banner and its controls.
     await page.getByRole('button', { name: 'Sleep', exact: true }).click()
@@ -53,7 +55,7 @@ for (const night of [false, true]) {
     await page.keyboard.press('Escape')
 
     await page.getByRole('link', { name: 'Trends' }).click()
-    await expect(page.locator('.chart .recharts-wrapper')).toHaveCount(6)
+    await expect(page.locator('.chart .recharts-wrapper')).toHaveCount(7)
     await axe(page, 'trends')
 
     await page.getByRole('link', { name: 'Settings' }).click()

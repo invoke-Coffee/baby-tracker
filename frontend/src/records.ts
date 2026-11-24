@@ -1,6 +1,6 @@
 import type { components } from './api-types'
 import { describeDiaper } from './diapers'
-import { volume, type VolumeUnit } from './units'
+import { temperature, volume, type TempUnit, type VolumeUnit } from './units'
 
 type S = components['schemas']
 export type Feed = S['Feed']
@@ -12,6 +12,12 @@ export type Status = S['Status']
 export type ActiveTimer = S['ActiveTimer']
 export type Side = S['Side']
 export type Segment = S['Segment']
+export type Dose = S['Dose']
+export type Temperature = S['Temperature']
+export type TempMethod = S['Method']
+export type Medication = S['Medication']
+export type MedStatus = S['MedStatus']
+export type DoseWarning = S['Warning']
 export type RecordType = Entry['type']
 
 export const PATHS: Record<RecordType, string> = {
@@ -19,6 +25,34 @@ export const PATHS: Record<RecordType, string> = {
   feed: '/api/v1/feeds',
   sleep: '/api/v1/sleeps',
   pump: '/api/v1/pumps',
+  dose: '/api/v1/medication-doses',
+  temperature: '/api/v1/temperatures',
+}
+
+/** How entries are written out: the household units, and medicine names for doses. */
+export type Fmt = { unit: VolumeUnit; temp: TempUnit; meds: ReadonlyMap<string, Pick<Medication, 'name' | 'dose_unit' | 'child_id'>> }
+
+export const METHODS: { method: TempMethod; label: string }[] = [
+  { method: 'armpit', label: 'Armpit' },
+  { method: 'rectal', label: 'Rectal' },
+  { method: 'ear', label: 'Ear' },
+  { method: 'forehead', label: 'Forehead' },
+]
+const methodLabel = (m: TempMethod) => METHODS.find((x) => x.method === m)?.label ?? m
+
+/** "2.5 ml", "1 drop", "2 drops". */
+export function doseAmount(dose: number, unit: string): string {
+  const n = Math.round(dose * 1000) / 1000
+  return `${n} ${unit === 'drop' && n !== 1 ? 'drops' : unit}`
+}
+
+export function describeDose(d: Dose, fmt: Fmt): string {
+  const m = fmt.meds.get(d.medication_id)
+  return `${m?.name ?? 'Medicine'} · ${doseAmount(d.dose, m?.dose_unit ?? '')}`.trim()
+}
+
+export function describeTemperature(t: Temperature, unit: TempUnit): string {
+  return `Temperature · ${temperature(t.temp_cc, unit)} · ${methodLabel(t.method)}`
 }
 
 /** "8 min", "1 h 05 min". */
@@ -77,7 +111,8 @@ export function describePump(p: Pump, unit: VolumeUnit = 'ml'): string {
   return `Pump · ${duration(p.started_at, p.ended_at)}${amounts ? ` · ${amounts}` : ''}`
 }
 
-export function describeEntry(e: Entry | Deleted, unit: VolumeUnit = 'ml'): string {
+export function describeEntry(e: Entry | Deleted, fmt: Fmt): string {
+  const unit = fmt.unit
   switch (e.type) {
     case 'diaper':
       return describeDiaper(e.data)
@@ -87,10 +122,23 @@ export function describeEntry(e: Entry | Deleted, unit: VolumeUnit = 'ml'): stri
       return describeSleep(e.data)
     case 'pump':
       return describePump(e.data, unit)
+    case 'dose':
+      return describeDose(e.data, fmt)
+    case 'temperature':
+      return describeTemperature(e.data, fmt.temp)
   }
 }
 
 /** When an entry happened: a diaper's `at`, a timer's start. */
 export function entryAt(e: Entry | Deleted): string {
-  return e.type === 'diaper' ? e.data.at : e.data.started_at
+  switch (e.type) {
+    case 'diaper':
+      return e.data.at
+    case 'dose':
+      return e.data.given_at
+    case 'temperature':
+      return e.data.taken_at
+    default:
+      return e.data.started_at
+  }
 }

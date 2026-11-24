@@ -217,3 +217,22 @@ pub async fn diapers(db: impl PgExecutor<'_>, q: &Query<'_>) -> sqlx::Result<Vec
     FROM x GROUP BY b ORDER BY b"
     )
 }
+
+/// Every temperature in the range (not bucketed).
+#[derive(Serialize, FromRow, utoipa::ToSchema, Debug, PartialEq)]
+pub struct TemperaturePoint {
+    pub taken_at: super::Ts,
+    pub temp_cc: i32,
+    pub method: String,
+}
+
+pub async fn temperature(
+    db: impl PgExecutor<'_>,
+    q: &Query<'_>,
+) -> sqlx::Result<Vec<TemperaturePoint>> {
+    run!(db, q, "bounds AS (SELECT min(ds) AS lo, max(de) AS hi FROM days)
+    SELECT t.taken_at, t.temp_cc, t.method::text AS method
+    FROM temperatures t, bounds
+    WHERE t.child_id = $1 AND t.deleted_at IS NULL AND t.taken_at >= bounds.lo AND t.taken_at < bounds.hi
+    ORDER BY t.taken_at")
+}

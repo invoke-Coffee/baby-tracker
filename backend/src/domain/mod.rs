@@ -2,5 +2,6 @@
 
 pub mod feeding;
 pub mod history;
+pub mod meds;
 pub mod night;
 pub mod retention;

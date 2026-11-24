@@ -69,6 +69,7 @@ export function useLiveUpdates(): boolean {
         invalidateRecords(qc)
         if (ev.type.startsWith('child.')) qc.invalidateQueries({ queryKey: ['children'] })
         if (ev.type.startsWith('settings.')) qc.invalidateQueries({ queryKey: ['settings'] })
+        if (ev.type.startsWith('medication.')) qc.invalidateQueries({ queryKey: ['medications'] })
       }
       es.onerror = () => {
         // EventSource retries network errors by itself; only report it after a short grace.

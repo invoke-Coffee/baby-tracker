@@ -241,7 +241,7 @@ All under `/children/{id}`.
 | PATCH, DELETE | /medications/{med\_id} | Edit or archive. |
 | GET, POST | /medication-doses | List or log doses. Body `{ medication_id, given_at?, dose?, note? }`. A dose inside the minimum gap or over the daily limit is still saved, and the response carries `warnings`. |
 | PATCH, DELETE | /medication-doses/{dose\_id} | Edit or delete. |
-| GET, POST | /temperatures | List or log. Body `{ taken_at?, temp_dc, method }`. `method` is `rectal`, `armpit`, `ear` or `forehead`. |
+| GET, POST | /temperatures | List or log. Body `{ taken_at?, temp_cc, method }`: hundredths of a degree Celsius, so every tenth of °F round-trips. `method` is `rectal`, `armpit`, `ear` or `forehead`. |
 | PATCH, DELETE | /temperatures/{t\_id} | Edit or delete. |
 
 ## API: growth measurements
@@ -614,7 +614,7 @@ CREATE TABLE temperatures (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   child_id uuid NOT NULL REFERENCES children(id),
   taken_at timestamptz NOT NULL,
-  temp_dc integer NOT NULL CHECK (temp_dc BETWEEN 300 AND 450),  -- tenths of a degree C
+  temp_cc integer NOT NULL CHECK (temp_cc BETWEEN 3000 AND 4500),  -- hundredths of a degree C
   method temp_method NOT NULL,
   note text
   -- plus created_by, created_at, updated_at, deleted_at

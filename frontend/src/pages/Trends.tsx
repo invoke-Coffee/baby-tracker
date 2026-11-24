@@ -19,10 +19,10 @@ import type { components } from '../api-types'
 import { useChild } from '../child'
 import { useSettings } from '../settings'
 import { average, axisHours, bucketLabel, hm, localDate, rangeQuery, type RangeName } from '../trends'
-import { fromMl, volume } from '../units'
+import { fromCc, fromMl, temperature, volume } from '../units'
 
 type Q = { from: string; to: string; bucket: 'day' | 'week' }
-type Metric = 'sleep-total' | 'sleep-longest' | 'feed-intervals' | 'feed-times' | 'intake' | 'diapers'
+type Metric = 'sleep-total' | 'sleep-longest' | 'feed-intervals' | 'feed-times' | 'intake' | 'diapers' | 'temperature'
 
 function useMetric<M extends Metric>(childId: string | undefined, metric: M, q: Q | null) {
   return useQuery({
@@ -47,6 +47,7 @@ type StatsItems = {
   'feed-times': S['FeedTime']
   intake: S['Intake']
   diapers: S['Diapers']
+  temperature: S['TemperaturePoint']
 }
 
 const RANGES: { name: RangeName; label: string }[] = [
@@ -80,7 +81,9 @@ export default function Trends() {
   const times = useMetric(id, 'feed-times', q)
   const intake = useMetric(id, 'intake', q)
   const diapers = useMetric(id, 'diapers', q)
-  const all = [sleep, longest, intervals, times, intake, diapers]
+  const temps = useMetric(id, 'temperature', q)
+  const all = [sleep, longest, intervals, times, intake, diapers, temps]
+  const tUnit = settings?.units.temperature ?? 'c'
   const error = all.find((m) => m.isError)?.error
   const bucket = q?.bucket ?? 'day'
   const label = (b: string) => bucketLabel(b, bucket)
@@ -111,6 +114,9 @@ export default function Trends() {
   const gapAvg = average(gaps.map((r) => r.average_minutes!))
   const drunk = average((intake.data?.items ?? []).map((r) => r.breast_milk_ml + r.formula_ml))
   const diaperAvg = average((diapers.data?.items ?? []).map((r) => r.total))
+  const tempRows = (temps.data?.items ?? []).map((t) => ({ x: Date.parse(t.taken_at), y: fromCc(t.temp_cc, tUnit) }))
+  const tempMax = Math.max(0, ...(temps.data?.items ?? []).map((t) => t.temp_cc))
+  const shortDate = (ms: number) => new Date(ms).toLocaleDateString([], { month: 'short', day: 'numeric' })
 
   return (
     <main className="page trends">
@@ -201,6 +207,20 @@ export default function Trends() {
           <Bar dataKey="Wet" fill="var(--chart-1)" isAnimationActive={false} radius={[4, 4, 0, 0]} />
           <Bar dataKey="Dirty" fill="var(--chart-2)" isAnimationActive={false} radius={[4, 4, 0, 0]} />
         </BarChart>
+      </Chart>
+
+      <h2 className="section">Health</h2>
+      <Chart
+        title="Temperature"
+        summary={temps.data && (tempRows.length ? `${tempRows.length} readings; highest ${temperature(tempMax, tUnit)}.` : 'No temperatures in this range.')}
+      >
+        <ScatterChart>
+          <CartesianGrid stroke="var(--line)" />
+          <XAxis type="number" dataKey="x" domain={['dataMin', 'dataMax']} tickFormatter={shortDate} {...AXIS} />
+          <YAxis type="number" dataKey="y" domain={['auto', 'auto']} unit={tUnit === 'f' ? ' °F' : ' °C'} width={64} {...AXIS} />
+          <Tooltip {...TIP} formatter={(v, n) => (n === 'x' ? new Date(Number(v)).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : `${Number(v).toFixed(1)}°`)} />
+          <Scatter name="Temperature" data={tempRows} fill="var(--chart-2)" line={{ stroke: 'var(--chart-2)' }} isAnimationActive={false} />
+        </ScatterChart>
       </Chart>
     </main>
   )

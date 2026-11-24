@@ -21,6 +21,7 @@ function Form({ settings, admin }: { settings: Settings; admin: boolean }) {
       qc.setQueryData(['settings'], s)
       qc.invalidateQueries({ queryKey: ['status'] })
       qc.invalidateQueries({ queryKey: ['timeline'] })
+      qc.invalidateQueries({ queryKey: ['stats'] })
     },
   })
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setF({ ...f, [k]: v })
@@ -45,8 +46,8 @@ function Form({ settings, admin }: { settings: Settings; admin: boolean }) {
         className="stack"
         onSubmit={(e) => {
           e.preventDefault()
-          const { time_zone, night_start, night_end, units, side_suggestion, timer_limits_minutes } = f
-          save.mutate({ time_zone, night_start, night_end, units, side_suggestion, timer_limits_minutes })
+          const { time_zone, night_start, night_end, units, side_suggestion, timer_limits_minutes, features } = f
+          save.mutate({ time_zone, night_start, night_end, units, side_suggestion, timer_limits_minutes, features })
         }}
       >
         <label>
@@ -74,6 +75,26 @@ function Form({ settings, admin }: { settings: Settings; admin: boolean }) {
             <option value="ml">ml</option>
             <option value="oz">oz</option>
           </select>
+        </label>
+        <label>
+          Temperature
+          <select
+            disabled={!admin}
+            value={f.units.temperature}
+            onChange={(e) => set('units', { ...f.units, temperature: e.target.value as Settings['units']['temperature'] })}
+          >
+            <option value="c">°C</option>
+            <option value="f">°F</option>
+          </select>
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            disabled={!admin}
+            checked={f.features.medications}
+            onChange={(e) => set('features', { ...f.features, medications: e.target.checked })}
+          />
+          Medicines (the Meds quick-log and doses on the status strip)
         </label>
         <label>
           Suggested side for the next feed

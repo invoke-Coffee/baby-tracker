@@ -246,6 +246,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/children/{id}/stats/temperature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every temperature reading in the range, not bucketed. */
+        get: operations["stats_temperature"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/children/{id}/status": {
         parameters: {
             query?: never;
@@ -492,6 +509,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/medication-doses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["doses_list"];
+        put?: never;
+        /**
+         * Log a dose. Inside the minimum gap or over the daily limit it's still
+         *     saved, and `warnings` says so.
+         */
+        post: operations["doses_give"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medication-doses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["doses_get"];
+        put?: never;
+        post?: never;
+        delete: operations["doses_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["doses_update"];
+        trace?: never;
+    };
+    "/api/v1/medication-doses/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["doses_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["medications_list"];
+        put?: never;
+        /** Add a medicine. The app applies the limits given here; it never suggests a dose. */
+        post: operations["medications_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["medications_update"];
+        trace?: never;
+    };
     "/api/v1/pumps": {
         parameters: {
             query?: never;
@@ -685,6 +787,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/temperatures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["temperatures_list"];
+        put?: never;
+        post: operations["temperatures_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/temperatures/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["temperatures_get"];
+        put?: never;
+        post?: never;
+        delete: operations["temperatures_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["temperatures_update"];
+        trace?: never;
+    };
+    "/api/v1/temperatures/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["temperatures_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trash": {
         parameters: {
             query?: never;
@@ -865,6 +1015,10 @@ export interface components {
             side?: components["schemas"]["Side"] | null;
             started_at?: components["schemas"]["Ts"] | null;
         };
+        CreateMedication: components["schemas"]["MedBody"] & {
+            /** Format: uuid */
+            child_id: string;
+        };
         /** @description A finished session. Amounts: `left_ml` and `right_ml`, or `total_ml`. */
         CreatePump: {
             ended_at: components["schemas"]["Ts"];
@@ -889,6 +1043,20 @@ export interface components {
             kind?: components["schemas"]["SleepKind"] | null;
             note?: string | null;
             started_at: components["schemas"]["Ts"];
+        };
+        CreateTemperature: {
+            /** Format: uuid */
+            child_id: string;
+            /** Format: uuid */
+            id?: string | null;
+            method: components["schemas"]["Method"];
+            note?: string | null;
+            taken_at?: components["schemas"]["Ts"] | null;
+            /**
+             * Format: int32
+             * @description Hundredths of a degree Celsius, 3000 to 4500 (37.5 °C is 3750).
+             */
+            temp_cc: number;
         };
         CreateUser: {
             display_name: string;
@@ -927,6 +1095,20 @@ export interface components {
             id: string;
             /** @enum {string} */
             type: "pump";
+        } | {
+            data: components["schemas"]["Dose"];
+            deleted_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "dose";
+        } | {
+            data: components["schemas"]["Temperature"];
+            deleted_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "temperature";
         };
         Diaper: {
             at: components["schemas"]["Ts"];
@@ -953,6 +1135,27 @@ export interface components {
             total: number;
             /** Format: int32 */
             wet: number;
+        };
+        Dose: {
+            /** Format: uuid */
+            child_id: string;
+            created_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            created_by: string;
+            deleted_at?: components["schemas"]["Ts"] | null;
+            /** Format: double */
+            dose: number;
+            given_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            medication_id: string;
+            note?: string | null;
+            updated_at: components["schemas"]["Ts"];
+        };
+        /** @description A dose, with the warnings that apply to it (it's saved either way). */
+        DoseGiven: components["schemas"]["Dose"] & {
+            warnings: components["schemas"]["Warning"][];
         };
         /**
          * @description One timeline entry. `type` says which record `data` is; `at` is when it
@@ -986,6 +1189,20 @@ export interface components {
             id: string;
             /** @enum {string} */
             type: "pump";
+        } | {
+            at: components["schemas"]["Ts"];
+            data: components["schemas"]["Dose"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "dose";
+        } | {
+            at: components["schemas"]["Ts"];
+            data: components["schemas"]["Temperature"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "temperature";
         };
         ErrorBody: {
             error: components["schemas"]["ErrorDetail"];
@@ -1056,6 +1273,22 @@ export interface components {
              */
             minute: number;
         };
+        GiveDose: {
+            /**
+             * Format: double
+             * @description Defaults to the medicine's usual dose.
+             */
+            dose?: number | null;
+            given_at?: components["schemas"]["Ts"] | null;
+            /**
+             * Format: uuid
+             * @description Client id, so a queued dose can be resent safely.
+             */
+            id?: string | null;
+            /** Format: uuid */
+            medication_id: string;
+            note?: string | null;
+        };
         Health: {
             status: string;
         };
@@ -1080,6 +1313,49 @@ export interface components {
             password: string;
             username: string;
         };
+        MedBody: {
+            daily?: boolean;
+            /** Format: double */
+            dose: number;
+            dose_unit: string;
+            /** Format: int32 */
+            max_per_day?: number | null;
+            /** Format: int32 */
+            min_gap_minutes?: number | null;
+            name: string;
+        };
+        /** @description A medicine on the status strip and in the Meds sheet. */
+        MedStatus: {
+            /** @description Daily medicines: given on today's local date. */
+            given_today: boolean;
+            last_given_at?: components["schemas"]["Ts"] | null;
+            medication: components["schemas"]["Medication"];
+            next_allowed_at?: components["schemas"]["Ts"] | null;
+        };
+        Medication: {
+            archived_at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            child_id: string;
+            created_at: components["schemas"]["Ts"];
+            /** @description Shows done or not done for today. */
+            daily: boolean;
+            /**
+             * Format: double
+             * @description The usual dose, in `dose_unit`.
+             */
+            dose: number;
+            dose_unit: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            max_per_day?: number | null;
+            /** Format: int32 */
+            min_gap_minutes?: number | null;
+            name: string;
+            updated_at: components["schemas"]["Ts"];
+        };
+        /** @enum {string} */
+        Method: "rectal" | "armpit" | "ear" | "forehead";
         /** @enum {string} */
         MilkType: "breast_milk" | "formula";
         Page_Diaper: {
@@ -1096,6 +1372,26 @@ export interface components {
                 /** Format: uuid */
                 id: string;
                 kind: components["schemas"]["Kind"];
+                note?: string | null;
+                updated_at: components["schemas"]["Ts"];
+            }[];
+            next_cursor?: string | null;
+        };
+        Page_Dose: {
+            items: {
+                /** Format: uuid */
+                child_id: string;
+                created_at: components["schemas"]["Ts"];
+                /** Format: uuid */
+                created_by: string;
+                deleted_at?: components["schemas"]["Ts"] | null;
+                /** Format: double */
+                dose: number;
+                given_at: components["schemas"]["Ts"];
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                medication_id: string;
                 note?: string | null;
                 updated_at: components["schemas"]["Ts"];
             }[];
@@ -1130,6 +1426,20 @@ export interface components {
                 id: string;
                 /** @enum {string} */
                 type: "pump";
+            } | {
+                at: components["schemas"]["Ts"];
+                data: components["schemas"]["Dose"];
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "dose";
+            } | {
+                at: components["schemas"]["Ts"];
+                data: components["schemas"]["Temperature"];
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "temperature";
             })[];
             next_cursor?: string | null;
         };
@@ -1196,6 +1506,28 @@ export interface components {
                 kind_overridden: boolean;
                 note?: string | null;
                 started_at: components["schemas"]["Ts"];
+                updated_at: components["schemas"]["Ts"];
+            }[];
+            next_cursor?: string | null;
+        };
+        Page_Temperature: {
+            items: {
+                /** Format: uuid */
+                child_id: string;
+                created_at: components["schemas"]["Ts"];
+                /** Format: uuid */
+                created_by: string;
+                deleted_at?: components["schemas"]["Ts"] | null;
+                /** Format: uuid */
+                id: string;
+                method: components["schemas"]["Method"];
+                note?: string | null;
+                taken_at: components["schemas"]["Ts"];
+                /**
+                 * Format: int32
+                 * @description Hundredths of a degree Celsius: 3750 is 37.5 °C.
+                 */
+                temp_cc: number;
                 updated_at: components["schemas"]["Ts"];
             }[];
             next_cursor?: string | null;
@@ -1325,6 +1657,19 @@ export interface components {
             time_zone: string;
             to: string;
         };
+        /** @description One metric over a range of local days in the household time zone. */
+        Series_TemperaturePoint: {
+            bucket: components["schemas"]["Bucket"];
+            from: string;
+            items: {
+                method: string;
+                taken_at: components["schemas"]["Ts"];
+                /** Format: int32 */
+                temp_cc: number;
+            }[];
+            time_zone: string;
+            to: string;
+        };
         SessionInfo: {
             created_at: components["schemas"]["Ts"];
             /** @description This is the session making the request. */
@@ -1429,6 +1774,9 @@ export interface components {
             bottle_presets_ml: number[];
             last_diaper?: components["schemas"]["Diaper"] | null;
             last_feed?: components["schemas"]["Feed"] | null;
+            last_temperature?: components["schemas"]["Temperature"] | null;
+            /** @description The child's current medicines (empty when the feature is off). */
+            medications: components["schemas"]["MedStatus"][];
             sleep: components["schemas"]["SleepStatus"];
             suggested_side?: components["schemas"]["Side"] | null;
         };
@@ -1446,6 +1794,32 @@ export interface components {
         };
         /** @enum {string} */
         TempUnit: "c" | "f";
+        Temperature: {
+            /** Format: uuid */
+            child_id: string;
+            created_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            created_by: string;
+            deleted_at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            id: string;
+            method: components["schemas"]["Method"];
+            note?: string | null;
+            taken_at: components["schemas"]["Ts"];
+            /**
+             * Format: int32
+             * @description Hundredths of a degree Celsius: 3750 is 37.5 °C.
+             */
+            temp_cc: number;
+            updated_at: components["schemas"]["Ts"];
+        };
+        /** @description Every temperature in the range (not bucketed). */
+        TemperaturePoint: {
+            method: string;
+            taken_at: components["schemas"]["Ts"];
+            /** Format: int32 */
+            temp_cc: number;
+        };
         /** @description After this long a running timer shows "Still going?". */
         TimerLimits: {
             /** Format: int32 */
@@ -1490,6 +1864,13 @@ export interface components {
              */
             updated_at: components["schemas"]["Ts"];
         };
+        UpdateDose: {
+            /** Format: double */
+            dose?: number | null;
+            given_at?: components["schemas"]["Ts"] | null;
+            note?: string | null;
+            updated_at: components["schemas"]["Ts"];
+        };
         UpdateFeed: {
             /** Format: int32 */
             amount_ml?: number | null;
@@ -1501,6 +1882,11 @@ export interface components {
             /** @description Breast, once stopped: replaces the sides. */
             segments?: components["schemas"]["Segment"][] | null;
             started_at?: components["schemas"]["Ts"] | null;
+            updated_at: components["schemas"]["Ts"];
+        };
+        /** @description Replace the medicine's fields (all of them), and/or archive it. */
+        UpdateMedication: (components["schemas"]["MedBody"] | null) & {
+            archived?: boolean | null;
             updated_at: components["schemas"]["Ts"];
         };
         /**
@@ -1537,6 +1923,14 @@ export interface components {
             started_at?: components["schemas"]["Ts"] | null;
             updated_at: components["schemas"]["Ts"];
         };
+        UpdateTemperature: {
+            method?: components["schemas"]["Method"] | null;
+            note?: string | null;
+            taken_at?: components["schemas"]["Ts"] | null;
+            /** Format: int32 */
+            temp_cc?: number | null;
+            updated_at: components["schemas"]["Ts"];
+        };
         /** @description Only the fields present change. `email: null` clears it. */
         UpdateUser: {
             /** @description Required when changing your own password. */
@@ -1563,6 +1957,24 @@ export interface components {
         };
         /** @enum {string} */
         VolumeUnit: "ml" | "oz";
+        Warning: {
+            /** @enum {string} */
+            code: "too_soon";
+            /** Format: int32 */
+            min_gap_minutes: number;
+            /**
+             * Format: int64
+             * @description Minutes between this dose and the nearest other one.
+             */
+            minutes_apart: number;
+        } | {
+            /** @enum {string} */
+            code: "over_daily_limit";
+            /** Format: int32 */
+            doses_in_24h: number;
+            /** Format: int32 */
+            max_per_day: number;
+        };
         /** @enum {string} */
         WeightUnit: "kg" | "g" | "lb_oz";
     };
@@ -2110,6 +2522,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Series_SleepTotal"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stats_temperature: {
+        parameters: {
+            query?: {
+                /** @description First local day, `YYYY-MM-DD`. Defaults to six days before `to`. */
+                from?: string | null;
+                /** @description Last local day, `YYYY-MM-DD`, included. Defaults to today. */
+                to?: string | null;
+                bucket?: components["schemas"]["Bucket"] | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Series_TemperaturePoint"];
                 };
             };
             404: {
@@ -2859,6 +3314,322 @@ export interface operations {
             };
         };
     };
+    doses_list: {
+        parameters: {
+            query: {
+                child_id: string;
+                /** @description Only entries at or after this time. */
+                from?: components["schemas"]["Ts"] | null;
+                /** @description Only entries before this time. */
+                to?: components["schemas"]["Ts"] | null;
+                /** @description Up to 200; default 50. */
+                limit?: number | null;
+                /** @description `next_cursor` from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Dose"];
+                };
+            };
+        };
+    };
+    doses_give: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiveDose"];
+            };
+        };
+        responses: {
+            /** @description Already logged with this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoseGiven"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoseGiven"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    doses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dose"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    doses_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    doses_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDose"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoseGiven"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description edit_conflict, with details.current */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    doses_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dose"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    medications_list: {
+        parameters: {
+            query: {
+                child_id: string;
+                /** @description The archived ones instead of the current ones. */
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Medication"][];
+                };
+            };
+        };
+    };
+    medications_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMedication"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Medication"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    medications_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMedication"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Medication"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description edit_conflict, with details.current */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     pumps_list: {
         parameters: {
             query?: {
@@ -3519,6 +4290,218 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    temperatures_list: {
+        parameters: {
+            query: {
+                child_id: string;
+                /** @description Only entries at or after this time. */
+                from?: components["schemas"]["Ts"] | null;
+                /** @description Only entries before this time. */
+                to?: components["schemas"]["Ts"] | null;
+                /** @description Up to 200; default 50. */
+                limit?: number | null;
+                /** @description `next_cursor` from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Temperature"];
+                };
+            };
+        };
+    };
+    temperatures_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTemperature"];
+            };
+        };
+        responses: {
+            /** @description Already logged with this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Temperature"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Temperature"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    temperatures_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Temperature"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    temperatures_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    temperatures_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTemperature"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Temperature"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description edit_conflict, with details.current */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    temperatures_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Temperature"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

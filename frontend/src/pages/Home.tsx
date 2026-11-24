@@ -5,19 +5,22 @@ import type { User } from '../api'
 import { useChild } from '../child'
 import { DiaperSheet } from '../components/DiaperSheet'
 import { FeedSheet } from '../components/FeedSheet'
+import { MedsSheet } from '../components/MedsSheet'
 import { PumpSheet } from '../components/PumpSheet'
 import { StatusStrip } from '../components/StatusStrip'
 import { TimerBanner } from '../components/TimerBanner'
-import { useVolumeUnit } from '../settings'
+import { useSettings, useTempUnit, useVolumeUnit } from '../settings'
 import { useTimers } from '../timers'
 import { useNames } from '../users'
 
-type SheetName = 'diaper' | 'feed' | 'pump' | null
+type SheetName = 'diaper' | 'feed' | 'pump' | 'meds' | null
 
 export default function Home({ me }: { me: User }) {
   const { child, isPending } = useChild()
   const unit = useVolumeUnit()
-  const actions = useActions(child?.id, unit)
+  const temp = useTempUnit()
+  const medsOn = useSettings().data?.features.medications ?? true
+  const actions = useActions(child?.id, unit, temp)
   const names = useNames()
   const { status, timers } = useTimers(child?.id, me.id)
   const [sheet, setSheet] = useState<SheetName>(null)
@@ -50,7 +53,7 @@ export default function Home({ me }: { me: User }) {
       <header className="home-head">
         <h1>{child.name}</h1>
       </header>
-      <StatusStrip childId={child.id} status={status.data} timers={timers} unit={unit} />
+      <StatusStrip childId={child.id} status={status.data} timers={timers} unit={unit} temp={temp} />
       <TimerBanner timers={timers} actions={actions} names={names} onStopPump={(t) => openPumpStop(t.id)} />
       <div className="quick">
         <button className="quick-btn" onClick={() => setSheet('feed')}>
@@ -70,7 +73,21 @@ export default function Home({ me }: { me: User }) {
           <span aria-hidden>🥛</span>
           {myPump ? 'Stop pump' : 'Pump'}
         </button>
+        <button className="quick-btn wide" onClick={() => setSheet('meds')}>
+          <span aria-hidden>{medsOn ? '💊' : '🌡️'}</span>
+          {medsOn ? 'Meds & temperature' : 'Temperature'}
+        </button>
       </div>
+      <MedsSheet
+        open={sheet === 'meds'}
+        onClose={() => setSheet(null)}
+        meds={status.data?.medications ?? []}
+        showMeds={medsOn}
+        actions={actions}
+        temp={temp}
+        lastTemperature={status.data?.last_temperature}
+        startOn="meds"
+      />
       <DiaperSheet open={sheet === 'diaper'} onClose={() => setSheet(null)} onSave={actions.diaper} />
       <FeedSheet
         open={sheet === 'feed'}
