@@ -46,6 +46,10 @@ export function describe(e: unknown): string {
   switch (e.code) {
     case 'invalid_credentials':
       return 'That username or password is wrong.'
+    case 'passkey_failed':
+      return 'That passkey wasn’t accepted. Try again, or sign in with your password.'
+    case 'passkey_exists':
+      return 'That passkey is added already.'
     case 'login_throttled':
     case 'too_many_requests':
       return `Too many tries. Wait ${e.retryAfter ?? 'a few'} seconds and try again.`

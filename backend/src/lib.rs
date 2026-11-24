@@ -29,16 +29,20 @@ pub struct AppState {
     pub login_limiter: Arc<IpLimiter>,
     /// Change events from Postgres, fanned out to SSE clients.
     pub events: events::Bus,
+    /// `None` when `APP_ORIGIN` can't be a passkey relying party.
+    pub passkeys: Option<Arc<auth::passkeys::Passkeys>>,
 }
 
 impl AppState {
     pub fn new(pool: PgPool, config: Config) -> Self {
+        let passkeys = auth::passkeys::Passkeys::new(&config.app_origin).map(Arc::new);
         Self {
             pool,
             config: Arc::new(config),
             // Per IP: 20 login attempts per 5 minutes, on top of the per-account delay.
             login_limiter: Arc::new(IpLimiter::new(20, Duration::from_secs(300))),
             events: events::bus(),
+            passkeys,
         }
     }
 }

@@ -275,3 +275,8 @@ a.back { display: inline-block; margin-bottom: 8px; }
   .summary-grid h2 { break-after: avoid; }
   .summary .muted { color: #444 !important; }
 }
+
+/* Passkeys */
+.row-form { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; margin-top: 8px; }
+.row-form label { flex: 1 1 180px; }
+.passkey-login { margin-top: 16px; width: 100%; }
