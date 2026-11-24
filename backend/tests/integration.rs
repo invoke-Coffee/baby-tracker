@@ -205,6 +205,17 @@ async fn age_throttle(t: &T, name: &str) {
         .unwrap();
 }
 
+/// Pretend the last failed login for `name` was just now, so a retry is
+/// throttled however slowly the previous request ran under load.
+async fn fresh_throttle(t: &T, name: &str) {
+    let mut own = PgConnection::connect(&t.owner).await.unwrap();
+    sqlx::query("UPDATE login_throttle SET last_failure_at = now() WHERE username = $1")
+        .bind(name)
+        .execute(&mut own)
+        .await
+        .unwrap();
+}
+
 #[tokio::test]
 async fn app_role_cannot_change_schema_or_audit() {
     let Some(t) = setup().await else { return };
@@ -426,6 +437,7 @@ async fn login_delay_grows_and_resets() {
         (401, json!("invalid_credentials"))
     );
     // Right away: wait 1 s, even with the right password.
+    fresh_throttle(&t, "admin").await;
     let (s, b, resp) = req("POST", "/api/v1/auth/login")
         .json(good.clone())
         .send(&t)
@@ -443,6 +455,7 @@ async fn login_delay_grows_and_resets() {
         .send(&t)
         .await;
     assert_eq!(s, 401);
+    fresh_throttle(&t, "admin").await;
     let (s, b, _) = req("POST", "/api/v1/auth/login")
         .json(bad.clone())
         .send(&t)
@@ -472,6 +485,7 @@ async fn login_delay_grows_and_resets() {
         .send(&t)
         .await;
     assert_eq!(s, 401);
+    fresh_throttle(&t, "nobody").await;
     let (s, _, _) = req("POST", "/api/v1/auth/login").json(ghost).send(&t).await;
     assert_eq!(s, 429);
 }
