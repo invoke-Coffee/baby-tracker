@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, type ReactNode } from 'react'
 import { NavLink } from 'react-router'
+import { useNightPalette } from '../night'
 import type { Queued } from '../outbox'
 import { invalidateRecords, useLiveUpdates, useOutbox, useOutboxWiring } from '../sync'
 import { useToast } from '../toast-context'
@@ -27,6 +28,7 @@ export function Layout({ children }: { children: ReactNode }) {
     [toast, qc],
   )
   useOutboxWiring(onDropped)
+  useNightPalette()
   const live = useLiveUpdates()
   const box = useOutbox()
   const waiting = box.pending.length

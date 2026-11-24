@@ -1,6 +1,7 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { createStore } from 'idb-keyval'
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { meKey } from './me'
 import { Outbox, type Queued } from './outbox'
 
 let client: QueryClient | null = null
@@ -48,26 +49,41 @@ export function useLiveUpdates(): boolean {
   const qc = useQueryClient()
   const [connected, setConnected] = useState(true)
   useEffect(() => {
-    const es = new EventSource('/api/v1/events')
+    let es: EventSource | null = null
     let downTimer: ReturnType<typeof setTimeout> | undefined
-    es.onmessage = (e) => {
-      clearTimeout(downTimer)
-      setConnected(true)
-      const ev = JSON.parse(e.data) as { type: string }
-      if (ev.type === 'hello' || ev.type === 'resync') {
-        qc.invalidateQueries()
-        void outbox.flush()
-        return
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
+    let retries = 0
+    let stopped = false
+    const connect = () => {
+      es = new EventSource('/api/v1/events')
+      es.onmessage = (e) => {
+        clearTimeout(downTimer)
+        retries = 0
+        setConnected(true)
+        const ev = JSON.parse(e.data) as { type: string }
+        if (ev.type === 'hello' || ev.type === 'resync') {
+          qc.invalidateQueries()
+          void outbox.flush()
+          return
+        }
+        invalidateRecords(qc)
+        if (ev.type.startsWith('child.')) qc.invalidateQueries({ queryKey: ['children'] })
+        if (ev.type.startsWith('settings.')) qc.invalidateQueries({ queryKey: ['settings'] })
       }
-      invalidateRecords(qc)
-      if (ev.type.startsWith('child.')) qc.invalidateQueries({ queryKey: ['children'] })
-      if (ev.type.startsWith('settings.')) qc.invalidateQueries({ queryKey: ['settings'] })
+      es.onerror = () => {
+        // EventSource retries network errors by itself; only report it after a short grace.
+        clearTimeout(downTimer)
+        downTimer = setTimeout(() => setConnected(false), 4000)
+        if (es?.readyState !== EventSource.CLOSED || stopped) return
+        // A non-200 answer (401 after sign-out elsewhere, 502 during a deploy)
+        // closes it for good. Recheck the session (signed out goes to the sign-in
+        // page) and reconnect with backoff.
+        qc.invalidateQueries({ queryKey: meKey })
+        clearTimeout(retryTimer)
+        retryTimer = setTimeout(connect, Math.min(30_000, 1000 * 2 ** retries++))
+      }
     }
-    // EventSource retries by itself; only report it after a short grace.
-    es.onerror = () => {
-      clearTimeout(downTimer)
-      downTimer = setTimeout(() => setConnected(false), 4000)
-    }
+    connect()
     const onVisible = () => {
       if (document.visibilityState === 'visible') {
         qc.invalidateQueries()
@@ -76,8 +92,10 @@ export function useLiveUpdates(): boolean {
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => {
+      stopped = true
       clearTimeout(downTimer)
-      es.close()
+      clearTimeout(retryTimer)
+      es?.close()
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [qc])

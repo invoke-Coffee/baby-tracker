@@ -39,7 +39,7 @@ function Form({ settings, admin }: { settings: Settings; admin: boolean }) {
   )
   return (
     <section className="card" id="household">
-      <h2>Household</h2>
+      <h2>Household settings</h2>
       {!admin && <p className="muted small">Only an admin can change these.</p>}
       <form
         className="stack"
