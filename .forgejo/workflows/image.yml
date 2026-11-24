@@ -38,7 +38,11 @@ jobs:
             *)            echo "TAGS=-t $IMAGE:main -t $IMAGE:main-${sha:0:7}" >> "$GITHUB_ENV" ;;
           esac
       - name: Log in
-        run: echo "${{ secrets.REGISTRY_TOKEN }}" | docker login git.example.com -u owner --password-stdin
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: |
+          [ -n "$REGISTRY_TOKEN" ] || { echo "REGISTRY_TOKEN secret is not set for this repo"; exit 1; }
+          echo "$REGISTRY_TOKEN" | docker login git.example.com -u owner --password-stdin
       - name: Build and push
         run: |
           docker buildx create --name ci --driver docker-container --use >/dev/null
@@ -51,4 +55,4 @@ jobs:
           echo "build took $(( $(date +%s) - start ))s"
       - name: Clean up
         if: always()
-        run: docker buildx rm ci || true
+        run: docker buildx rm ci 2>/dev/null || true
