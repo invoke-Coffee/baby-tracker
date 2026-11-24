@@ -5,7 +5,7 @@ use serde::Serialize;
 use sqlx::{FromRow, PgExecutor, PgPool};
 use uuid::Uuid;
 
-use super::{Ts, ts, users::User};
+use super::{Ts, users::User};
 
 pub async fn create(
     db: impl PgExecutor<'_>,
@@ -64,11 +64,8 @@ pub async fn touch(pool: &PgPool, id: &str, days: i64) -> sqlx::Result<Option<(U
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct SessionInfo {
     pub id: String,
-    #[schema(value_type = String, format = DateTime)]
     pub created_at: Ts,
-    #[schema(value_type = String, format = DateTime)]
     pub last_used_at: Ts,
-    #[schema(value_type = String, format = DateTime)]
     pub expires_at: Ts,
     pub user_agent: Option<String>,
     pub ip: Option<String>,
@@ -84,9 +81,9 @@ pub async fn list(
     #[derive(FromRow)]
     struct Row {
         id: String,
-        created_at: jiff_sqlx::Timestamp,
-        last_used_at: jiff_sqlx::Timestamp,
-        expires_at: jiff_sqlx::Timestamp,
+        created_at: Ts,
+        last_used_at: Ts,
+        expires_at: Ts,
         user_agent: Option<String>,
         ip: Option<IpNetwork>,
     }
@@ -102,9 +99,9 @@ pub async fn list(
         .map(|r| SessionInfo {
             current: r.id == current,
             id: r.id,
-            created_at: ts(r.created_at),
-            last_used_at: ts(r.last_used_at),
-            expires_at: ts(r.expires_at),
+            created_at: r.created_at,
+            last_used_at: r.last_used_at,
+            expires_at: r.expires_at,
             user_agent: r.user_agent,
             ip: r.ip.map(|n| n.ip().to_string()),
         })

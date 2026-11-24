@@ -87,13 +87,13 @@ fn check_password(e: &mut Errors, p: &str) {
 }
 
 /// Everyone in the household.
-#[utoipa::path(get, path = "/api/v1/users", security(("session" = [])), responses((status = 200, body = Vec<User>)))]
+#[utoipa::path(operation_id = "users_list", get, path = "/api/v1/users", security(("session" = [])), responses((status = 200, body = Vec<User>)))]
 pub async fn list(State(state): State<AppState>) -> Result<Json<Vec<User>>, AppError> {
     Ok(Json(db::users::list(&state.pool).await?))
 }
 
 /// Add a user (admins only).
-#[utoipa::path(post, path = "/api/v1/users", request_body = CreateUser, security(("session" = [])), responses(
+#[utoipa::path(operation_id = "users_create", post, path = "/api/v1/users", request_body = CreateUser, security(("session" = [])), responses(
     (status = 201, body = User),
     (status = 403, body = ErrorBody),
     (status = 409, body = ErrorBody, description = "username_taken or email_taken"),
@@ -162,7 +162,7 @@ fn unique_errors(e: sqlx::Error) -> AppError {
 /// Change a user. Yourself: name, email, password (with `current_password`).
 /// Admins: anyone, including the admin flag. A password change ends that
 /// user's other sessions.
-#[utoipa::path(patch, path = "/api/v1/users/{id}", params(("id" = Uuid, Path)), request_body = UpdateUser,
+#[utoipa::path(operation_id = "users_update", patch, path = "/api/v1/users/{id}", params(("id" = Uuid, Path)), request_body = UpdateUser,
     security(("session" = [])), responses(
     (status = 200, body = User),
     (status = 403, body = ErrorBody),

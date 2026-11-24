@@ -1,23 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { api, call, describe, type User } from '../api'
 import { deviceName } from '../device'
+import { ChildrenSettings } from '../components/ChildrenSettings'
+import { RecentlyDeleted } from '../components/RecentlyDeleted'
 import { meKey } from '../me'
 
 export default function Settings({ me }: { me: User }) {
   return (
     <main className="page">
-      <header className="bar">
-        <Link to="/" aria-label="Back to home">
-          ‹ Home
-        </Link>
-        <h1>Settings</h1>
-      </header>
+      <h1>Settings</h1>
+      <ChildrenSettings me={me} />
       <Account me={me} />
       <Password me={me} />
       <Sessions />
       {me.is_admin && <Users />}
+      <RecentlyDeleted />
       <SignOut />
     </main>
   )

@@ -1,13 +1,72 @@
-//! Queries, one module per table.
+//! Queries, one module per table, plus the shared record plumbing.
 
 pub mod audit;
+pub mod children;
+pub mod diapers;
+pub mod records;
 pub mod sessions;
 pub mod throttle;
 pub mod users;
 
-/// `timestamptz` as JSON: RFC 3339 strings.
-pub type Ts = jiff::Timestamp;
+use serde::{Deserialize, Serialize};
+use sqlx::{
+    Decode, Encode, Postgres, Type,
+    encode::IsNull,
+    error::BoxDynError,
+    postgres::{PgArgumentBuffer, PgTypeInfo, PgValueRef},
+};
 
-pub(crate) fn ts(t: jiff_sqlx::Timestamp) -> Ts {
-    t.to_jiff()
+/// A `timestamptz`: jiff in Rust, RFC 3339 in JSON.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Ts(pub jiff::Timestamp);
+
+impl Ts {
+    pub fn now() -> Self {
+        Ts(jiff::Timestamp::now())
+    }
+}
+
+impl Type<Postgres> for Ts {
+    fn type_info() -> PgTypeInfo {
+        <jiff_sqlx::Timestamp as Type<Postgres>>::type_info()
+    }
+    fn compatible(ty: &PgTypeInfo) -> bool {
+        <jiff_sqlx::Timestamp as Type<Postgres>>::compatible(ty)
+    }
+}
+
+impl<'r> Decode<'r, Postgres> for Ts {
+    fn decode(v: PgValueRef<'r>) -> Result<Self, BoxDynError> {
+        Ok(Ts(
+            <jiff_sqlx::Timestamp as Decode<Postgres>>::decode(v)?.to_jiff()
+        ))
+    }
+}
+
+impl Encode<'_, Postgres> for Ts {
+    fn encode_by_ref(&self, buf: &mut PgArgumentBuffer) -> Result<IsNull, BoxDynError> {
+        use jiff_sqlx::ToSqlx;
+        <jiff_sqlx::Timestamp as Encode<Postgres>>::encode_by_ref(&self.0.to_sqlx(), buf)
+    }
+}
+
+impl utoipa::PartialSchema for Ts {
+    fn schema() -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema> {
+        use utoipa::openapi::{KnownFormat, ObjectBuilder, SchemaFormat, schema::Type as T};
+        ObjectBuilder::new()
+            .schema_type(T::String)
+            .format(Some(SchemaFormat::KnownFormat(KnownFormat::DateTime)))
+            .into()
+    }
+}
+impl utoipa::ToSchema for Ts {}
+
+/// `Option<Option<T>>` from JSON: absent is `None`, `null` is `Some(None)`.
+pub fn present<'de, D, T>(d: D) -> Result<Option<Option<T>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    Option::<T>::deserialize(d).map(Some)
 }

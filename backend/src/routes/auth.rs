@@ -25,7 +25,7 @@ pub struct LoginRequest {
 
 /// Sign in. Sets the `__Host-session` cookie. Repeated failures for a name
 /// make the next attempt wait (1 s, 2 s, 4 s … 5 min); there is no lockout.
-#[utoipa::path(post, path = "/api/v1/auth/login", request_body = LoginRequest, responses(
+#[utoipa::path(operation_id = "auth_login", post, path = "/api/v1/auth/login", request_body = LoginRequest, responses(
     (status = 200, body = User, description = "Signed in; cookie set"),
     (status = 401, body = ErrorBody, description = "invalid_credentials"),
     (status = 429, body = ErrorBody, description = "login_throttled or too_many_requests"),
@@ -95,7 +95,7 @@ pub async fn login(
 }
 
 /// End this session and clear the cookie.
-#[utoipa::path(post, path = "/api/v1/auth/logout", security(("session" = [])), responses((status = 204)))]
+#[utoipa::path(operation_id = "auth_logout", post, path = "/api/v1/auth/logout", security(("session" = [])), responses((status = 204)))]
 pub async fn logout(
     State(state): State<AppState>,
     Extension(me): Extension<CurrentUser>,
@@ -106,7 +106,7 @@ pub async fn logout(
 }
 
 /// The signed-in user.
-#[utoipa::path(get, path = "/api/v1/auth/me", security(("session" = [])), responses(
+#[utoipa::path(operation_id = "auth_me", get, path = "/api/v1/auth/me", security(("session" = [])), responses(
     (status = 200, body = User),
     (status = 401, body = ErrorBody),
 ))]
@@ -121,7 +121,7 @@ pub struct SessionsQuery {
 }
 
 /// Live sessions of the current user (or, for admins, of `user_id`).
-#[utoipa::path(get, path = "/api/v1/auth/sessions", params(SessionsQuery), security(("session" = [])), responses(
+#[utoipa::path(operation_id = "auth_sessions", get, path = "/api/v1/auth/sessions", params(SessionsQuery), security(("session" = [])), responses(
     (status = 200, body = Vec<SessionInfo>),
     (status = 403, body = ErrorBody),
 ))]
@@ -143,7 +143,7 @@ pub async fn sessions(
 }
 
 /// Log out one session: your own, or anyone's for admins.
-#[utoipa::path(delete, path = "/api/v1/auth/sessions/{id}", params(("id" = String, Path)), security(("session" = [])),
+#[utoipa::path(operation_id = "auth_delete_session", delete, path = "/api/v1/auth/sessions/{id}", params(("id" = String, Path)), security(("session" = [])),
     responses((status = 204), (status = 404, body = ErrorBody)))]
 pub async fn delete_session(
     State(state): State<AppState>,
@@ -183,7 +183,7 @@ pub struct Revoked {
 }
 
 /// Log out everywhere except here.
-#[utoipa::path(post, path = "/api/v1/auth/sessions/revoke-others", security(("session" = [])),
+#[utoipa::path(operation_id = "auth_revoke_others", post, path = "/api/v1/auth/sessions/revoke-others", security(("session" = [])),
     responses((status = 200, body = Revoked)))]
 pub async fn revoke_others(
     State(state): State<AppState>,

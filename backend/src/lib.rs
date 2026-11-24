@@ -3,7 +3,9 @@
 pub mod auth;
 pub mod config;
 pub mod db;
+pub mod domain;
 pub mod error;
+pub mod events;
 pub mod extract;
 pub mod routes;
 pub mod security;
@@ -25,6 +27,8 @@ pub struct AppState {
     pub pool: PgPool,
     pub config: Arc<Config>,
     pub login_limiter: Arc<IpLimiter>,
+    /// Change events from Postgres, fanned out to SSE clients.
+    pub events: events::Bus,
 }
 
 impl AppState {
@@ -34,6 +38,7 @@ impl AppState {
             config: Arc::new(config),
             // Per IP: 20 login attempts per 5 minutes, on top of the per-account delay.
             login_limiter: Arc::new(IpLimiter::new(20, Duration::from_secs(300))),
+            events: events::bus(),
         }
     }
 }
@@ -113,7 +118,8 @@ pub async fn ensure_admin(
     Ok(true)
 }
 
-/// Hourly: drop expired sessions and stale login counters.
+/// Hourly: drop expired sessions and stale login counters, and purge records
+/// deleted more than 30 days ago.
 pub fn spawn_cleanup(pool: PgPool) {
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(Duration::from_secs(3600));
@@ -121,9 +127,12 @@ pub fn spawn_cleanup(pool: PgPool) {
             tick.tick().await;
             let s = db::sessions::purge_expired(&pool).await;
             let t = db::throttle::purge_old(&pool).await;
-            match (s, t) {
-                (Ok(s), Ok(t)) => tracing::info!(sessions = s, throttle = t, "cleanup"),
-                (s, t) => tracing::warn!(?s, ?t, "cleanup failed"),
+            let d = db::diapers::purge(&pool, domain::retention::TRASH_DAYS).await;
+            match (s, t, d) {
+                (Ok(s), Ok(t), Ok(d)) => {
+                    tracing::info!(sessions = s, throttle = t, diapers = d, "cleanup")
+                }
+                (s, t, d) => tracing::warn!(?s, ?t, ?d, "cleanup failed"),
             }
         }
     });

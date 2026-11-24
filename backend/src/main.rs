@@ -60,9 +60,11 @@ async fn serve() -> Result<()> {
         tracing::info!("created the first admin from ADMIN_USERNAME");
     }
     spawn_cleanup(pool.clone());
+    let state = AppState::new(pool.clone(), config.clone());
+    baby_tracker::events::spawn_listener(pool, state.events.clone());
     let bind = config.bind;
     tracing::info!(addr = %bind, origin = %config.app_origin, "listening");
-    let router = app(AppState::new(pool, config));
+    let router = app(state);
     let listener = tokio::net::TcpListener::bind(bind).await?;
     axum::serve(
         listener,

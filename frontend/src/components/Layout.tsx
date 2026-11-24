@@ -1,0 +1,43 @@
+import { useCallback, type ReactNode } from 'react'
+import { NavLink } from 'react-router'
+import type { Queued } from '../outbox'
+import { useLiveUpdates, useOutbox, useOutboxWiring } from '../sync'
+import { useToast } from '../toast-context'
+
+const TABS = [
+  { to: '/', label: 'Home', icon: '⌂' },
+  { to: '/timeline', label: 'Timeline', icon: '☰' },
+  { to: '/settings', label: 'Settings', icon: '⚙' },
+]
+
+export function Layout({ children }: { children: ReactNode }) {
+  const toast = useToast()
+  const onDropped = useCallback(
+    (_: Queued, status: number) => toast({ message: `The server refused a queued entry (${status}). Please log it again.` }),
+    [toast],
+  )
+  useOutboxWiring(onDropped)
+  const live = useLiveUpdates()
+  const box = useOutbox()
+  const waiting = box.pending.length
+  const offline = box.offline || !live
+  return (
+    <div className="app">
+      {(offline || waiting > 0) && (
+        <div className={offline ? 'banner warn' : 'banner'} role="status">
+          {offline ? 'Can’t reach the server.' : 'Sending…'}
+          {waiting > 0 && ` ${waiting} ${waiting === 1 ? 'entry' : 'entries'} waiting to send.`}
+        </div>
+      )}
+      <div className="content">{children}</div>
+      <nav className="tabs" aria-label="Main">
+        {TABS.map((t) => (
+          <NavLink key={t.to} to={t.to} end className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>
+            <span aria-hidden>{t.icon}</span>
+            {t.label}
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  )
+}

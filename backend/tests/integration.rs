@@ -4,206 +4,14 @@
 //! Each test makes a fresh database. Without the variable the tests are skipped
 //! locally, but fail in CI (`CI` set).
 
-use std::time::{SystemTime, UNIX_EPOCH};
+mod common;
 
-use axum::{
-    Router,
-    body::Body,
-    http::{Request, Response, header},
-};
-use baby_tracker::{AppState, app, app_pool, config::Config, ensure_admin, migrate, routes};
-use http_body_util::BodyExt;
+use axum::http::header;
+use baby_tracker::routes;
+use common::*;
 use serde_json::{Value, json};
-use sqlx::{Connection, PgConnection, PgPool};
-use tower::ServiceExt;
+use sqlx::{Connection, PgConnection};
 use utoipa::OpenApi;
-
-const APP_PW: &str = "baby_app_test";
-const ORIGIN: &str = "https://baby.test";
-const ADMIN_PW: &str = "correct horse battery";
-
-fn admin_url() -> Option<String> {
-    match std::env::var("TEST_DATABASE_URL") {
-        Ok(u) => Some(u),
-        Err(_) if std::env::var_os("CI").is_some() => panic!("TEST_DATABASE_URL must be set in CI"),
-        Err(_) => {
-            eprintln!("skipping: TEST_DATABASE_URL not set");
-            None
-        }
-    }
-}
-
-fn with_db(url: &str, db: &str) -> String {
-    let (base, _) = url.rsplit_once('/').expect("URL has a database");
-    format!("{base}/{db}")
-}
-
-fn with_user(url: &str, user: &str, pw: &str) -> String {
-    let (scheme, rest) = url.split_once("://").unwrap();
-    let host = rest.rsplit_once('@').map(|(_, h)| h).unwrap_or(rest);
-    format!("{scheme}://{user}:{pw}@{host}")
-}
-
-/// A fresh database with the same roles the initdb script creates.
-async fn fresh_db(admin: &str) -> (String, String) {
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_nanos();
-    let db = format!("t_{}_{}", std::process::id(), nanos);
-    let mut c = PgConnection::connect(admin).await.expect("connect admin");
-    // Tests run in parallel and may race to create the role; losing is fine.
-    if let Err(e) = sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
-        "CREATE ROLE baby_app LOGIN PASSWORD '{APP_PW}'"
-    )))
-    .execute(&mut c)
-    .await
-    {
-        let msg = e.to_string();
-        assert!(
-            msg.contains("already exists") || msg.contains("duplicate key"),
-            "create role: {msg}"
-        );
-    }
-    // Test-only: db is generated here, not user input. Separate statements:
-    // CREATE DATABASE can't run in a multi-statement batch.
-    for stmt in [
-        format!("CREATE DATABASE {db}"),
-        format!("GRANT CONNECT ON DATABASE {db} TO baby_app"),
-    ] {
-        sqlx::raw_sql(sqlx::AssertSqlSafe(stmt))
-            .execute(&mut c)
-            .await
-            .expect("create db");
-    }
-    let owner = with_db(admin, &db);
-    let app_url = with_user(&owner, "baby_app", APP_PW);
-    (owner, app_url)
-}
-
-struct T {
-    router: Router,
-    pool: PgPool,
-    owner: String,
-}
-
-/// Migrated database, an admin `admin`, and the router.
-async fn setup() -> Option<T> {
-    let admin = admin_url()?;
-    let (owner, app_url) = fresh_db(&admin).await;
-    migrate(&owner).await.expect("migrations");
-    let pool = app_pool(&app_url).await.unwrap();
-    ensure_admin(&pool, Some(&("admin".into(), ADMIN_PW.into())))
-        .await
-        .unwrap();
-    let web = std::env::temp_dir().join(format!("bt-web-{}", std::process::id()));
-    std::fs::create_dir_all(&web).unwrap();
-    std::fs::write(web.join("index.html"), "<!doctype html><title>stub</title>").unwrap();
-    let mut config = Config::for_tests(ORIGIN);
-    config.static_dir = web;
-    Some(T {
-        router: app(AppState::new(pool.clone(), config)),
-        pool,
-        owner,
-    })
-}
-
-struct Req {
-    method: &'static str,
-    path: String,
-    body: Option<Value>,
-    cookie: Option<String>,
-    origin: Option<&'static str>,
-    ip: Option<&'static str>,
-}
-
-fn req(method: &'static str, path: impl Into<String>) -> Req {
-    Req {
-        method,
-        path: path.into(),
-        body: None,
-        cookie: None,
-        origin: Some(ORIGIN),
-        ip: None,
-    }
-}
-
-impl Req {
-    fn json(mut self, v: Value) -> Self {
-        self.body = Some(v);
-        self
-    }
-    fn cookie(mut self, c: &str) -> Self {
-        self.cookie = Some(c.into());
-        self
-    }
-    fn origin(mut self, o: Option<&'static str>) -> Self {
-        self.origin = o;
-        self
-    }
-    fn ip(mut self, ip: &'static str) -> Self {
-        self.ip = Some(ip);
-        self
-    }
-    async fn send(self, t: &T) -> (u16, Value, Response<Body>) {
-        let mut b = Request::builder().method(self.method).uri(&self.path);
-        if let Some(o) = self.origin {
-            b = b.header(header::ORIGIN, o);
-        }
-        if let Some(c) = &self.cookie {
-            b = b.header(header::COOKIE, c);
-        }
-        if let Some(ip) = self.ip {
-            b = b.header("x-forwarded-for", ip);
-        }
-        let body = match self.body {
-            Some(v) => {
-                b = b.header(header::CONTENT_TYPE, "application/json");
-                Body::from(v.to_string())
-            }
-            None => Body::empty(),
-        };
-        let resp = t
-            .router
-            .clone()
-            .oneshot(b.body(body).unwrap())
-            .await
-            .unwrap();
-        let status = resp.status().as_u16();
-        let (parts, body) = resp.into_parts();
-        let bytes = body.collect().await.unwrap().to_bytes();
-        let json = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
-        (status, json, Response::from_parts(parts, Body::empty()))
-    }
-}
-
-fn session_cookie(resp: &Response<Body>) -> String {
-    let set = resp
-        .headers()
-        .get(header::SET_COOKIE)
-        .expect("Set-Cookie")
-        .to_str()
-        .unwrap();
-    set.split(';').next().unwrap().to_owned()
-}
-
-async fn login(t: &T, user: &str, pw: &str) -> String {
-    let (s, body, resp) = req("POST", "/api/v1/auth/login")
-        .json(json!({"username": user, "password": pw}))
-        .send(t)
-        .await;
-    assert_eq!(s, 200, "login {user}: {body}");
-    session_cookie(&resp)
-}
-
-async fn age_throttle(t: &T, name: &str) {
-    let mut own = PgConnection::connect(&t.owner).await.unwrap();
-    sqlx::query("UPDATE login_throttle SET last_failure_at = now() - interval '10 minutes' WHERE username = $1")
-        .bind(name)
-        .execute(&mut own)
-        .await
-        .unwrap();
-}
 
 #[tokio::test]
 async fn app_role_cannot_change_schema_or_audit() {
@@ -426,6 +234,7 @@ async fn login_delay_grows_and_resets() {
         (401, json!("invalid_credentials"))
     );
     // Right away: wait 1 s, even with the right password.
+    fresh_throttle(&t, "admin").await;
     let (s, b, resp) = req("POST", "/api/v1/auth/login")
         .json(good.clone())
         .send(&t)
@@ -443,6 +252,7 @@ async fn login_delay_grows_and_resets() {
         .send(&t)
         .await;
     assert_eq!(s, 401);
+    fresh_throttle(&t, "admin").await;
     let (s, b, _) = req("POST", "/api/v1/auth/login")
         .json(bad.clone())
         .send(&t)
@@ -472,6 +282,7 @@ async fn login_delay_grows_and_resets() {
         .send(&t)
         .await;
     assert_eq!(s, 401);
+    fresh_throttle(&t, "nobody").await;
     let (s, _, _) = req("POST", "/api/v1/auth/login").json(ghost).send(&t).await;
     assert_eq!(s, 429);
 }

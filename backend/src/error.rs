@@ -29,6 +29,13 @@ pub enum AppError {
         code: &'static str,
         message: &'static str,
     },
+    /// 409 with extra details, e.g. `edit_conflict` with the current record.
+    #[error("{message}")]
+    ConflictWith {
+        code: &'static str,
+        message: &'static str,
+        details: Value,
+    },
     #[error("too many attempts; try again in {retry_after_seconds} s")]
     Throttled {
         code: &'static str,
@@ -72,6 +79,7 @@ impl AppError {
                 json!({ "fields": fields }),
             ),
             Conflict { code, .. } => (StatusCode::CONFLICT, code, json!({})),
+            ConflictWith { code, details, .. } => (StatusCode::CONFLICT, code, details.clone()),
             Throttled {
                 code,
                 retry_after_seconds,
@@ -123,4 +131,9 @@ impl IntoResponse for AppError {
 /// Postgres unique violation (23505) on the named constraint.
 pub fn is_unique_violation(e: &sqlx::Error, constraint: &str) -> bool {
     matches!(e, sqlx::Error::Database(d) if d.code().as_deref() == Some("23505") && d.constraint() == Some(constraint))
+}
+
+/// One field's validation error.
+pub fn invalid(field: &str, msg: &str) -> AppError {
+    AppError::Validation(json!({ field: msg }))
 }

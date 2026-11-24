@@ -6,7 +6,7 @@
     "license": {
       "name": ""
     },
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "paths": {
     "/api/v1/auth/login": {
@@ -15,7 +15,7 @@
           "auth"
         ],
         "summary": "Sign in. Sets the `__Host-session` cookie. Repeated failures for a name\nmake the next attempt wait (1 s, 2 s, 4 s … 5 min); there is no lockout.",
-        "operationId": "login",
+        "operationId": "auth_login",
         "requestBody": {
           "content": {
             "application/json": {
@@ -66,7 +66,7 @@
           "auth"
         ],
         "summary": "End this session and clear the cookie.",
-        "operationId": "logout",
+        "operationId": "auth_logout",
         "responses": {
           "204": {}
         },
@@ -83,7 +83,7 @@
           "auth"
         ],
         "summary": "The signed-in user.",
-        "operationId": "me",
+        "operationId": "auth_me",
         "responses": {
           "200": {
             "content": {
@@ -117,7 +117,7 @@
           "auth"
         ],
         "summary": "Live sessions of the current user (or, for admins, of `user_id`).",
-        "operationId": "sessions",
+        "operationId": "auth_sessions",
         "parameters": [
           {
             "name": "user_id",
@@ -169,7 +169,7 @@
           "auth"
         ],
         "summary": "Log out everywhere except here.",
-        "operationId": "revoke_others",
+        "operationId": "auth_revoke_others",
         "responses": {
           "200": {
             "content": {
@@ -194,7 +194,7 @@
           "auth"
         ],
         "summary": "Log out one session: your own, or anyone's for admins.",
-        "operationId": "delete_session",
+        "operationId": "auth_delete_session",
         "parameters": [
           {
             "name": "id",
@@ -224,13 +224,713 @@
         ]
       }
     },
+    "/api/v1/children": {
+      "get": {
+        "tags": [
+          "children"
+        ],
+        "summary": "The household's children, oldest first.",
+        "operationId": "children_list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Child"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "children"
+        ],
+        "summary": "Add a child (admins only).",
+        "operationId": "children_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateChild"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Child"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}": {
+      "get": {
+        "tags": [
+          "children"
+        ],
+        "operationId": "children_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Child"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "children"
+        ],
+        "summary": "Edit a child (admins only).",
+        "operationId": "children_update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateChild"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Child"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/status": {
+      "get": {
+        "tags": [
+          "children"
+        ],
+        "operationId": "children_status",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/timeline": {
+      "get": {
+        "tags": [
+          "timeline"
+        ],
+        "summary": "Everything logged for a child, newest first. Diapers only, for now.",
+        "operationId": "timeline_timeline",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Only entries at or after this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Only entries before this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Up to 200; default 50.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "`next_cursor` from the previous page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Entry"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/diapers": {
+      "get": {
+        "tags": [
+          "diapers"
+        ],
+        "summary": "A child's diaper changes, newest first.",
+        "operationId": "diapers_list",
+        "parameters": [
+          {
+            "name": "child_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Only entries at or after this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Only entries before this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Up to 200; default 50.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "`next_cursor` from the previous page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Diaper"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "diapers"
+        ],
+        "summary": "Log a diaper change.",
+        "operationId": "diapers_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDiaper"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Already created with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Diaper"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Diaper"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "id_conflict: the id belongs to another child",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/diapers/{id}": {
+      "delete": {
+        "tags": [
+          "diapers"
+        ],
+        "summary": "Delete (restorable for 30 days from Recently deleted).",
+        "operationId": "diapers_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "diapers"
+        ],
+        "summary": "Edit a diaper change.",
+        "operationId": "diapers_update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDiaper"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Diaper"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "edit_conflict, with details.current",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/diapers/{id}/restore": {
+      "post": {
+        "tags": [
+          "diapers"
+        ],
+        "summary": "Bring back a deleted diaper change.",
+        "operationId": "diapers_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Diaper"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/events": {
+      "get": {
+        "tags": [
+          "crate::events"
+        ],
+        "summary": "Server-sent events: one `data:` line of JSON per change, e.g.\n`{\"type\":\"diaper.created\",\"child_id\":\"…\",\"id\":\"…\"}`, and\n`{\"type\":\"resync\"}` when the client should refetch everything it shows.",
+        "operationId": "events_stream",
+        "responses": {
+          "200": {
+            "description": "Change events",
+            "content": {
+              "text/event-stream": {}
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/trash": {
+      "get": {
+        "tags": [
+          "timeline"
+        ],
+        "summary": "Recently deleted: everything deleted in the last 30 days, newest first.",
+        "operationId": "timeline_trash",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Deleted"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/api/v1/users": {
       "get": {
         "tags": [
           "users"
         ],
         "summary": "Everyone in the household.",
-        "operationId": "list",
+        "operationId": "users_list",
         "responses": {
           "200": {
             "content": {
@@ -256,7 +956,7 @@
           "users"
         ],
         "summary": "Add a user (admins only).",
-        "operationId": "create",
+        "operationId": "users_create",
         "requestBody": {
           "content": {
             "application/json": {
@@ -319,7 +1019,7 @@
           "users"
         ],
         "summary": "Change a user. Yourself: name, email, password (with `current_password`).\nAdmins: anyone, including the admin flag. A password change ends that\nuser's other sessions.",
-        "operationId": "update",
+        "operationId": "users_update",
         "parameters": [
           {
             "name": "id",
@@ -400,7 +1100,7 @@
       "get": {
         "tags": [],
         "summary": "The running build's version. Public, so the sign-in screen can show it.",
-        "operationId": "version",
+        "operationId": "app_version",
         "responses": {
           "200": {
             "content": {
@@ -418,7 +1118,7 @@
       "get": {
         "tags": [],
         "summary": "Liveness and database check. Needs no session.",
-        "operationId": "healthz",
+        "operationId": "app_healthz",
         "responses": {
           "200": {
             "content": {
@@ -444,6 +1144,156 @@
   },
   "components": {
     "schemas": {
+      "Child": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "born_at",
+          "sex",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "born_at": {
+            "$ref": "#/components/schemas/Ts",
+            "description": "Birth time, not just the date."
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "gestational_age_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Under 259 (37 weeks) turns on corrected age."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sex": {
+            "$ref": "#/components/schemas/Sex"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
+      "Color": {
+        "type": "string",
+        "description": "`pale` covers pale, white and clay-coloured stool (see the stool colour card).",
+        "enum": [
+          "black",
+          "green",
+          "yellow",
+          "brown",
+          "red",
+          "pale"
+        ]
+      },
+      "Consistency": {
+        "type": "string",
+        "enum": [
+          "watery",
+          "seedy",
+          "soft",
+          "formed",
+          "hard"
+        ]
+      },
+      "CreateChild": {
+        "type": "object",
+        "required": [
+          "name",
+          "born_at",
+          "sex"
+        ],
+        "properties": {
+          "born_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "gestational_age_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sex": {
+            "$ref": "#/components/schemas/Sex"
+          }
+        }
+      },
+      "CreateDiaper": {
+        "type": "object",
+        "required": [
+          "child_id",
+          "kind"
+        ],
+        "properties": {
+          "at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts",
+                "description": "Defaults to now."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "child_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consistency": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Consistency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Client-generated id. Sending the same create again returns the stored\nrecord with 200 instead of a duplicate."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "CreateUser": {
         "type": "object",
         "required": [
@@ -472,6 +1322,144 @@
             "description": "Lower-case letters, digits, `.`, `_`, `-`; up to 64 characters."
           }
         }
+      },
+      "Deleted": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "deleted_at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/Diaper"
+              },
+              "deleted_at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "diaper"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "A deleted record that can still be restored."
+      },
+      "Diaper": {
+        "type": "object",
+        "required": [
+          "id",
+          "child_id",
+          "at",
+          "kind",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "child_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consistency": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Consistency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deleted_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
+      "Entry": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "data": {
+                "$ref": "#/components/schemas/Diaper"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "diaper"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "One timeline entry. `type` says which record `data` is."
       },
       "ErrorBody": {
         "type": "object",
@@ -515,6 +1503,14 @@
           }
         }
       },
+      "Kind": {
+        "type": "string",
+        "enum": [
+          "wet",
+          "dirty",
+          "both"
+        ]
+      },
       "LoginRequest": {
         "type": "object",
         "required": [
@@ -527,6 +1523,146 @@
           },
           "username": {
             "type": "string"
+          }
+        }
+      },
+      "Page_Diaper": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "child_id",
+                "at",
+                "kind",
+                "created_by",
+                "created_at",
+                "updated_at"
+              ],
+              "properties": {
+                "at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "child_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "color": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Color"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "consistency": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Consistency"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "created_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "created_by": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "deleted_at": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "kind": {
+                  "$ref": "#/components/schemas/Kind"
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "updated_at": {
+                  "$ref": "#/components/schemas/Ts"
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Page_Entry": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "at",
+                    "data",
+                    "type"
+                  ],
+                  "properties": {
+                    "at": {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Diaper"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "diaper"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "description": "One timeline entry. `type` says which record `data` is."
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -554,16 +1690,14 @@
         ],
         "properties": {
           "created_at": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/components/schemas/Ts"
           },
           "current": {
             "type": "boolean",
             "description": "This is the session making the request."
           },
           "expires_at": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/components/schemas/Ts"
           },
           "id": {
             "type": "string"
@@ -575,14 +1709,137 @@
             ]
           },
           "last_used_at": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/components/schemas/Ts"
           },
           "user_agent": {
             "type": [
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "Sex": {
+        "type": "string",
+        "enum": [
+          "female",
+          "male"
+        ]
+      },
+      "Status": {
+        "type": "object",
+        "description": "The home status strip. Grows with each record type.",
+        "properties": {
+          "last_diaper": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Diaper"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Ts": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "UpdateChild": {
+        "type": "object",
+        "properties": {
+          "born_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gestational_age_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sex": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Sex"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "UpdateDiaper": {
+        "type": "object",
+        "description": "Only the fields present change; `null` clears an optional one.",
+        "required": [
+          "updated_at"
+        ],
+        "properties": {
+          "at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "color": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Color"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consistency": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Consistency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Kind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts",
+            "description": "The `updated_at` you last saw. If the record changed since, the answer\nis `409 edit_conflict` with the current record in `details.current`."
           }
         }
       },

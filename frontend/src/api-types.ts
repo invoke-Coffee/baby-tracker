@@ -17,7 +17,7 @@ export interface paths {
          * Sign in. Sets the `__Host-session` cookie. Repeated failures for a name
          *     make the next attempt wait (1 s, 2 s, 4 s … 5 min); there is no lockout.
          */
-        post: operations["login"];
+        post: operations["auth_login"];
         delete?: never;
         options?: never;
         head?: never;
@@ -34,7 +34,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** End this session and clear the cookie. */
-        post: operations["logout"];
+        post: operations["auth_logout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -49,7 +49,7 @@ export interface paths {
             cookie?: never;
         };
         /** The signed-in user. */
-        get: operations["me"];
+        get: operations["auth_me"];
         put?: never;
         post?: never;
         delete?: never;
@@ -66,7 +66,7 @@ export interface paths {
             cookie?: never;
         };
         /** Live sessions of the current user (or, for admins, of `user_id`). */
-        get: operations["sessions"];
+        get: operations["auth_sessions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -85,7 +85,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Log out everywhere except here. */
-        post: operations["revoke_others"];
+        post: operations["auth_revoke_others"];
         delete?: never;
         options?: never;
         head?: never;
@@ -103,7 +103,166 @@ export interface paths {
         put?: never;
         post?: never;
         /** Log out one session: your own, or anyone's for admins. */
-        delete: operations["delete_session"];
+        delete: operations["auth_delete_session"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The household's children, oldest first. */
+        get: operations["children_list"];
+        put?: never;
+        /** Add a child (admins only). */
+        post: operations["children_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/children/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["children_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit a child (admins only). */
+        patch: operations["children_update"];
+        trace?: never;
+    };
+    "/api/v1/children/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["children_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/children/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everything logged for a child, newest first. Diapers only, for now. */
+        get: operations["timeline_timeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diapers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A child's diaper changes, newest first. */
+        get: operations["diapers_list"];
+        put?: never;
+        /** Log a diaper change. */
+        post: operations["diapers_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/diapers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete (restorable for 30 days from Recently deleted). */
+        delete: operations["diapers_delete"];
+        options?: never;
+        head?: never;
+        /** Edit a diaper change. */
+        patch: operations["diapers_update"];
+        trace?: never;
+    };
+    "/api/v1/diapers/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring back a deleted diaper change. */
+        post: operations["diapers_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Server-sent events: one `data:` line of JSON per change, e.g.
+         *     `{"type":"diaper.created","child_id":"…","id":"…"}`, and
+         *     `{"type":"resync"}` when the client should refetch everything it shows.
+         */
+        get: operations["events_stream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recently deleted: everything deleted in the last 30 days, newest first. */
+        get: operations["timeline_trash"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -117,10 +276,10 @@ export interface paths {
             cookie?: never;
         };
         /** Everyone in the household. */
-        get: operations["list"];
+        get: operations["users_list"];
         put?: never;
         /** Add a user (admins only). */
-        post: operations["create"];
+        post: operations["users_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -145,7 +304,7 @@ export interface paths {
          *     Admins: anyone, including the admin flag. A password change ends that
          *     user's other sessions.
          */
-        patch: operations["update"];
+        patch: operations["users_update"];
         trace?: never;
     };
     "/api/v1/version": {
@@ -156,7 +315,7 @@ export interface paths {
             cookie?: never;
         };
         /** The running build's version. Public, so the sign-in screen can show it. */
-        get: operations["version"];
+        get: operations["app_version"];
         put?: never;
         post?: never;
         delete?: never;
@@ -173,7 +332,7 @@ export interface paths {
             cookie?: never;
         };
         /** Liveness and database check. Needs no session. */
-        get: operations["healthz"];
+        get: operations["app_healthz"];
         put?: never;
         post?: never;
         delete?: never;
@@ -186,6 +345,50 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Child: {
+            /** @description Birth time, not just the date. */
+            born_at: components["schemas"]["Ts"];
+            created_at: components["schemas"]["Ts"];
+            /**
+             * Format: int32
+             * @description Under 259 (37 weeks) turns on corrected age.
+             */
+            gestational_age_days?: number | null;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            sex: components["schemas"]["Sex"];
+            updated_at: components["schemas"]["Ts"];
+        };
+        /**
+         * @description `pale` covers pale, white and clay-coloured stool (see the stool colour card).
+         * @enum {string}
+         */
+        Color: "black" | "green" | "yellow" | "brown" | "red" | "pale";
+        /** @enum {string} */
+        Consistency: "watery" | "seedy" | "soft" | "formed" | "hard";
+        CreateChild: {
+            born_at: components["schemas"]["Ts"];
+            /** Format: int32 */
+            gestational_age_days?: number | null;
+            name: string;
+            sex: components["schemas"]["Sex"];
+        };
+        CreateDiaper: {
+            at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            child_id: string;
+            color?: components["schemas"]["Color"] | null;
+            consistency?: components["schemas"]["Consistency"] | null;
+            /**
+             * Format: uuid
+             * @description Client-generated id. Sending the same create again returns the stored
+             *     record with 200 instead of a duplicate.
+             */
+            id?: string | null;
+            kind: components["schemas"]["Kind"];
+            note?: string | null;
+        };
         CreateUser: {
             display_name: string;
             email?: string | null;
@@ -193,6 +396,40 @@ export interface components {
             password: string;
             /** @description Lower-case letters, digits, `.`, `_`, `-`; up to 64 characters. */
             username: string;
+        };
+        /** @description A deleted record that can still be restored. */
+        Deleted: {
+            data: components["schemas"]["Diaper"];
+            deleted_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "diaper";
+        };
+        Diaper: {
+            at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            child_id: string;
+            color?: components["schemas"]["Color"] | null;
+            consistency?: components["schemas"]["Consistency"] | null;
+            created_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            created_by: string;
+            deleted_at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["Kind"];
+            note?: string | null;
+            updated_at: components["schemas"]["Ts"];
+        };
+        /** @description One timeline entry. `type` says which record `data` is. */
+        Entry: {
+            at: components["schemas"]["Ts"];
+            data: components["schemas"]["Diaper"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "diaper";
         };
         ErrorBody: {
             error: components["schemas"]["ErrorDetail"];
@@ -206,26 +443,83 @@ export interface components {
         Health: {
             status: string;
         };
+        /** @enum {string} */
+        Kind: "wet" | "dirty" | "both";
         LoginRequest: {
             password: string;
             username: string;
+        };
+        Page_Diaper: {
+            items: {
+                at: components["schemas"]["Ts"];
+                /** Format: uuid */
+                child_id: string;
+                color?: components["schemas"]["Color"] | null;
+                consistency?: components["schemas"]["Consistency"] | null;
+                created_at: components["schemas"]["Ts"];
+                /** Format: uuid */
+                created_by: string;
+                deleted_at?: components["schemas"]["Ts"] | null;
+                /** Format: uuid */
+                id: string;
+                kind: components["schemas"]["Kind"];
+                note?: string | null;
+                updated_at: components["schemas"]["Ts"];
+            }[];
+            next_cursor?: string | null;
+        };
+        Page_Entry: {
+            items: {
+                at: components["schemas"]["Ts"];
+                data: components["schemas"]["Diaper"];
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "diaper";
+            }[];
+            next_cursor?: string | null;
         };
         Revoked: {
             /** Format: int64 */
             revoked: number;
         };
         SessionInfo: {
-            /** Format: date-time */
-            created_at: string;
+            created_at: components["schemas"]["Ts"];
             /** @description This is the session making the request. */
             current: boolean;
-            /** Format: date-time */
-            expires_at: string;
+            expires_at: components["schemas"]["Ts"];
             id: string;
             ip?: string | null;
-            /** Format: date-time */
-            last_used_at: string;
+            last_used_at: components["schemas"]["Ts"];
             user_agent?: string | null;
+        };
+        /** @enum {string} */
+        Sex: "female" | "male";
+        /** @description The home status strip. Grows with each record type. */
+        Status: {
+            last_diaper?: components["schemas"]["Diaper"] | null;
+        };
+        /** Format: date-time */
+        Ts: string;
+        UpdateChild: {
+            born_at?: components["schemas"]["Ts"] | null;
+            /** Format: int32 */
+            gestational_age_days?: number | null;
+            name?: string | null;
+            sex?: components["schemas"]["Sex"] | null;
+        };
+        /** @description Only the fields present change; `null` clears an optional one. */
+        UpdateDiaper: {
+            at?: components["schemas"]["Ts"] | null;
+            color?: components["schemas"]["Color"] | null;
+            consistency?: components["schemas"]["Consistency"] | null;
+            kind?: components["schemas"]["Kind"] | null;
+            note?: string | null;
+            /**
+             * @description The `updated_at` you last saw. If the record changed since, the answer
+             *     is `409 edit_conflict` with the current record in `details.current`.
+             */
+            updated_at: components["schemas"]["Ts"];
         };
         /** @description Only the fields present change. `email: null` clears it. */
         UpdateUser: {
@@ -260,7 +554,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    login: {
+    auth_login: {
         parameters: {
             query?: never;
             header?: never;
@@ -302,7 +596,7 @@ export interface operations {
             };
         };
     };
-    logout: {
+    auth_logout: {
         parameters: {
             query?: never;
             header?: never;
@@ -319,7 +613,7 @@ export interface operations {
             };
         };
     };
-    me: {
+    auth_me: {
         parameters: {
             query?: never;
             header?: never;
@@ -346,7 +640,7 @@ export interface operations {
             };
         };
     };
-    sessions: {
+    auth_sessions: {
         parameters: {
             query?: {
                 /** @description Admins only: another user's sessions. */
@@ -376,7 +670,7 @@ export interface operations {
             };
         };
     };
-    revoke_others: {
+    auth_revoke_others: {
         parameters: {
             query?: never;
             header?: never;
@@ -395,7 +689,7 @@ export interface operations {
             };
         };
     };
-    delete_session: {
+    auth_delete_session: {
         parameters: {
             query?: never;
             header?: never;
@@ -422,7 +716,434 @@ export interface operations {
             };
         };
     };
-    list: {
+    children_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Child"][];
+                };
+            };
+        };
+    };
+    children_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateChild"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Child"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    children_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Child"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    children_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateChild"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Child"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    children_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    timeline_timeline: {
+        parameters: {
+            query?: {
+                /** @description Only entries at or after this time. */
+                from?: components["schemas"]["Ts"] | null;
+                /** @description Only entries before this time. */
+                to?: components["schemas"]["Ts"] | null;
+                /** @description Up to 200; default 50. */
+                limit?: number | null;
+                /** @description `next_cursor` from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Entry"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    diapers_list: {
+        parameters: {
+            query: {
+                child_id: string;
+                /** @description Only entries at or after this time. */
+                from?: components["schemas"]["Ts"] | null;
+                /** @description Only entries before this time. */
+                to?: components["schemas"]["Ts"] | null;
+                /** @description Up to 200; default 50. */
+                limit?: number | null;
+                /** @description `next_cursor` from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Diaper"];
+                };
+            };
+        };
+    };
+    diapers_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDiaper"];
+            };
+        };
+        responses: {
+            /** @description Already created with this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Diaper"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Diaper"];
+                };
+            };
+            /** @description id_conflict: the id belongs to another child */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    diapers_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    diapers_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDiaper"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Diaper"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description edit_conflict, with details.current */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    diapers_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Diaper"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    events_stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Change events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+        };
+    };
+    timeline_trash: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Deleted"][];
+                };
+            };
+        };
+    };
+    users_list: {
         parameters: {
             query?: never;
             header?: never;
@@ -441,7 +1162,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    users_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -489,7 +1210,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    users_update: {
         parameters: {
             query?: never;
             header?: never;
@@ -547,7 +1268,7 @@ export interface operations {
             };
         };
     };
-    version: {
+    app_version: {
         parameters: {
             query?: never;
             header?: never;
@@ -566,7 +1287,7 @@ export interface operations {
             };
         };
     };
-    healthz: {
+    app_healthz: {
         parameters: {
             query?: never;
             header?: never;

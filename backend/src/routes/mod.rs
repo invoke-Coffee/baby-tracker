@@ -1,6 +1,10 @@
 //! HTTP routes. Handlers stay thin: parse, call `db`/`auth`, return.
 
 pub mod auth;
+pub mod children;
+pub mod diapers;
+pub mod page;
+pub mod timeline;
 pub mod users;
 
 use axum::{
@@ -33,6 +37,9 @@ pub const PUBLIC: &[(&str, &str)] = &[
         healthz, version,
         auth::login, auth::logout, auth::me, auth::sessions, auth::delete_session, auth::revoke_others,
         users::list, users::create, users::update,
+        children::list, children::create, children::get, children::update, children::status,
+        diapers::list, diapers::create, diapers::update, diapers::delete, diapers::restore,
+        timeline::timeline, timeline::trash, crate::events::stream,
     ),
     components(schemas(Health, Version, crate::error::ErrorBody, crate::error::ErrorDetail))
 )]
@@ -73,7 +80,7 @@ pub const VERSION: Version = Version {
 };
 
 /// Liveness and database check. Needs no session.
-#[utoipa::path(get, path = "/healthz", responses(
+#[utoipa::path(operation_id = "app_healthz", get, path = "/healthz", responses(
     (status = 200, body = Health),
     (status = 503, body = crate::error::ErrorBody),
 ))]
@@ -86,7 +93,7 @@ pub async fn healthz(State(state): State<AppState>) -> Result<Json<Health>, AppE
 }
 
 /// The running build's version. Public, so the sign-in screen can show it.
-#[utoipa::path(get, path = "/api/v1/version", responses((status = 200, body = Version)))]
+#[utoipa::path(operation_id = "app_version", get, path = "/api/v1/version", responses((status = 200, body = Version)))]
 pub async fn version() -> Json<Version> {
     Json(VERSION)
 }
@@ -107,6 +114,24 @@ pub fn api(state: AppState) -> Router {
         )
         .route("/api/v1/users", get(users::list).post(users::create))
         .route("/api/v1/users/{id}", patch(users::update))
+        .route(
+            "/api/v1/children",
+            get(children::list).post(children::create),
+        )
+        .route(
+            "/api/v1/children/{id}",
+            get(children::get).patch(children::update),
+        )
+        .route("/api/v1/children/{id}/status", get(children::status))
+        .route("/api/v1/children/{id}/timeline", get(timeline::timeline))
+        .route("/api/v1/diapers", get(diapers::list).post(diapers::create))
+        .route(
+            "/api/v1/diapers/{id}",
+            patch(diapers::update).delete(diapers::delete),
+        )
+        .route("/api/v1/diapers/{id}/restore", post(diapers::restore))
+        .route("/api/v1/trash", get(timeline::trash))
+        .route("/api/v1/events", get(crate::events::stream))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
             authn::require_session,
