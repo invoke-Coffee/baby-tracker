@@ -14,6 +14,8 @@ import { ToastProvider } from './toast'
 const Trends = lazy(() => import('./pages/Trends'))
 const Health = lazy(() => import('./pages/Health'))
 const Visit = lazy(() => import('./pages/Visit'))
+const Summary = lazy(() => import('./pages/Summary'))
+const Stash = lazy(() => import('./pages/Stash'))
 const TestTypePage = lazy(() => import('./pages/TestTypePage'))
 
 const queryClient = new QueryClient({
@@ -43,6 +45,22 @@ export default function App() {
               element={signedIn(() => (
                 <Suspense fallback={<p className="center muted">Loading…</p>}>
                   <Health />
+                </Suspense>
+              ))}
+            />
+            <Route
+              path="/health/summary"
+              element={signedIn(() => (
+                <Suspense fallback={<p className="center muted">Loading…</p>}>
+                  <Summary />
+                </Suspense>
+              ))}
+            />
+            <Route
+              path="/stash"
+              element={signedIn(() => (
+                <Suspense fallback={<p className="center muted">Loading…</p>}>
+                  <Stash />
                 </Suspense>
               ))}
             />

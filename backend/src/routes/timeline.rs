@@ -22,6 +22,7 @@ use crate::{
         medications::Dose,
         pumps::Pump,
         sleeps::Sleep,
+        stash::Adjustment,
         temperatures::Temperature,
         test_results::TestResult,
     },
@@ -44,6 +45,7 @@ pub enum Entry {
     Appointment { id: Uuid, at: Ts, data: Appointment },
     TestResult { id: Uuid, at: Ts, data: TestResult },
     Document { id: Uuid, at: Ts, data: Document },
+    StashAdjustment { id: Uuid, at: Ts, data: Adjustment },
 }
 
 impl Entry {
@@ -58,7 +60,8 @@ impl Entry {
             | Entry::Measurement { at, id, .. }
             | Entry::Appointment { at, id, .. }
             | Entry::TestResult { at, id, .. }
-            | Entry::Document { at, id, .. } => (*at, *id),
+            | Entry::Document { at, id, .. }
+            | Entry::StashAdjustment { at, id, .. } => (*at, *id),
         }
     }
 }
@@ -77,7 +80,7 @@ pub async fn timeline(
     // Each type's newest `limit` before the cursor; the merged top `limit` is
     // then exactly the next page.
     let c = Some(id);
-    let (diapers, feeds, sleeps, pumps, doses, temps, sizes, visits, results, docs) = tokio::try_join!(
+    let (diapers, feeds, sleeps, pumps, doses, temps, sizes, visits, results, docs, stash) = tokio::try_join!(
         db::diapers::page(p, id, q.from, q.to, before, limit),
         g::page::<Feed>(p, c, q.from, q.to, before, limit),
         g::page::<Sleep>(p, c, q.from, q.to, before, limit),
@@ -88,6 +91,7 @@ pub async fn timeline(
         g::page::<Appointment>(p, c, q.from, q.to, before, limit),
         g::page::<TestResult>(p, c, q.from, q.to, before, limit),
         g::page::<Document>(p, c, q.from, q.to, before, limit),
+        g::page::<Adjustment>(p, None, q.from, q.to, before, limit),
     )?;
     let mut items: Vec<Entry> = diapers
         .into_iter()
@@ -137,6 +141,11 @@ pub async fn timeline(
             data: x,
         }))
         .chain(docs.into_iter().map(|x| Entry::Document {
+            id: x.id,
+            at: x.at(),
+            data: x,
+        }))
+        .chain(stash.into_iter().map(|x| Entry::StashAdjustment {
             id: x.id,
             at: x.at(),
             data: x,
@@ -202,6 +211,11 @@ pub enum Deleted {
         deleted_at: Ts,
         data: Document,
     },
+    StashAdjustment {
+        id: Uuid,
+        deleted_at: Ts,
+        data: Adjustment,
+    },
 }
 
 impl Deleted {
@@ -216,7 +230,8 @@ impl Deleted {
             | Deleted::Measurement { deleted_at, .. }
             | Deleted::Appointment { deleted_at, .. }
             | Deleted::TestResult { deleted_at, .. }
-            | Deleted::Document { deleted_at, .. } => *deleted_at,
+            | Deleted::Document { deleted_at, .. }
+            | Deleted::StashAdjustment { deleted_at, .. } => *deleted_at,
         }
     }
 }
@@ -229,7 +244,7 @@ fn gone<R: Record>(r: &R) -> Ts {
 #[utoipa::path(operation_id = "timeline_trash", get, path = "/api/v1/trash", security(("session" = [])), responses((status = 200, body = Vec<Deleted>)))]
 pub async fn trash(State(state): State<AppState>) -> Result<Json<Vec<Deleted>>, AppError> {
     let p = &state.pool;
-    let (diapers, feeds, sleeps, pumps, doses, temps, sizes, visits, results, docs) = tokio::try_join!(
+    let (diapers, feeds, sleeps, pumps, doses, temps, sizes, visits, results, docs, stash) = tokio::try_join!(
         db::diapers::trash(p, TRASH_DAYS),
         g::trash::<Feed>(p, TRASH_DAYS),
         g::trash::<Sleep>(p, TRASH_DAYS),
@@ -240,6 +255,7 @@ pub async fn trash(State(state): State<AppState>) -> Result<Json<Vec<Deleted>>, 
         g::trash::<Appointment>(p, TRASH_DAYS),
         g::trash::<TestResult>(p, TRASH_DAYS),
         g::trash::<Document>(p, TRASH_DAYS),
+        g::trash::<Adjustment>(p, TRASH_DAYS),
     )?;
     let mut items: Vec<Deleted> = diapers
         .into_iter()
@@ -289,6 +305,11 @@ pub async fn trash(State(state): State<AppState>) -> Result<Json<Vec<Deleted>>, 
             data: x,
         }))
         .chain(docs.into_iter().map(|x| Deleted::Document {
+            id: x.id,
+            deleted_at: gone(&x),
+            data: x,
+        }))
+        .chain(stash.into_iter().map(|x| Deleted::StashAdjustment {
             id: x.id,
             deleted_at: gone(&x),
             data: x,

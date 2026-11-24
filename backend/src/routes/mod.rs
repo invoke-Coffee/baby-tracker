@@ -5,6 +5,7 @@ pub mod auth;
 pub mod children;
 pub mod diapers;
 pub mod documents;
+pub mod export;
 pub mod feeds;
 pub mod growth;
 pub mod meds;
@@ -13,7 +14,9 @@ pub mod pumps;
 pub mod record;
 pub mod settings;
 pub mod sleeps;
+pub mod stash;
 pub mod stats;
+pub mod summary;
 pub mod temperatures;
 pub mod tests;
 pub mod timeline;
@@ -59,6 +62,9 @@ pub const PUBLIC: &[(&str, &str)] = &[
         timeline::timeline, timeline::trash, crate::events::stream,
         meds::list, meds::create, meds::update, meds::list_doses, meds::give, meds::get_dose, meds::update_dose, meds::delete_dose, meds::restore_dose,
         growth::list, growth::create, growth::get, growth::update, growth::delete, growth::restore, growth::percentiles,
+        export::export,
+        summary::summary,
+        stash::get, stash::adjust, stash::delete, stash::restore,
         documents::list, documents::create, documents::file, documents::get, documents::update, documents::delete, documents::restore,
         appointments::list, appointments::create, appointments::get, appointments::update, appointments::delete, appointments::restore,
         tests::list_types, tests::create_type, tests::update_type,
@@ -205,6 +211,18 @@ pub fn api(state: AppState) -> Router {
                 .delete(growth::delete),
         )
         .route("/api/v1/measurements/{id}/restore", post(growth::restore))
+        .route("/api/v1/children/{id}/export", get(export::export))
+        .route("/api/v1/children/{id}/summary", get(summary::summary))
+        .route("/api/v1/milk-stash", get(stash::get))
+        .route("/api/v1/milk-stash/adjust", post(stash::adjust))
+        .route(
+            "/api/v1/milk-stash/adjustments/{id}",
+            axum::routing::delete(stash::delete),
+        )
+        .route(
+            "/api/v1/milk-stash/adjustments/{id}/restore",
+            post(stash::restore),
+        )
         .route(
             "/api/v1/children/{id}/documents",
             get(documents::list).post(documents::create).layer(

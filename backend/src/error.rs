@@ -41,6 +41,8 @@ pub enum AppError {
         code: &'static str,
         retry_after_seconds: u64,
     },
+    #[error("this feature is turned off in Settings")]
+    FeatureDisabled,
     #[error("the file is larger than {max_mb} MB")]
     TooLarge { max_mb: usize },
     #[error("uploads can't be saved right now")]
@@ -76,6 +78,7 @@ impl AppError {
             Forbidden(_) => (StatusCode::FORBIDDEN, "forbidden", json!({})),
             OriginMismatch => (StatusCode::FORBIDDEN, "origin_mismatch", json!({})),
             NotFound => (StatusCode::NOT_FOUND, "not_found", json!({})),
+            FeatureDisabled => (StatusCode::NOT_FOUND, "feature_disabled", json!({})),
             InvalidBody(_) => (StatusCode::BAD_REQUEST, "invalid_body", json!({})),
             Validation(fields) => (
                 StatusCode::UNPROCESSABLE_ENTITY,

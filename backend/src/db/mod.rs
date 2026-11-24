@@ -14,6 +14,7 @@ pub mod records;
 pub mod sessions;
 pub mod settings;
 pub mod sleeps;
+pub mod stash;
 pub mod stats;
 pub mod temperatures;
 pub mod test_results;

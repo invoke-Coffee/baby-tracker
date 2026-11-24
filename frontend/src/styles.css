@@ -249,3 +249,29 @@ a.back { display: inline-block; margin-bottom: 8px; }
 .docs img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; flex: none; background: var(--line); }
 .doc-icon { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); font-size: 0.8rem; font-weight: 600; color: var(--muted); }
 .docs .meta { display: block; }
+
+/* Milk stash */
+.stash-total { display: grid; gap: 6px; }
+.big-number { font-size: 2.4rem; line-height: 1.1; }
+.plus { color: var(--ok, inherit); }
+.stash-link { display: block; text-align: center; margin-top: 12px; }
+.link-card { display: grid; gap: 4px; color: inherit; text-decoration: none; }
+
+/* Visit summary: a two-column grid on screen and paper. */
+.summary article h1 { margin-bottom: 4px; }
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 24px; margin: 12px 0; }
+.summary-grid h2 { font-size: 1.05rem; margin: 0 0 4px; }
+.summary-grid ul { margin: 0; padding-left: 18px; }
+.summary-grid .warn { font-weight: 600; }
+.summary .no-print { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+
+@media print {
+  @page { size: auto; margin: 12mm; }
+  :root { color-scheme: light; }
+  body { background: #fff !important; color: #000 !important; font-size: 10.5pt; }
+  .tabs, .no-print, .timers, .banner, [popover] { display: none !important; }
+  .page { padding: 0 !important; max-width: none !important; }
+  .summary-grid { grid-template-columns: 1fr 1fr; gap: 8pt 18pt; }
+  .summary-grid h2 { break-after: avoid; }
+  .summary .muted { color: #444 !important; }
+}

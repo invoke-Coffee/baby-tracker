@@ -91,6 +91,11 @@ export default function Health() {
         <button onClick={() => setAdding('now')}>Add measurements</button>
       </div>
       {pct.isError && <p className="error">{describe(pct.error)}</p>}
+      <Link to="/health/summary" className="card link-card">
+        <strong>Visit summary</strong>
+        <span className="muted small">Feeds, diapers, sleep, medicines and temperatures for the last 24 to 72 hours, ready to print.</span>
+      </Link>
+
       <section className="card">
         <div className="row-between">
           <h2>Visits</h2>

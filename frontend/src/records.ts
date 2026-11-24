@@ -28,6 +28,9 @@ export type TestType = S['TestType']
 export type TestResult = S['TestResult']
 export type Reading = S['Reading']
 export type Document = S['Document']
+export type StashAdjustment = S['Adjustment']
+export type Stash = S['Stash']
+export type Summary = S['Summary']
 export type RecordType = Entry['type']
 
 export const PATHS: Record<RecordType, string> = {
@@ -43,6 +46,7 @@ export const PATHS: Record<RecordType, string> = {
   test_result: '/api/v1/test-results',
   // Created under the child; edited, deleted and restored here.
   document: '/api/v1/documents',
+  stash_adjustment: '/api/v1/milk-stash/adjustments',
 }
 
 /** Where a record lives (test results sit under their child). */
@@ -52,7 +56,7 @@ export function basePath(e: Entry | Deleted): string {
 
 /** The free text shown under an entry: a note, or a visit's reason. */
 export function entryNote(e: Entry | Deleted): string | null | undefined {
-  return e.type === 'appointment' ? e.data.reason : e.data.note
+  return e.type === 'appointment' || e.type === 'stash_adjustment' ? e.data.reason : e.data.note
 }
 
 /** How entries are written out: the household units, and medicine names for doses. */
@@ -208,6 +212,8 @@ export function describeEntry(e: Entry | Deleted, fmt: Fmt): string {
       return describeTestResult(e.data, fmt)
     case 'document':
       return describeDocument(e.data)
+    case 'stash_adjustment':
+      return `Milk stash ${e.data.delta_ml > 0 ? '+' : '−'}${volume(Math.abs(e.data.delta_ml), fmt.unit)}`
   }
 }
 
@@ -228,6 +234,8 @@ export function entryAt(e: Entry | Deleted): string {
       return e.data.taken_at
     case 'document':
       return e.data.dated_at
+    case 'stash_adjustment':
+      return e.data.at
     default:
       return e.data.started_at
   }

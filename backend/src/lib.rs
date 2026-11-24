@@ -169,6 +169,7 @@ pub fn spawn_cleanup(pool: PgPool, upload_dir: std::path::PathBuf) {
                         + purge::<db::temperatures::Temperature>(&pool, days).await?
                         + purge::<db::measurements::Measurement>(&pool, days).await?
                         + purge::<db::test_results::TestResult>(&pool, days).await?
+                        + purge::<db::stash::Adjustment>(&pool, days).await?
                         // Appointments last: purged results and measurements no longer point at them.
                         + purge_appointments(&pool, days).await?,
                 )

@@ -8,3 +8,4 @@ pub mod meds;
 pub mod night;
 pub mod retention;
 pub mod upload;
+pub mod zip;

@@ -78,6 +78,12 @@ for (const night of [false, true]) {
     await axe(page, 'document sheet')
     await page.keyboard.press('Escape')
 
+    await page.getByRole('link', { name: /Visit summary/ }).click()
+    await expect(page.getByRole('heading', { name: /the last 48 hours/ })).toBeVisible()
+    await axe(page, 'visit summary')
+    await page.goto('/stash')
+    await expect(page.getByRole('heading', { name: 'Milk stash' })).toBeVisible()
+    await axe(page, 'milk stash')
     await page.getByRole('link', { name: 'Settings' }).click()
     await expect(page.getByRole('heading', { name: 'Household settings' })).toBeVisible()
     await axe(page, 'settings')
