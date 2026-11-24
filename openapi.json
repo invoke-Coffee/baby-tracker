@@ -6,7 +6,7 @@
     "license": {
       "name": ""
     },
-    "version": "0.5.0"
+    "version": "0.6.0"
   },
   "paths": {
     "/api/v1/auth/login": {
@@ -388,6 +388,564 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/stats/diapers": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Wet and dirty diapers.",
+        "operationId": "stats_diapers",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First local day, `YYYY-MM-DD`. Defaults to six days before `to`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last local day, `YYYY-MM-DD`, included. Defaults to today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Bucket"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series_Diapers"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/stats/feed-intervals": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Average and longest time between feeds, start to start.",
+        "operationId": "stats_feed_intervals",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First local day, `YYYY-MM-DD`. Defaults to six days before `to`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last local day, `YYYY-MM-DD`, included. Defaults to today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Bucket"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series_FeedIntervals"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/stats/feed-times": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Each feed's local start time, for a time-of-day chart.",
+        "operationId": "stats_feed_times",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First local day, `YYYY-MM-DD`. Defaults to six days before `to`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last local day, `YYYY-MM-DD`, included. Defaults to today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Bucket"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series_FeedTime"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/stats/intake": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Bottle millilitres drunk by milk type, and minutes at the breast.",
+        "operationId": "stats_intake",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First local day, `YYYY-MM-DD`. Defaults to six days before `to`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last local day, `YYYY-MM-DD`, included. Defaults to today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Bucket"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series_Intake"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/stats/sleep-longest": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "The longest finished sleep, on the day it started.",
+        "operationId": "stats_sleep_longest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First local day, `YYYY-MM-DD`. Defaults to six days before `to`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last local day, `YYYY-MM-DD`, included. Defaults to today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Bucket"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series_SleepLongest"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/stats/sleep-total": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Sleep per day or week, nap and night, cut at local midnight.",
+        "operationId": "stats_sleep_total",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First local day, `YYYY-MM-DD`. Defaults to six days before `to`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last local day, `YYYY-MM-DD`, included. Defaults to today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Bucket"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series_SleepTotal"
                 }
               }
             }
@@ -2933,6 +3491,13 @@
           }
         }
       },
+      "Bucket": {
+        "type": "string",
+        "enum": [
+          "day",
+          "week"
+        ]
+      },
       "Child": {
         "type": "object",
         "required": [
@@ -3492,6 +4057,33 @@
           }
         }
       },
+      "Diapers": {
+        "type": "object",
+        "description": "Diapers per bucket. \"Both\" counts as wet and as dirty.",
+        "required": [
+          "bucket",
+          "wet",
+          "dirty",
+          "total"
+        ],
+        "properties": {
+          "bucket": {
+            "type": "string"
+          },
+          "dirty": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "wet": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "Entry": {
         "oneOf": [
           {
@@ -3768,12 +4360,66 @@
           }
         }
       },
+      "FeedIntervals": {
+        "type": "object",
+        "description": "Gaps between feeds, start to start, counted on the later feed's day. The\nfirst feed of a range is measured from the feed before it, if any.",
+        "required": [
+          "bucket",
+          "feeds"
+        ],
+        "properties": {
+          "average_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "bucket": {
+            "type": "string"
+          },
+          "feeds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "longest_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "FeedKind": {
         "type": "string",
         "enum": [
           "breast",
           "bottle"
         ]
+      },
+      "FeedTime": {
+        "type": "object",
+        "description": "Every feed's local start, for a time-of-day chart (not bucketed).",
+        "required": [
+          "day",
+          "minute",
+          "kind"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "description": "Local date, `YYYY-MM-DD`."
+          },
+          "kind": {
+            "type": "string"
+          },
+          "minute": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Minutes after local midnight."
+          }
+        }
       },
       "Health": {
         "type": "object",
@@ -3783,6 +4429,33 @@
         "properties": {
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "Intake": {
+        "type": "object",
+        "description": "What was drunk: bottle millilitres (prepared minus left over) by milk\ntype, and minutes at the breast (pauses not counted), by start day.",
+        "required": [
+          "bucket",
+          "breast_milk_ml",
+          "formula_ml",
+          "breast_minutes"
+        ],
+        "properties": {
+          "breast_milk_ml": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "breast_minutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bucket": {
+            "type": "string"
+          },
+          "formula_ml": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -4485,6 +5158,323 @@
           }
         }
       },
+      "Series_Diapers": {
+        "type": "object",
+        "description": "One metric over a range of local days in the household time zone.",
+        "required": [
+          "from",
+          "to",
+          "bucket",
+          "time_zone",
+          "items"
+        ],
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Diapers per bucket. \"Both\" counts as wet and as dirty.",
+              "required": [
+                "bucket",
+                "wet",
+                "dirty",
+                "total"
+              ],
+              "properties": {
+                "bucket": {
+                  "type": "string"
+                },
+                "dirty": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "total": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "wet": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "Series_FeedIntervals": {
+        "type": "object",
+        "description": "One metric over a range of local days in the household time zone.",
+        "required": [
+          "from",
+          "to",
+          "bucket",
+          "time_zone",
+          "items"
+        ],
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Gaps between feeds, start to start, counted on the later feed's day. The\nfirst feed of a range is measured from the feed before it, if any.",
+              "required": [
+                "bucket",
+                "feeds"
+              ],
+              "properties": {
+                "average_minutes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int32"
+                },
+                "bucket": {
+                  "type": "string"
+                },
+                "feeds": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "longest_minutes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int32"
+                }
+              }
+            }
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "Series_FeedTime": {
+        "type": "object",
+        "description": "One metric over a range of local days in the household time zone.",
+        "required": [
+          "from",
+          "to",
+          "bucket",
+          "time_zone",
+          "items"
+        ],
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Every feed's local start, for a time-of-day chart (not bucketed).",
+              "required": [
+                "day",
+                "minute",
+                "kind"
+              ],
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "description": "Local date, `YYYY-MM-DD`."
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "minute": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "Minutes after local midnight."
+                }
+              }
+            }
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "Series_Intake": {
+        "type": "object",
+        "description": "One metric over a range of local days in the household time zone.",
+        "required": [
+          "from",
+          "to",
+          "bucket",
+          "time_zone",
+          "items"
+        ],
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "What was drunk: bottle millilitres (prepared minus left over) by milk\ntype, and minutes at the breast (pauses not counted), by start day.",
+              "required": [
+                "bucket",
+                "breast_milk_ml",
+                "formula_ml",
+                "breast_minutes"
+              ],
+              "properties": {
+                "breast_milk_ml": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "breast_minutes": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "bucket": {
+                  "type": "string"
+                },
+                "formula_ml": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "Series_SleepLongest": {
+        "type": "object",
+        "description": "One metric over a range of local days in the household time zone.",
+        "required": [
+          "from",
+          "to",
+          "bucket",
+          "time_zone",
+          "items"
+        ],
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "The longest finished sleep, counted in the bucket of the day it started.",
+              "required": [
+                "bucket"
+              ],
+              "properties": {
+                "bucket": {
+                  "type": "string"
+                },
+                "minutes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int32"
+                }
+              }
+            }
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "Series_SleepTotal": {
+        "type": "object",
+        "description": "One metric over a range of local days in the household time zone.",
+        "required": [
+          "from",
+          "to",
+          "bucket",
+          "time_zone",
+          "items"
+        ],
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Sleep per bucket, in minutes, split into nap and night. A sleep is cut\nat local midnight; a running one counts up to now.",
+              "required": [
+                "bucket",
+                "nap_minutes",
+                "night_minutes"
+              ],
+              "properties": {
+                "bucket": {
+                  "type": "string"
+                },
+                "nap_minutes": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "night_minutes": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
       "SessionInfo": {
         "type": "object",
         "required": [
@@ -4664,6 +5654,25 @@
           "night"
         ]
       },
+      "SleepLongest": {
+        "type": "object",
+        "description": "The longest finished sleep, counted in the bucket of the day it started.",
+        "required": [
+          "bucket"
+        ],
+        "properties": {
+          "bucket": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SleepState": {
         "type": "string",
         "enum": [
@@ -4690,6 +5699,28 @@
           },
           "state": {
             "$ref": "#/components/schemas/SleepState"
+          }
+        }
+      },
+      "SleepTotal": {
+        "type": "object",
+        "description": "Sleep per bucket, in minutes, split into nap and night. A sleep is cut\nat local midnight; a running one counts up to now.",
+        "required": [
+          "bucket",
+          "nap_minutes",
+          "night_minutes"
+        ],
+        "properties": {
+          "bucket": {
+            "type": "string"
+          },
+          "nap_minutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "night_minutes": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

@@ -13,6 +13,9 @@
   --warn-fg: #f5d7a8;
   --overdue: #d9a62e;
   --toast: #2a3246;
+  --chart-1: #7aa2f7;
+  --chart-2: #bb9af7;
+  --chart-3: #e0af68;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   /* 17px at the default size, scaling with the browser's text-size setting. */
   font-size: 106.25%;
@@ -99,7 +102,7 @@ button.danger { color: var(--danger); }
 .app { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; }
 .content { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 .tabs {
-  position: fixed; inset: auto 0 0 0; display: grid; grid-template-columns: repeat(3, 1fr);
+  position: fixed; inset: auto 0 0 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
   background: var(--card); border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom); z-index: 5;
 }
@@ -207,6 +210,9 @@ button.big span.small { font-size: 0.8rem; font-weight: 400; }
   --warn-fg: #e6b98a;
   --overdue: #c98a3a;
   --toast: #23170f;
+  --chart-1: #c98a4e;
+  --chart-2: #8a6a4a;
+  --chart-3: #b9a55a;
 }
 :root[data-night] img, :root[data-night] .swatch span { filter: brightness(0.75); }
 :root[data-night] .quick-btn span, :root[data-night] .timer-icon { filter: saturate(0.4) brightness(0.8); }
@@ -217,3 +223,10 @@ button.big span.small { font-size: 0.8rem; font-weight: 400; }
 /* The toast is a popover, so it sits above an open sheet; at the top, so it
    never covers the quick-log buttons in thumb reach. */
 .toast-slot[popover] { inset: calc(env(safe-area-inset-top) + 8px) 0 auto; margin: 0; border: 0; padding: 0 16px; background: transparent; width: auto; overflow: visible; color: inherit; }
+
+/* --- iteration 6: trends --- */
+.chart { margin: 0; display: grid; gap: 8px; }
+.chart figcaption h2 { margin: 0; }
+.chart figcaption p { margin: 2px 0 0; }
+.chart-box { min-width: 0; }
+.recharts-legend-item-text { color: var(--fg) !important; }

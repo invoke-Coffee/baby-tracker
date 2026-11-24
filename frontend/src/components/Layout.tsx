@@ -9,6 +9,7 @@ import { useToast } from '../toast-context'
 const TABS = [
   { to: '/', label: 'Home', icon: '⌂' },
   { to: '/timeline', label: 'Timeline', icon: '☰' },
+  { to: '/trends', label: 'Trends', icon: '▥' },
   { to: '/settings', label: 'Settings', icon: '⚙' },
 ]
 

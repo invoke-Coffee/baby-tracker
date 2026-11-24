@@ -9,6 +9,7 @@ pub mod pumps;
 pub mod record;
 pub mod settings;
 pub mod sleeps;
+pub mod stats;
 pub mod timeline;
 pub mod users;
 
@@ -50,6 +51,7 @@ pub const PUBLIC: &[(&str, &str)] = &[
         pumps::list, pumps::get, pumps::create, pumps::start, pumps::stop, pumps::update, pumps::delete, pumps::restore,
         settings::get, settings::update,
         timeline::timeline, timeline::trash, crate::events::stream,
+        stats::sleep_total, stats::sleep_longest, stats::feed_intervals, stats::feed_times, stats::intake, stats::diapers,
     ),
     components(schemas(Health, Version, crate::error::ErrorBody, crate::error::ErrorDetail))
 )]
@@ -140,6 +142,24 @@ pub fn api(state: AppState) -> Router {
             patch(diapers::update).delete(diapers::delete),
         )
         .route("/api/v1/diapers/{id}/restore", post(diapers::restore))
+        .route(
+            "/api/v1/children/{id}/stats/sleep-total",
+            get(stats::sleep_total),
+        )
+        .route(
+            "/api/v1/children/{id}/stats/sleep-longest",
+            get(stats::sleep_longest),
+        )
+        .route(
+            "/api/v1/children/{id}/stats/feed-intervals",
+            get(stats::feed_intervals),
+        )
+        .route(
+            "/api/v1/children/{id}/stats/feed-times",
+            get(stats::feed_times),
+        )
+        .route("/api/v1/children/{id}/stats/intake", get(stats::intake))
+        .route("/api/v1/children/{id}/stats/diapers", get(stats::diapers))
         .route("/api/v1/sleeps", get(sleeps::list).post(sleeps::create))
         .route("/api/v1/sleeps/start", post(sleeps::start))
         .route(

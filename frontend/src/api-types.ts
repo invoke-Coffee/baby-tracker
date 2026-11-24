@@ -144,6 +144,108 @@ export interface paths {
         patch: operations["children_update"];
         trace?: never;
     };
+    "/api/v1/children/{id}/stats/diapers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wet and dirty diapers. */
+        get: operations["stats_diapers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/children/{id}/stats/feed-intervals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Average and longest time between feeds, start to start. */
+        get: operations["stats_feed_intervals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/children/{id}/stats/feed-times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Each feed's local start time, for a time-of-day chart. */
+        get: operations["stats_feed_times"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/children/{id}/stats/intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bottle millilitres drunk by milk type, and minutes at the breast. */
+        get: operations["stats_intake"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/children/{id}/stats/sleep-longest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The longest finished sleep, on the day it started. */
+        get: operations["stats_sleep_longest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/children/{id}/stats/sleep-total": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sleep per day or week, nap and night, cut at local midnight. */
+        get: operations["stats_sleep_total"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/children/{id}/status": {
         parameters: {
             query?: never;
@@ -692,6 +794,8 @@ export interface components {
             started_by: string;
             type: components["schemas"]["TimerType"];
         };
+        /** @enum {string} */
+        Bucket: "day" | "week";
         Child: {
             /** @description Birth time, not just the date. */
             born_at: components["schemas"]["Ts"];
@@ -840,6 +944,16 @@ export interface components {
             note?: string | null;
             updated_at: components["schemas"]["Ts"];
         };
+        /** @description Diapers per bucket. "Both" counts as wet and as dirty. */
+        Diapers: {
+            bucket: string;
+            /** Format: int32 */
+            dirty: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            wet: number;
+        };
         /**
          * @description One timeline entry. `type` says which record `data` is; `at` is when it
          *     happened (a timer's start).
@@ -916,10 +1030,47 @@ export interface components {
         FeedAt: {
             at?: components["schemas"]["Ts"] | null;
         };
+        /**
+         * @description Gaps between feeds, start to start, counted on the later feed's day. The
+         *     first feed of a range is measured from the feed before it, if any.
+         */
+        FeedIntervals: {
+            /** Format: int32 */
+            average_minutes?: number | null;
+            bucket: string;
+            /** Format: int32 */
+            feeds: number;
+            /** Format: int32 */
+            longest_minutes?: number | null;
+        };
         /** @enum {string} */
         FeedKind: "breast" | "bottle";
+        /** @description Every feed's local start, for a time-of-day chart (not bucketed). */
+        FeedTime: {
+            /** @description Local date, `YYYY-MM-DD`. */
+            day: string;
+            kind: string;
+            /**
+             * Format: int32
+             * @description Minutes after local midnight.
+             */
+            minute: number;
+        };
         Health: {
             status: string;
+        };
+        /**
+         * @description What was drunk: bottle millilitres (prepared minus left over) by milk
+         *     type, and minutes at the breast (pauses not counted), by start day.
+         */
+        Intake: {
+            /** Format: int32 */
+            breast_milk_ml: number;
+            /** Format: int32 */
+            breast_minutes: number;
+            bucket: string;
+            /** Format: int32 */
+            formula_ml: number;
         };
         /** @enum {string} */
         Kind: "wet" | "dirty" | "both";
@@ -1083,6 +1234,97 @@ export interface components {
             side: components["schemas"]["Side"];
             started_at: components["schemas"]["Ts"];
         };
+        /** @description One metric over a range of local days in the household time zone. */
+        Series_Diapers: {
+            bucket: components["schemas"]["Bucket"];
+            from: string;
+            items: {
+                bucket: string;
+                /** Format: int32 */
+                dirty: number;
+                /** Format: int32 */
+                total: number;
+                /** Format: int32 */
+                wet: number;
+            }[];
+            time_zone: string;
+            to: string;
+        };
+        /** @description One metric over a range of local days in the household time zone. */
+        Series_FeedIntervals: {
+            bucket: components["schemas"]["Bucket"];
+            from: string;
+            items: {
+                /** Format: int32 */
+                average_minutes?: number | null;
+                bucket: string;
+                /** Format: int32 */
+                feeds: number;
+                /** Format: int32 */
+                longest_minutes?: number | null;
+            }[];
+            time_zone: string;
+            to: string;
+        };
+        /** @description One metric over a range of local days in the household time zone. */
+        Series_FeedTime: {
+            bucket: components["schemas"]["Bucket"];
+            from: string;
+            items: {
+                /** @description Local date, `YYYY-MM-DD`. */
+                day: string;
+                kind: string;
+                /**
+                 * Format: int32
+                 * @description Minutes after local midnight.
+                 */
+                minute: number;
+            }[];
+            time_zone: string;
+            to: string;
+        };
+        /** @description One metric over a range of local days in the household time zone. */
+        Series_Intake: {
+            bucket: components["schemas"]["Bucket"];
+            from: string;
+            items: {
+                /** Format: int32 */
+                breast_milk_ml: number;
+                /** Format: int32 */
+                breast_minutes: number;
+                bucket: string;
+                /** Format: int32 */
+                formula_ml: number;
+            }[];
+            time_zone: string;
+            to: string;
+        };
+        /** @description One metric over a range of local days in the household time zone. */
+        Series_SleepLongest: {
+            bucket: components["schemas"]["Bucket"];
+            from: string;
+            items: {
+                bucket: string;
+                /** Format: int32 */
+                minutes?: number | null;
+            }[];
+            time_zone: string;
+            to: string;
+        };
+        /** @description One metric over a range of local days in the household time zone. */
+        Series_SleepTotal: {
+            bucket: components["schemas"]["Bucket"];
+            from: string;
+            items: {
+                bucket: string;
+                /** Format: int32 */
+                nap_minutes: number;
+                /** Format: int32 */
+                night_minutes: number;
+            }[];
+            time_zone: string;
+            to: string;
+        };
         SessionInfo: {
             created_at: components["schemas"]["Ts"];
             /** @description This is the session making the request. */
@@ -1133,11 +1375,28 @@ export interface components {
         };
         /** @enum {string} */
         SleepKind: "nap" | "night";
+        /** @description The longest finished sleep, counted in the bucket of the day it started. */
+        SleepLongest: {
+            bucket: string;
+            /** Format: int32 */
+            minutes?: number | null;
+        };
         /** @enum {string} */
         SleepState: "asleep" | "awake";
         SleepStatus: {
             since?: components["schemas"]["Ts"] | null;
             state: components["schemas"]["SleepState"];
+        };
+        /**
+         * @description Sleep per bucket, in minutes, split into nap and night. A sleep is cut
+         *     at local midnight; a running one counts up to now.
+         */
+        SleepTotal: {
+            bucket: string;
+            /** Format: int32 */
+            nap_minutes: number;
+            /** Format: int32 */
+            night_minutes: number;
         };
         StartFeed: {
             /** Format: uuid */
@@ -1593,6 +1852,264 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stats_diapers: {
+        parameters: {
+            query?: {
+                /** @description First local day, `YYYY-MM-DD`. Defaults to six days before `to`. */
+                from?: string | null;
+                /** @description Last local day, `YYYY-MM-DD`, included. Defaults to today. */
+                to?: string | null;
+                bucket?: components["schemas"]["Bucket"] | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Series_Diapers"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stats_feed_intervals: {
+        parameters: {
+            query?: {
+                /** @description First local day, `YYYY-MM-DD`. Defaults to six days before `to`. */
+                from?: string | null;
+                /** @description Last local day, `YYYY-MM-DD`, included. Defaults to today. */
+                to?: string | null;
+                bucket?: components["schemas"]["Bucket"] | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Series_FeedIntervals"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stats_feed_times: {
+        parameters: {
+            query?: {
+                /** @description First local day, `YYYY-MM-DD`. Defaults to six days before `to`. */
+                from?: string | null;
+                /** @description Last local day, `YYYY-MM-DD`, included. Defaults to today. */
+                to?: string | null;
+                bucket?: components["schemas"]["Bucket"] | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Series_FeedTime"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stats_intake: {
+        parameters: {
+            query?: {
+                /** @description First local day, `YYYY-MM-DD`. Defaults to six days before `to`. */
+                from?: string | null;
+                /** @description Last local day, `YYYY-MM-DD`, included. Defaults to today. */
+                to?: string | null;
+                bucket?: components["schemas"]["Bucket"] | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Series_Intake"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stats_sleep_longest: {
+        parameters: {
+            query?: {
+                /** @description First local day, `YYYY-MM-DD`. Defaults to six days before `to`. */
+                from?: string | null;
+                /** @description Last local day, `YYYY-MM-DD`, included. Defaults to today. */
+                to?: string | null;
+                bucket?: components["schemas"]["Bucket"] | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Series_SleepLongest"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stats_sleep_total: {
+        parameters: {
+            query?: {
+                /** @description First local day, `YYYY-MM-DD`. Defaults to six days before `to`. */
+                from?: string | null;
+                /** @description Last local day, `YYYY-MM-DD`, included. Defaults to today. */
+                to?: string | null;
+                bucket?: components["schemas"]["Bucket"] | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Series_SleepTotal"];
                 };
             };
             404: {

@@ -52,6 +52,10 @@ for (const night of [false, true]) {
     await axe(page, 'edit sheet')
     await page.keyboard.press('Escape')
 
+    await page.getByRole('link', { name: 'Trends' }).click()
+    await expect(page.locator('.chart .recharts-wrapper')).toHaveCount(6)
+    await axe(page, 'trends')
+
     await page.getByRole('link', { name: 'Settings' }).click()
     await expect(page.getByRole('heading', { name: 'Household settings' })).toBeVisible()
     await axe(page, 'settings')
