@@ -28,6 +28,8 @@ jobs:
           git checkout -q "${{ github.sha }}"
       - name: Toolchain
         run: rustup component add rustfmt clippy
+      - name: libheif (HEIC uploads)
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends libheif-dev libheif-plugin-libde265 pkg-config
       - name: fmt
         run: cargo fmt --manifest-path backend/Cargo.toml --check
       - name: clippy

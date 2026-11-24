@@ -7,3 +7,4 @@ pub mod lab;
 pub mod meds;
 pub mod night;
 pub mod retention;
+pub mod upload;

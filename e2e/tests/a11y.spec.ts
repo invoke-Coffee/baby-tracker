@@ -73,6 +73,10 @@ for (const night of [false, true]) {
     await expect(page.locator('dialog[open]')).toBeVisible()
     await axe(page, 'visit sheet')
     await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Add document' }).click()
+    await expect(page.locator('dialog[open]')).toBeVisible()
+    await axe(page, 'document sheet')
+    await page.keyboard.press('Escape')
 
     await page.getByRole('link', { name: 'Settings' }).click()
     await expect(page.getByRole('heading', { name: 'Household settings' })).toBeVisible()

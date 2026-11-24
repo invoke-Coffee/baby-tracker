@@ -13,6 +13,10 @@ pub struct Config {
     pub app_origin: String,
     pub bind: SocketAddr,
     pub static_dir: PathBuf,
+    /// Where uploaded documents are stored (a volume; never the web root).
+    pub upload_dir: PathBuf,
+    /// The largest upload accepted, in bytes.
+    pub max_upload_bytes: usize,
     /// Days a session lasts without use.
     pub session_days: i64,
     /// First admin, created only when there are no users.
@@ -69,6 +73,10 @@ impl Config {
             static_dir: env::var("STATIC_DIR")
                 .unwrap_or_else(|_| "/app/web".into())
                 .into(),
+            upload_dir: env::var("UPLOAD_DIR")
+                .unwrap_or_else(|_| "/data/uploads".into())
+                .into(),
+            max_upload_bytes: parse::<usize>("MAX_UPLOAD_MB", "20")? << 20,
             session_days: parse("SESSION_DAYS", "30")?,
             admin,
             trusted_proxies,
@@ -83,6 +91,8 @@ impl Config {
             app_origin: app_origin.into(),
             bind: "127.0.0.1:0".parse().unwrap(),
             static_dir: PathBuf::new(),
+            upload_dir: std::env::temp_dir().join(format!("bt-uploads-{}", uuid::Uuid::new_v4())),
+            max_upload_bytes: 20 << 20,
             session_days: 30,
             admin: None,
             trusted_proxies: vec!["127.0.0.1/32".parse().unwrap()],

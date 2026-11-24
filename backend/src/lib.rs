@@ -142,7 +142,7 @@ pub async fn ensure_admin(
 
 /// Hourly: drop expired sessions and stale login counters, and purge records
 /// deleted more than 30 days ago.
-pub fn spawn_cleanup(pool: PgPool) {
+pub fn spawn_cleanup(pool: PgPool, upload_dir: std::path::PathBuf) {
     tokio::spawn(async move {
         let mut tick = tokio::time::interval(Duration::from_secs(3600));
         loop {
@@ -152,8 +152,16 @@ pub fn spawn_cleanup(pool: PgPool) {
             let days = domain::retention::TRASH_DAYS;
             let records = async {
                 use db::generic::purge;
+                // Documents first: they point at visits and results. Their files go with them.
+                let files: Vec<String> = db::documents::purge(&pool, days)
+                    .await?
+                    .into_iter()
+                    .flatten()
+                    .collect();
+                let docs = files.len() as u64;
+                routes::documents::remove_files(&upload_dir, files).await;
                 Ok::<_, sqlx::Error>(
-                    db::diapers::purge(&pool, days).await?
+                    docs + db::diapers::purge(&pool, days).await?
                         + purge::<db::feeds::Feed>(&pool, days).await?
                         + purge::<db::sleeps::Sleep>(&pool, days).await?
                         + purge::<db::pumps::Pump>(&pool, days).await?

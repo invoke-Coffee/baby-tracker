@@ -27,6 +27,7 @@ export type Visit = S['Visit']
 export type TestType = S['TestType']
 export type TestResult = S['TestResult']
 export type Reading = S['Reading']
+export type Document = S['Document']
 export type RecordType = Entry['type']
 
 export const PATHS: Record<RecordType, string> = {
@@ -40,6 +41,8 @@ export const PATHS: Record<RecordType, string> = {
   appointment: '/api/v1/appointments',
   // Child-scoped: see `basePath`.
   test_result: '/api/v1/test-results',
+  // Created under the child; edited, deleted and restored here.
+  document: '/api/v1/documents',
 }
 
 /** Where a record lives (test results sit under their child). */
@@ -105,6 +108,17 @@ export function describeTestResult(t: TestResult, fmt: Pick<Fmt, 'tests'>): stri
     return t.values.length === 1 ? value : `${r?.label ?? v.reading_key} ${value}`
   })
   return `${type?.name ?? 'Test'} · ${vals.join(', ')}${type?.key === 'bilirubin' ? ` · at ${t.age_hours} h` : ''}`
+}
+
+const DOC_KIND = { pdf: 'PDF', image: 'Photo', link: 'Link' } as const
+
+export function describeDocument(d: Document): string {
+  return `${DOC_KIND[d.kind]} · ${d.title}`
+}
+
+/** Where a document opens: its file, or its link. */
+export function documentHref(d: Document): string {
+  return d.kind === 'link' ? (d.url ?? '#') : `/api/v1/documents/${d.id}/file`
 }
 
 export function describeAppointment(a: Appointment): string {
@@ -192,6 +206,8 @@ export function describeEntry(e: Entry | Deleted, fmt: Fmt): string {
       return describeAppointment(e.data)
     case 'test_result':
       return describeTestResult(e.data, fmt)
+    case 'document':
+      return describeDocument(e.data)
   }
 }
 
@@ -210,6 +226,8 @@ export function entryAt(e: Entry | Deleted): string {
       return e.data.visited_at
     case 'test_result':
       return e.data.taken_at
+    case 'document':
+      return e.data.dated_at
     default:
       return e.data.started_at
   }

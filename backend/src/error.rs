@@ -41,6 +41,10 @@ pub enum AppError {
         code: &'static str,
         retry_after_seconds: u64,
     },
+    #[error("the file is larger than {max_mb} MB")]
+    TooLarge { max_mb: usize },
+    #[error("uploads can't be saved right now")]
+    StorageUnavailable(String),
     #[error("database unavailable")]
     DatabaseUnavailable(#[source] sqlx::Error),
     #[error("internal error")]
@@ -93,6 +97,16 @@ impl AppError {
                 "database_unavailable",
                 json!({}),
             ),
+            TooLarge { max_mb } => (
+                StatusCode::PAYLOAD_TOO_LARGE,
+                "too_large",
+                json!({ "max_mb": max_mb }),
+            ),
+            StorageUnavailable(_) => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "storage_unavailable",
+                json!({}),
+            ),
             Database(_) | Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal", json!({})),
         }
     }
@@ -105,6 +119,7 @@ impl IntoResponse for AppError {
                 tracing::error!(error = %e, "database error")
             }
             AppError::Internal(e) => tracing::error!(error = %e, "internal error"),
+            AppError::StorageUnavailable(e) => tracing::error!(error = %e, "upload storage"),
             _ => {}
         }
         let (status, code, details) = self.parts();

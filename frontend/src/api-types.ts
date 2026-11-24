@@ -198,6 +198,27 @@ export interface paths {
         patch: operations["children_update"];
         trace?: never;
     };
+    "/api/v1/children/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A child's documents, newest first; or those attached to a visit or result. */
+        get: operations["documents_list"];
+        put?: never;
+        /**
+         * Upload a file (`multipart/form-data`, see `UploadForm`) or add a link (JSON, `CreateLink`).
+         *     Images are re-encoded to JPEG, which removes location and camera data.
+         */
+        post: operations["documents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/children/{id}/stats/diapers": {
         parameters: {
             query?: never;
@@ -449,6 +470,59 @@ export interface paths {
         put?: never;
         /** Bring back a deleted diaper change. */
         post: operations["diapers_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["documents_get"];
+        put?: never;
+        post?: never;
+        /** Delete a document. The file stays until the record is purged (30 days), so it can be restored. */
+        delete: operations["documents_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["documents_update"];
+        trace?: never;
+    };
+    "/api/v1/documents/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The stored file. Images are shown inline; PDFs always download. Every file
+         *     is sandboxed and never sniffed.
+         */
+        get: operations["documents_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["documents_restore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1267,6 +1341,19 @@ export interface components {
             side?: components["schemas"]["Side"] | null;
             started_at?: components["schemas"]["Ts"] | null;
         };
+        CreateLink: {
+            /** Format: uuid */
+            appointment_id?: string | null;
+            dated_at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            id?: string | null;
+            note?: string | null;
+            /** Format: uuid */
+            test_result_id?: string | null;
+            title: string;
+            /** @description `http` or `https` only. The server never fetches it. */
+            url: string;
+        };
         CreateMeasurement: {
             /**
              * Format: uuid
@@ -1423,6 +1510,13 @@ export interface components {
             id: string;
             /** @enum {string} */
             type: "test_result";
+        } | {
+            data: components["schemas"]["Document"];
+            deleted_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "document";
         };
         Diaper: {
             at: components["schemas"]["Ts"];
@@ -1450,6 +1544,31 @@ export interface components {
             /** Format: int32 */
             wet: number;
         };
+        Document: {
+            /** Format: uuid */
+            appointment_id?: string | null;
+            /** Format: uuid */
+            child_id: string;
+            created_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            created_by: string;
+            dated_at: components["schemas"]["Ts"];
+            deleted_at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["DocumentKind"];
+            mime_type?: string | null;
+            note?: string | null;
+            /** Format: int64 */
+            size_bytes?: number | null;
+            /** Format: uuid */
+            test_result_id?: string | null;
+            title: string;
+            updated_at: components["schemas"]["Ts"];
+            url?: string | null;
+        };
+        /** @enum {string} */
+        DocumentKind: "pdf" | "image" | "link";
         Dose: {
             /** Format: uuid */
             child_id: string;
@@ -1538,6 +1657,13 @@ export interface components {
             id: string;
             /** @enum {string} */
             type: "test_result";
+        } | {
+            at: components["schemas"]["Ts"];
+            data: components["schemas"]["Document"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "document";
         };
         ErrorBody: {
             error: components["schemas"]["ErrorDetail"];
@@ -1757,6 +1883,32 @@ export interface components {
             }[];
             next_cursor?: string | null;
         };
+        Page_Document: {
+            items: {
+                /** Format: uuid */
+                appointment_id?: string | null;
+                /** Format: uuid */
+                child_id: string;
+                created_at: components["schemas"]["Ts"];
+                /** Format: uuid */
+                created_by: string;
+                dated_at: components["schemas"]["Ts"];
+                deleted_at?: components["schemas"]["Ts"] | null;
+                /** Format: uuid */
+                id: string;
+                kind: components["schemas"]["DocumentKind"];
+                mime_type?: string | null;
+                note?: string | null;
+                /** Format: int64 */
+                size_bytes?: number | null;
+                /** Format: uuid */
+                test_result_id?: string | null;
+                title: string;
+                updated_at: components["schemas"]["Ts"];
+                url?: string | null;
+            }[];
+            next_cursor?: string | null;
+        };
         Page_Dose: {
             items: {
                 /** Format: uuid */
@@ -1841,6 +1993,13 @@ export interface components {
                 id: string;
                 /** @enum {string} */
                 type: "test_result";
+            } | {
+                at: components["schemas"]["Ts"];
+                data: components["schemas"]["Document"];
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "document";
             })[];
             next_cursor?: string | null;
         };
@@ -2450,6 +2609,16 @@ export interface components {
              */
             updated_at: components["schemas"]["Ts"];
         };
+        UpdateDocument: {
+            /** Format: uuid */
+            appointment_id?: string | null;
+            dated_at?: components["schemas"]["Ts"] | null;
+            note?: string | null;
+            /** Format: uuid */
+            test_result_id?: string | null;
+            title?: string | null;
+            updated_at: components["schemas"]["Ts"];
+        };
         UpdateDose: {
             /** Format: double */
             dose?: number | null;
@@ -2558,6 +2727,23 @@ export interface components {
             is_admin?: boolean | null;
             password?: string | null;
         };
+        /** @description The multipart form for an upload (for the API docs; sent as `multipart/form-data`). */
+        UploadForm: {
+            /** Format: uuid */
+            appointment_id?: string | null;
+            dated_at?: components["schemas"]["Ts"] | null;
+            /**
+             * Format: binary
+             * @description PDF, JPEG, PNG or HEIC, up to `MAX_UPLOAD_MB`. The type is read from the content.
+             */
+            file: string;
+            /** Format: uuid */
+            id?: string | null;
+            note?: string | null;
+            /** Format: uuid */
+            test_result_id?: string | null;
+            title?: string | null;
+        };
         User: {
             display_name: string;
             email?: string | null;
@@ -2585,6 +2771,7 @@ export interface components {
         /** @description A visit and everything recorded at it. */
         Visit: {
             appointment: components["schemas"]["Appointment"];
+            documents: components["schemas"]["Document"][];
             measurements: components["schemas"]["Measurement"][];
             test_results: components["schemas"]["TestResult"][];
         };
@@ -3120,6 +3307,108 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    documents_list: {
+        parameters: {
+            query?: {
+                appointment_id?: string | null;
+                test_result_id?: string | null;
+                /** @description Only entries at or after this time. */
+                from?: components["schemas"]["Ts"] | null;
+                /** @description Only entries before this time. */
+                to?: components["schemas"]["Ts"] | null;
+                /** @description Up to 200; default 50. */
+                limit?: number | null;
+                /** @description `next_cursor` from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Document"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    documents_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLink"];
+                "multipart/form-data": components["schemas"]["UploadForm"];
+            };
+        };
+        responses: {
+            /** @description Already added with this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            /** @description too_large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not an accepted file, or a bad link */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description storage_unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3898,6 +4187,172 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Diaper"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    documents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    documents_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    documents_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDocument"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description edit_conflict, with details.current */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    documents_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": number[];
+                    "application/pdf": number[];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    documents_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
                 };
             };
             404: {

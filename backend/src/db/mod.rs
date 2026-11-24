@@ -4,6 +4,7 @@ pub mod appointments;
 pub mod audit;
 pub mod children;
 pub mod diapers;
+pub mod documents;
 pub mod feeds;
 pub mod generic;
 pub mod measurements;

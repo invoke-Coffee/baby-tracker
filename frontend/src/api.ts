@@ -69,3 +69,17 @@ export async function send<T = unknown>(method: string, path: string, body?: unk
   if (!res.ok) throw new ApiError(res.status, json)
   return json as T
 }
+
+/** POST a multipart form (an upload). */
+export async function sendForm<T = unknown>(path: string, form: FormData): Promise<T> {
+  const res = await fetch(path, { method: 'POST', credentials: 'same-origin', body: form })
+  const text = await res.text()
+  let json: unknown
+  try {
+    json = text ? JSON.parse(text) : undefined
+  } catch {
+    json = undefined
+  }
+  if (!res.ok) throw new ApiError(res.status, json)
+  return json as T
+}

@@ -1,20 +1,23 @@
 [package]
 name = "baby-tracker"
-version = "0.9.0"
+version = "0.10.0"
 edition = "2024"
 
 [dependencies]
 argon2 = "0.6.0"
-axum = { version = "0.8.9", features = ["macros"] }
+axum = { version = "0.8.9", features = ["macros", "multipart"] }
 axum-extra = { version = "0.12.6", features = ["cookie"] }
 base64 = "0.23.1"
 cookie = "0.18"
 futures-util = "0.3.34"
 hex = "0.4.3"
+# Uploads: decode JPEG, PNG and (with the system libheif) HEIC, re-encode to JPEG.
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
 ipnetwork = "0.21.1"
 # The runtime image has no tzdata; bundle the database.
 jiff = { version = "1.0.3", features = ["serde", "tzdb-bundle-always"] }
 jiff-sqlx = { version = "1.0.0", features = ["postgres"] }
+libheif-rs = { version = "3.0.0", default-features = false, features = ["v1_19"] }
 rand = "0.10.4"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"

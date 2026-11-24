@@ -244,3 +244,8 @@ h2.section { margin: 8px 0 0; }
 a.back { display: inline-block; margin-bottom: 8px; }
 .notes { white-space: pre-wrap; }
 .list li > a { display: block; flex: 1; color: inherit; text-decoration: none; min-height: 44px; }
+.docs li > a { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; color: inherit; text-decoration: none; min-height: 48px; }
+.docs li > a > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.docs img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; flex: none; background: var(--line); }
+.doc-icon { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line); font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.docs .meta { display: block; }

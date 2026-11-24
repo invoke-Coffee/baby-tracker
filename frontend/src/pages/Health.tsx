@@ -8,8 +8,10 @@ import { useChild } from '../child'
 import { MeasurementSheet } from '../components/MeasurementSheet'
 import { Sheet } from '../components/Sheet'
 import { AppointmentForm, TestResultForm } from '../components/VisitForms'
+import { DocumentForm, DocumentList } from '../components/Documents'
+import { EditRecord } from '../components/EditRecord'
 import { ageLabel, ageTicks, chartUnit, percentileText } from '../growth'
-import { describeTestResult, MEASURES, measureValue, type Percentiles, type TestResult } from '../records'
+import { describeTestResult, MEASURES, measureValue, type Entry, type Percentiles, type TestResult } from '../records'
 import { useFmt, useSettings, useTestTypes } from '../settings'
 import { useResultActions } from '../visits'
 import { addDays, localDate } from '../trends'
@@ -34,7 +36,13 @@ export default function Health() {
   const settings = useSettings().data
   const actions = useActions(child?.id, fmt.unit, fmt.temp)
   const [adding, setAdding] = useState<null | 'now' | 'birth'>(null)
-  const [sheet, setSheet] = useState<null | 'visit' | 'test'>(null)
+  const [sheet, setSheet] = useState<null | 'visit' | 'test' | 'doc'>(null)
+  const [editing, setEditing] = useState<Entry | null>(null)
+  const docs = useQuery({
+    queryKey: ['documents', child?.id],
+    enabled: !!child,
+    queryFn: () => call(api.GET('/api/v1/children/{id}/documents', { params: { path: { id: child!.id }, query: { limit: 10 } } })),
+  })
   const navigate = useNavigate()
   const types = useTestTypes().current.data ?? []
   const results = useResultActions(child?.id)
@@ -128,6 +136,18 @@ export default function Health() {
         )}
       </section>
 
+      <section className="card">
+        <div className="row-between">
+          <h2>Documents</h2>
+          <button onClick={() => setSheet('doc')}>Add document</button>
+        </div>
+        {(docs.data?.items.length ?? 0) === 0 ? (
+          <p className="muted">No documents yet: photos of reports, PDFs, or links to a patient portal.</p>
+        ) : (
+          <DocumentList docs={docs.data!.items} onEdit={(d) => setEditing({ type: 'document', id: d.id, at: d.dated_at, data: d })} />
+        )}
+      </section>
+
       <h2 className="section">Growth</h2>
       {p?.corrected && (
         <p className="notice small">
@@ -165,7 +185,8 @@ export default function Health() {
         </div>
       </figure>
 
-      <Sheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet === 'visit' ? 'Add visit' : 'Add test result'}>
+      <Sheet open={sheet !== null} onClose={() => setSheet(null)} title={sheet === 'visit' ? 'Add visit' : sheet === 'doc' ? 'Add document' : 'Add test result'}>
+        {sheet === 'doc' && <DocumentForm childId={child.id} onDone={() => setSheet(null)} />}
         {sheet === 'visit' && (
           <AppointmentForm
             submitLabel="Save visit"
@@ -178,6 +199,7 @@ export default function Health() {
         )}
         {(results.visit.isError || results.create.isError) && <p className="error">{describe(results.visit.error ?? results.create.error)}</p>}
       </Sheet>
+      {editing && <EditRecord entry={editing} fmt={fmt} onClose={() => setEditing(null)} />}
       <MeasurementSheet
         open={adding !== null}
         onClose={() => setAdding(null)}

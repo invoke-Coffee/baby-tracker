@@ -9,6 +9,9 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM lukemathwalker/cargo-chef:0.1.78-rust-1.100.0-slim-trixie AS chef
+# libheif (HEIC uploads) is linked from Debian, not built from source.
+RUN apt-get update && apt-get install -y --no-install-recommends libheif-dev pkg-config \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /src/backend
 
 FROM chef AS planner
@@ -29,7 +32,11 @@ ENV GIT_SHA=${GIT_SHA} SQLX_OFFLINE=true
 RUN cargo build --release --locked
 
 FROM debian:trixie-20261104-slim AS runtime
-RUN useradd --system --uid 10001 --no-create-home app
+# libheif and its HEVC decoder plugin, for HEIC photos from iPhones. Security fixes
+# come with each new Debian base image.
+RUN apt-get update && apt-get install -y --no-install-recommends libheif1 libheif-plugin-libde265 \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 --no-create-home app
 WORKDIR /app
 COPY --from=server /src/backend/target/release/baby-tracker /app/baby-tracker
 COPY --from=web /web/dist /app/web
