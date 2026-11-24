@@ -24,6 +24,7 @@ export function RecentlyDeleted() {
             <li key={d.id}>
               <div>
                 <strong>{describeDiaper(d.data)}</strong>
+                {d.data.note && <div className="small">{d.data.note}</div>}
                 <div className="muted small">
                   {new Date(d.data.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · deleted{' '}
                   {new Date(d.deleted_at).toLocaleDateString()}

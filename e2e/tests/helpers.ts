@@ -2,28 +2,28 @@ import { expect, type APIRequestContext, type Browser, type BrowserContext, type
 
 export const ADMIN = process.env.ADMIN_USERNAME ?? 'admin'
 export const PASSWORD = process.env.ADMIN_PASSWORD ?? 'local admin pw'
+/** Session saved by global-setup.ts. */
+export const STATE = '.auth/state.json'
 
-/** A signed-in browser context on Home. */
+/** A browser context with the shared session, on Home. */
 export async function signedIn(browser: Browser): Promise<{ ctx: BrowserContext; page: Page }> {
-  const ctx = await browser.newContext()
+  const ctx = await browser.newContext({ storageState: STATE })
   const page = await ctx.newPage()
-  await page.goto('/login')
-  await page.fill('#username', ADMIN)
-  await page.fill('#password', PASSWORD)
-  await page.click('button[type=submit]')
-  await page.waitForURL((u) => !u.pathname.startsWith('/login'))
+  await page.goto('/')
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
   return { ctx, page }
 }
 
-/** Make sure there's a child; returns its id. */
+export function origin(baseURL: string) {
+  return { Origin: new URL(baseURL).origin }
+}
+
+/** Make sure there's a child; returns its id. `request` carries the shared session. */
 export async function ensureChild(request: APIRequestContext, baseURL: string): Promise<string> {
-  const headers = { Origin: new URL(baseURL).origin }
-  const login = await request.post('/api/v1/auth/login', { data: { username: ADMIN, password: PASSWORD }, headers })
-  expect(login.ok()).toBeTruthy()
   const children = await (await request.get('/api/v1/children')).json()
   if (children.length) return children[0].id
   const res = await request.post('/api/v1/children', {
-    headers,
+    headers: origin(baseURL),
     data: { name: 'Robin', born_at: '2026-11-01T04:30:00Z', sex: 'female', gestational_age_days: 275 },
   })
   expect(res.status()).toBe(201)

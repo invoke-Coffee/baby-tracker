@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { diaperCount, ensureChild, signedIn } from './helpers'
+import { ADMIN, PASSWORD, diaperCount, ensureChild, origin, signedIn } from './helpers'
 
 test('a diaper logged on one phone shows on the other within 2 seconds', async ({ browser, request, baseURL }) => {
   await ensureChild(request, baseURL!)
@@ -35,9 +35,10 @@ test('offline taps are queued and sent once, in order, when back online', async 
   await expect(page.getByText('waiting to send').first()).toBeVisible()
   expect(await diaperCount(request, childId)).toBe(start)
 
-  // Reload while offline: the queue lives in IndexedDB, not in memory.
-  await ctx.setOffline(false)
+  // Reload with the API still unreachable: the queue lives in IndexedDB, not in memory.
+  // Block it before going back online, because that fires 'online' and flushes.
   await page.route('**/api/v1/diapers', (r) => r.abort('internetdisconnected'))
+  await ctx.setOffline(false)
   await page.reload()
   await expect(page.getByText('3 entries waiting to send')).toBeVisible()
   await page.unroute('**/api/v1/diapers')
@@ -62,30 +63,43 @@ test('undo removes the entry', async ({ browser, request, baseURL }) => {
 
 test('edit, conflict and delete from the timeline', async ({ browser, request, baseURL }) => {
   const childId = await ensureChild(request, baseURL!)
-  const origin = { Origin: new URL(baseURL!).origin }
-  const res = await request.post('/api/v1/diapers', { headers: origin, data: { child_id: childId, kind: 'wet', note: 'e2e edit me' } })
+  const run = Date.now().toString(36)
+  const [mine, theirs] = [`edit me ${run}`, `changed elsewhere ${run}`]
+  const res = await request.post('/api/v1/diapers', { headers: origin(baseURL!), data: { child_id: childId, kind: 'wet', note: mine } })
   const d = await res.json()
   const { ctx, page } = await signedIn(browser)
   await page.goto('/timeline')
-  await page.locator('.entry', { hasText: 'e2e edit me' }).click()
+  await page.locator('.entry', { hasText: mine }).click()
 
   // Someone else edits it first.
-  await request.patch(`/api/v1/diapers/${d.id}`, { headers: origin, data: { updated_at: d.updated_at, note: 'e2e changed elsewhere' } })
+  await request.patch(`/api/v1/diapers/${d.id}`, { headers: origin(baseURL!), data: { updated_at: d.updated_at, note: theirs } })
   await page.getByText('Dirty', { exact: true }).click()
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText('Someone changed this on another phone')).toBeVisible()
-  await expect(page.locator('textarea')).toHaveValue('e2e changed elsewhere')
+  await expect(page.locator('textarea')).toHaveValue(theirs)
   await page.getByRole('button', { name: 'Save changes' }).click()
-  await expect(page.locator('.entry', { hasText: 'e2e changed elsewhere' })).toContainText('Wet diaper')
+  await expect(page.locator('.entry', { hasText: theirs })).toContainText('Wet diaper')
 
-  await page.locator('.entry', { hasText: 'e2e changed elsewhere' }).click()
+  await page.locator('.entry', { hasText: theirs }).click()
   await page.getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByText('Diaper deleted')).toBeVisible()
-  await expect(page.locator('.entry', { hasText: 'e2e changed elsewhere' })).toHaveCount(0)
+  await expect(page.locator('.entry', { hasText: theirs })).toHaveCount(0)
   await page.goto('/settings')
   await expect(page.getByRole('heading', { name: 'Recently deleted' })).toBeVisible()
-  await page.locator('li', { hasText: 'Wet diaper' }).getByRole('button', { name: 'Restore' }).first().click()
+  await page.locator('li', { hasText: theirs }).getByRole('button', { name: 'Restore' }).click()
   await page.goto('/timeline')
-  await expect(page.locator('.entry', { hasText: 'e2e changed elsewhere' })).toHaveCount(1)
+  await expect(page.locator('.entry', { hasText: theirs })).toHaveCount(1)
+  await ctx.close()
+})
+
+test('signing in through the form', async ({ browser }) => {
+  const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+  const page = await ctx.newPage()
+  await page.goto('/')
+  await page.waitForURL('**/login')
+  await page.fill('#username', ADMIN)
+  await page.fill('#password', PASSWORD)
+  await page.click('button[type=submit]')
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
   await ctx.close()
 })
