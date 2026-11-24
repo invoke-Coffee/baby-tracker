@@ -1,0 +1,17 @@
+# Local development only: Postgres on 127.0.0.1:55432 with the same roles as prod.
+# `just db` starts it; `just dev` runs the server against it.
+name: baby-tracker-dev
+services:
+  db:
+    image: postgres:17.12-trixie
+    environment:
+      POSTGRES_DB: baby
+      POSTGRES_USER: baby_owner
+      POSTGRES_PASSWORD: devpass
+      APP_DB_PASSWORD: devapp
+    ports: ["127.0.0.1:55432:5432"]
+    volumes:
+      - ./deploy/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U baby_owner -d baby"]
+      interval: 2s

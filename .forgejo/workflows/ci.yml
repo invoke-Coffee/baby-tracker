@@ -1,0 +1,72 @@
+# Every push and PR. The runner gives jobs no Docker socket and no Node in the
+# Rust image, so jobs clone with git instead of actions/checkout.
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: docker
+    container:
+      image: rust:1.100.0-trixie
+    services:
+      postgres:
+        image: postgres:17.12-trixie
+        env:
+          POSTGRES_DB: baby
+          POSTGRES_USER: baby_owner
+          POSTGRES_PASSWORD: ci
+    env:
+      CI: "true"
+      TEST_DATABASE_URL: postgres://baby_owner:ci@postgres:5432/baby
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Check out
+        run: |
+          git clone -q "https://x:${{ secrets.GITHUB_TOKEN }}@git.example.com/${{ github.repository }}.git" .
+          git checkout -q "${{ github.sha }}"
+      - name: Toolchain
+        run: rustup component add rustfmt clippy
+      - name: fmt
+        run: cargo fmt --manifest-path backend/Cargo.toml --check
+      - name: clippy
+        run: cargo clippy --manifest-path backend/Cargo.toml --all-targets --locked -- -D warnings
+      - name: test
+        run: cargo test --manifest-path backend/Cargo.toml --locked
+      - name: OpenAPI drift
+        run: |
+          cargo run -q --manifest-path backend/Cargo.toml --locked -- openapi > openapi.json
+          git diff --exit-code openapi.json || { echo "openapi.json is stale: run 'just openapi'"; exit 1; }
+      - name: cargo audit
+        run: |
+          cargo install -q cargo-audit --locked
+          cd backend && cargo audit
+
+  frontend:
+    runs-on: docker
+    container:
+      image: node:24.22.3-trixie
+    steps:
+      - name: Check out
+        run: |
+          git clone -q "https://x:${{ secrets.GITHUB_TOKEN }}@git.example.com/${{ github.repository }}.git" .
+          git checkout -q "${{ github.sha }}"
+      - name: Install
+        working-directory: frontend
+        run: npm ci --no-fund
+      - name: Types from openapi.json are current
+        working-directory: frontend
+        run: |
+          npx openapi-typescript ../openapi.json -o src/api-types.ts
+          git diff --exit-code src/api-types.ts || { echo "api-types.ts is stale: run 'just openapi'"; exit 1; }
+      - name: lint, tsc, test, build
+        working-directory: frontend
+        run: |
+          npm run lint
+          npx tsc -b
+          npx vitest run --passWithNoTests
+          npm run build
+      - name: npm audit (runtime deps)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high

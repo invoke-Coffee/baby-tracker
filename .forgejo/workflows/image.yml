@@ -1,0 +1,54 @@
+# Push to main -> :main and :main-<sha>. Tag vX.Y.Z -> :X.Y.Z.
+# REGISTRY_TOKEN (user-level secret, write:package): the job token can't push packages.
+name: image
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+jobs:
+  image:
+    runs-on: docker
+    container:
+      image: docker:29.1-cli
+    env:
+      IMAGE: git.example.com/owner/baby-tracker
+    steps:
+      - name: Find the daemon
+        run: |
+          # Jobs run inside the runner's docker-in-docker; its API is on the job
+          # network's gateway (iteration 0 finding).
+          gw=$(ip route | awk '/^default/ {print $3}')
+          for h in "tcp://$gw:2375" "tcp://docker-in-docker:2375"; do
+            if DOCKER_HOST=$h docker version >/dev/null 2>&1; then
+              echo "DOCKER_HOST=$h" >> "$GITHUB_ENV"; exit 0
+            fi
+          done
+          echo "no Docker daemon reachable"; exit 1
+      - name: Check out
+        run: |
+          apk add -q --no-cache git
+          git clone -q "https://x:${{ secrets.GITHUB_TOKEN }}@git.example.com/${{ github.repository }}.git" src
+          cd src && git checkout -q "${{ github.sha }}"
+      - name: Tags
+        run: |
+          ref="${{ github.ref }}"; sha="${{ github.sha }}"
+          case "$ref" in
+            refs/tags/v*) echo "TAGS=-t $IMAGE:${ref#refs/tags/v}" >> "$GITHUB_ENV" ;;
+            *)            echo "TAGS=-t $IMAGE:main -t $IMAGE:main-${sha:0:7}" >> "$GITHUB_ENV" ;;
+          esac
+      - name: Log in
+        run: echo "${{ secrets.REGISTRY_TOKEN }}" | docker login git.example.com -u owner --password-stdin
+      - name: Build and push
+        run: |
+          docker buildx create --name ci --driver docker-container --use >/dev/null
+          start=$(date +%s)
+          docker buildx build src \
+            --build-arg GIT_SHA=${{ github.sha }} \
+            --cache-from type=registry,ref=$IMAGE:buildcache \
+            --cache-to type=registry,ref=$IMAGE:buildcache,mode=max \
+            $TAGS --push
+          echo "build took $(( $(date +%s) - start ))s"
+      - name: Clean up
+        if: always()
+        run: docker buildx rm ci || true
