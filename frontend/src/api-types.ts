@@ -509,6 +509,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/measurements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A child's measurements, newest first. With `type`, every one of that type
+         *     (there are few), without paging.
+         */
+        get: operations["measurements_list"];
+        put?: never;
+        post: operations["measurements_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/measurements/percentiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Each measurement with its WHO percentile (by corrected age when it
+         *     applies), and the 3rd, 15th, 50th, 85th and 97th percentile curves.
+         */
+        get: operations["measurements_percentiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/measurements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["measurements_get"];
+        put?: never;
+        post?: never;
+        delete: operations["measurements_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["measurements_update"];
+        trace?: never;
+    };
+    "/api/v1/measurements/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["measurements_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/medication-doses": {
         parameters: {
             query?: never;
@@ -944,6 +1016,21 @@ export interface components {
             started_by: string;
             type: components["schemas"]["TimerType"];
         };
+        /** @description The WHO curves at one age, in grams or millimetres. */
+        Band: {
+            /** Format: int64 */
+            age_days: number;
+            /** Format: double */
+            p15: number;
+            /** Format: double */
+            p3: number;
+            /** Format: double */
+            p50: number;
+            /** Format: double */
+            p85: number;
+            /** Format: double */
+            p97: number;
+        };
         /** @enum {string} */
         Bucket: "day" | "week";
         Child: {
@@ -1014,6 +1101,21 @@ export interface components {
             segments?: components["schemas"]["Segment"][] | null;
             side?: components["schemas"]["Side"] | null;
             started_at?: components["schemas"]["Ts"] | null;
+        };
+        CreateMeasurement: {
+            /** Format: uuid */
+            child_id: string;
+            /** Format: uuid */
+            id?: string | null;
+            measured_at: components["schemas"]["Ts"];
+            note?: string | null;
+            source: components["schemas"]["Source"];
+            type: components["schemas"]["MeasurementType"];
+            /**
+             * Format: int32
+             * @description Grams for weight, millimetres for length and head.
+             */
+            value: number;
         };
         CreateMedication: components["schemas"]["MedBody"] & {
             /** Format: uuid */
@@ -1109,6 +1211,13 @@ export interface components {
             id: string;
             /** @enum {string} */
             type: "temperature";
+        } | {
+            data: components["schemas"]["Measurement"];
+            deleted_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "measurement";
         };
         Diaper: {
             at: components["schemas"]["Ts"];
@@ -1203,6 +1312,13 @@ export interface components {
             id: string;
             /** @enum {string} */
             type: "temperature";
+        } | {
+            at: components["schemas"]["Ts"];
+            data: components["schemas"]["Measurement"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "measurement";
         };
         ErrorBody: {
             error: components["schemas"]["ErrorDetail"];
@@ -1313,6 +1429,28 @@ export interface components {
             password: string;
             username: string;
         };
+        Measurement: {
+            /** Format: uuid */
+            child_id: string;
+            created_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            created_by: string;
+            deleted_at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            id: string;
+            measured_at: components["schemas"]["Ts"];
+            note?: string | null;
+            source: components["schemas"]["Source"];
+            type: components["schemas"]["MeasurementType"];
+            updated_at: components["schemas"]["Ts"];
+            /**
+             * Format: int32
+             * @description Grams for weight, millimetres for length and head.
+             */
+            value: number;
+        };
+        /** @enum {string} */
+        MeasurementType: "weight_g" | "length_mm" | "head_mm";
         MedBody: {
             daily?: boolean;
             /** Format: double */
@@ -1440,6 +1578,13 @@ export interface components {
                 id: string;
                 /** @enum {string} */
                 type: "temperature";
+            } | {
+                at: components["schemas"]["Ts"];
+                data: components["schemas"]["Measurement"];
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "measurement";
             })[];
             next_cursor?: string | null;
         };
@@ -1464,6 +1609,29 @@ export interface components {
                 segments: components["schemas"]["Segment"][];
                 started_at: components["schemas"]["Ts"];
                 updated_at: components["schemas"]["Ts"];
+            }[];
+            next_cursor?: string | null;
+        };
+        Page_Measurement: {
+            items: {
+                /** Format: uuid */
+                child_id: string;
+                created_at: components["schemas"]["Ts"];
+                /** Format: uuid */
+                created_by: string;
+                deleted_at?: components["schemas"]["Ts"] | null;
+                /** Format: uuid */
+                id: string;
+                measured_at: components["schemas"]["Ts"];
+                note?: string | null;
+                source: components["schemas"]["Source"];
+                type: components["schemas"]["MeasurementType"];
+                updated_at: components["schemas"]["Ts"];
+                /**
+                 * Format: int32
+                 * @description Grams for weight, millimetres for length and head.
+                 */
+                value: number;
             }[];
             next_cursor?: string | null;
         };
@@ -1532,6 +1700,47 @@ export interface components {
             }[];
             next_cursor?: string | null;
         };
+        Percentiles: {
+            /** @description Ages are corrected (born before 37 weeks and younger than 24 months now). */
+            corrected: boolean;
+            /**
+             * Format: int64
+             * @description How many days early the baby was born; ages are moved back by this.
+             */
+            correction_days: number;
+            series: components["schemas"]["Series"][];
+            sex: components["schemas"]["Sex"];
+        };
+        /** @description One measurement with where it sits on the WHO curves. */
+        Point: {
+            /**
+             * Format: int64
+             * @description Days since birth, on the household's calendar.
+             */
+            age_days: number;
+            /** Format: uuid */
+            id: string;
+            measured_at: components["schemas"]["Ts"];
+            /** Format: double */
+            percentile?: number | null;
+            /**
+             * Format: int64
+             * @description The age the percentile is read at: corrected for a baby born early.
+             *     Negative before term-equivalent age.
+             */
+            reading_age_days: number;
+            source: components["schemas"]["Source"];
+            /**
+             * Format: int32
+             * @description Grams or millimetres.
+             */
+            value: number;
+            /**
+             * Format: double
+             * @description `null` outside the WHO tables (before term-equivalent age, or after five years).
+             */
+            z?: number | null;
+        };
         /** @description Amounts are either `left_ml` and `right_ml` or a single `total_ml`. */
         Pump: {
             created_at: components["schemas"]["Ts"];
@@ -1565,6 +1774,11 @@ export interface components {
             ended_at?: components["schemas"]["Ts"] | null;
             side: components["schemas"]["Side"];
             started_at: components["schemas"]["Ts"];
+        };
+        Series: {
+            bands: components["schemas"]["Band"][];
+            points: components["schemas"]["Point"][];
+            type: components["schemas"]["MeasurementType"];
         };
         /** @description One metric over a range of local days in the household time zone. */
         Series_Diapers: {
@@ -1743,6 +1957,8 @@ export interface components {
             /** Format: int32 */
             night_minutes: number;
         };
+        /** @enum {string} */
+        Source: "doctor" | "home";
         StartFeed: {
             /** Format: uuid */
             child_id: string;
@@ -1883,6 +2099,14 @@ export interface components {
             segments?: components["schemas"]["Segment"][] | null;
             started_at?: components["schemas"]["Ts"] | null;
             updated_at: components["schemas"]["Ts"];
+        };
+        UpdateMeasurement: {
+            measured_at?: components["schemas"]["Ts"] | null;
+            note?: string | null;
+            source?: components["schemas"]["Source"] | null;
+            updated_at: components["schemas"]["Ts"];
+            /** Format: int32 */
+            value?: number | null;
         };
         /** @description Replace the medicine's fields (all of them), and/or archive it. */
         UpdateMedication: (components["schemas"]["MedBody"] | null) & {
@@ -3305,6 +3529,248 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    measurements_list: {
+        parameters: {
+            query: {
+                child_id: string;
+                type?: components["schemas"]["MeasurementType"] | null;
+                /** @description Only entries at or after this time. */
+                from?: components["schemas"]["Ts"] | null;
+                /** @description Only entries before this time. */
+                to?: components["schemas"]["Ts"] | null;
+                /** @description Up to 200; default 50. */
+                limit?: number | null;
+                /** @description `next_cursor` from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Measurement"];
+                };
+            };
+        };
+    };
+    measurements_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMeasurement"];
+            };
+        };
+        responses: {
+            /** @description Already logged with this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Measurement"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Measurement"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    measurements_percentiles: {
+        parameters: {
+            query: {
+                child_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Percentiles"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    measurements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Measurement"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    measurements_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    measurements_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMeasurement"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Measurement"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description edit_conflict, with details.current */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    measurements_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Measurement"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

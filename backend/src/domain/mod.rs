@@ -1,6 +1,7 @@
 //! Logic with no database, so it can be unit tested directly.
 
 pub mod feeding;
+pub mod growth;
 pub mod history;
 pub mod meds;
 pub mod night;

@@ -6,7 +6,7 @@
     "license": {
       "name": ""
     },
-    "version": "0.7.0"
+    "version": "0.8.0"
   },
   "paths": {
     "/api/v1/auth/login": {
@@ -2251,6 +2251,412 @@
         ]
       }
     },
+    "/api/v1/measurements": {
+      "get": {
+        "tags": [
+          "growth"
+        ],
+        "summary": "A child's measurements, newest first. With `type`, every one of that type\n(there are few), without paging.",
+        "operationId": "measurements_list",
+        "parameters": [
+          {
+            "name": "child_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/MeasurementType"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Only entries at or after this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Only entries before this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Up to 200; default 50.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "`next_cursor` from the previous page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Measurement"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "growth"
+        ],
+        "operationId": "measurements_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMeasurement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Already logged with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Measurement"
+                }
+              }
+            }
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Measurement"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/measurements/percentiles": {
+      "get": {
+        "tags": [
+          "growth"
+        ],
+        "summary": "Each measurement with its WHO percentile (by corrected age when it\napplies), and the 3rd, 15th, 50th, 85th and 97th percentile curves.",
+        "operationId": "measurements_percentiles",
+        "parameters": [
+          {
+            "name": "child_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Percentiles"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/measurements/{id}": {
+      "get": {
+        "tags": [
+          "growth"
+        ],
+        "operationId": "measurements_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Measurement"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "growth"
+        ],
+        "operationId": "measurements_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "growth"
+        ],
+        "operationId": "measurements_update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeasurement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Measurement"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "edit_conflict, with details.current",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/measurements/{id}/restore": {
+      "post": {
+        "tags": [
+          "growth"
+        ],
+        "operationId": "measurements_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Measurement"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/api/v1/medication-doses": {
       "get": {
         "tags": [
@@ -4437,6 +4843,44 @@
           }
         }
       },
+      "Band": {
+        "type": "object",
+        "description": "The WHO curves at one age, in grams or millimetres.",
+        "required": [
+          "age_days",
+          "p3",
+          "p15",
+          "p50",
+          "p85",
+          "p97"
+        ],
+        "properties": {
+          "age_days": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "p15": {
+            "type": "number",
+            "format": "double"
+          },
+          "p3": {
+            "type": "number",
+            "format": "double"
+          },
+          "p50": {
+            "type": "number",
+            "format": "double"
+          },
+          "p85": {
+            "type": "number",
+            "format": "double"
+          },
+          "p97": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "Bucket": {
         "type": "string",
         "enum": [
@@ -4689,6 +5133,49 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "CreateMeasurement": {
+        "type": "object",
+        "required": [
+          "child_id",
+          "measured_at",
+          "type",
+          "value",
+          "source"
+        ],
+        "properties": {
+          "child_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "measured_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "type": {
+            "$ref": "#/components/schemas/MeasurementType"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Grams for weight, millimetres for length and head."
           }
         }
       },
@@ -5044,6 +5531,33 @@
                 ]
               }
             }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "deleted_at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/Measurement"
+              },
+              "deleted_at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "measurement"
+                ]
+              }
+            }
           }
         ],
         "description": "A deleted record that can still be restored."
@@ -5394,6 +5908,33 @@
                 ]
               }
             }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "data": {
+                "$ref": "#/components/schemas/Measurement"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "measurement"
+                ]
+              }
+            }
           }
         ],
         "description": "One timeline entry. `type` says which record `data` is; `at` is when it\nhappened (a timer's start)."
@@ -5734,6 +6275,78 @@
             "type": "string"
           }
         }
+      },
+      "Measurement": {
+        "type": "object",
+        "required": [
+          "id",
+          "child_id",
+          "measured_at",
+          "type",
+          "value",
+          "source",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "child_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deleted_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "measured_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "type": {
+            "$ref": "#/components/schemas/MeasurementType"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Grams for weight, millimetres for length and head."
+          }
+        }
+      },
+      "MeasurementType": {
+        "type": "string",
+        "enum": [
+          "weight_g",
+          "length_mm",
+          "head_mm"
+        ]
       },
       "MedBody": {
         "type": "object",
@@ -6233,6 +6846,33 @@
                       ]
                     }
                   }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "at",
+                    "data",
+                    "type"
+                  ],
+                  "properties": {
+                    "at": {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Measurement"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "measurement"
+                      ]
+                    }
+                  }
                 }
               ],
               "description": "One timeline entry. `type` says which record `data` is; `at` is when it\nhappened (a timer's start)."
@@ -6348,6 +6988,87 @@
                 },
                 "updated_at": {
                   "$ref": "#/components/schemas/Ts"
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Page_Measurement": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "child_id",
+                "measured_at",
+                "type",
+                "value",
+                "source",
+                "created_by",
+                "created_at",
+                "updated_at"
+              ],
+              "properties": {
+                "child_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "created_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "created_by": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "deleted_at": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "measured_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "$ref": "#/components/schemas/Source"
+                },
+                "type": {
+                  "$ref": "#/components/schemas/MeasurementType"
+                },
+                "updated_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "value": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "Grams for weight, millimetres for length and head."
                 }
               }
             }
@@ -6623,6 +7344,89 @@
           }
         }
       },
+      "Percentiles": {
+        "type": "object",
+        "required": [
+          "sex",
+          "corrected",
+          "correction_days",
+          "series"
+        ],
+        "properties": {
+          "corrected": {
+            "type": "boolean",
+            "description": "Ages are corrected (born before 37 weeks and younger than 24 months now)."
+          },
+          "correction_days": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many days early the baby was born; ages are moved back by this."
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Series"
+            }
+          },
+          "sex": {
+            "$ref": "#/components/schemas/Sex"
+          }
+        }
+      },
+      "Point": {
+        "type": "object",
+        "description": "One measurement with where it sits on the WHO curves.",
+        "required": [
+          "id",
+          "measured_at",
+          "source",
+          "value",
+          "age_days",
+          "reading_age_days"
+        ],
+        "properties": {
+          "age_days": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Days since birth, on the household's calendar."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "measured_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "percentile": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "reading_age_days": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The age the percentile is read at: corrected for a baby born early.\nNegative before term-equivalent age."
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Grams or millimetres."
+          },
+          "z": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "`null` outside the WHO tables (before term-equivalent age, or after five years)."
+          }
+        }
+      },
       "Pump": {
         "type": "object",
         "description": "Amounts are either `left_ml` and `right_ml` or a single `total_ml`.",
@@ -6761,6 +7565,31 @@
           },
           "started_at": {
             "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
+      "Series": {
+        "type": "object",
+        "required": [
+          "type",
+          "points",
+          "bands"
+        ],
+        "properties": {
+          "bands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Band"
+            }
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            }
+          },
+          "type": {
+            "$ref": "#/components/schemas/MeasurementType"
           }
         }
       },
@@ -7379,6 +8208,13 @@
           }
         }
       },
+      "Source": {
+        "type": "string",
+        "enum": [
+          "doctor",
+          "home"
+        ]
+      },
       "StartFeed": {
         "type": "object",
         "required": [
@@ -7947,6 +8783,50 @@
           },
           "updated_at": {
             "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
+      "UpdateMeasurement": {
+        "type": "object",
+        "required": [
+          "updated_at"
+        ],
+        "properties": {
+          "measured_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Source"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "value": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
           }
         }
       },

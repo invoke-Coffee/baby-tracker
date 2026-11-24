@@ -239,3 +239,5 @@ button.big span.small { font-size: 0.8rem; font-weight: 400; }
 .med .notice { margin: 6px 0 0; }
 .notice.small { font-size: 0.9rem; }
 h2.section { margin: 8px 0 0; }
+.legend { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.legend .key { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }

@@ -5,6 +5,7 @@ pub mod children;
 pub mod diapers;
 pub mod feeds;
 pub mod generic;
+pub mod measurements;
 pub mod medications;
 pub mod pumps;
 pub mod records;

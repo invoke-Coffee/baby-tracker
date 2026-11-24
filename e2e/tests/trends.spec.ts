@@ -12,10 +12,10 @@ test('trends load lazily and switch ranges', async ({ browser }) => {
   await page.getByRole('link', { name: 'Trends' }).click()
   await expect(page.getByRole('heading', { name: 'Trends' })).toBeVisible()
   expect(chunks).toHaveLength(1)
-  for (const t of ['Sleep', 'Longest sleep', 'Feed times', 'Time between feeds', 'Intake', 'Diapers', 'Temperature'])
+  for (const t of ['Sleep', 'Longest sleep', 'Feed times', 'Time between feeds', 'Intake', 'Diapers'])
     await expect(page.getByRole('heading', { name: t, exact: true })).toBeVisible()
   await expect(page.getByText(/^Average .* a day\.$/).first()).toBeVisible()
-  await expect(page.locator('.chart .recharts-wrapper')).toHaveCount(7)
+  await expect(page.locator('.chart .recharts-wrapper')).toHaveCount(6)
 
   const seven = page.getByRole('heading', { name: 'Diapers', exact: true }).locator('xpath=..').locator('p')
   await expect(page.locator('.recharts-bar-rectangle').first()).toBeVisible()

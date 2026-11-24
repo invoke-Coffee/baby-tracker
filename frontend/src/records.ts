@@ -1,6 +1,6 @@
 import type { components } from './api-types'
 import { describeDiaper } from './diapers'
-import { temperature, volume, type TempUnit, type VolumeUnit } from './units'
+import { length, temperature, volume, weight, type LengthUnit, type TempUnit, type VolumeUnit, type WeightUnit } from './units'
 
 type S = components['schemas']
 export type Feed = S['Feed']
@@ -18,6 +18,10 @@ export type TempMethod = S['Method']
 export type Medication = S['Medication']
 export type MedStatus = S['MedStatus']
 export type DoseWarning = S['Warning']
+export type Measurement = S['Measurement']
+export type MeasurementType = S['MeasurementType']
+export type MeasurementSource = S['Source']
+export type Percentiles = S['Percentiles']
 export type RecordType = Entry['type']
 
 export const PATHS: Record<RecordType, string> = {
@@ -27,10 +31,11 @@ export const PATHS: Record<RecordType, string> = {
   pump: '/api/v1/pumps',
   dose: '/api/v1/medication-doses',
   temperature: '/api/v1/temperatures',
+  measurement: '/api/v1/measurements',
 }
 
 /** How entries are written out: the household units, and medicine names for doses. */
-export type Fmt = { unit: VolumeUnit; temp: TempUnit; meds: ReadonlyMap<string, Pick<Medication, 'name' | 'dose_unit' | 'child_id'>> }
+export type Fmt = { unit: VolumeUnit; temp: TempUnit; weight: WeightUnit; length: LengthUnit; meds: ReadonlyMap<string, Pick<Medication, 'name' | 'dose_unit' | 'child_id'>> }
 
 export const METHODS: { method: TempMethod; label: string }[] = [
   { method: 'armpit', label: 'Armpit' },
@@ -49,6 +54,22 @@ export function doseAmount(dose: number, unit: string): string {
 export function describeDose(d: Dose, fmt: Fmt): string {
   const m = fmt.meds.get(d.medication_id)
   return `${m?.name ?? 'Medicine'} · ${doseAmount(d.dose, m?.dose_unit ?? '')}`.trim()
+}
+
+export const MEASURES: { type: MeasurementType; label: string }[] = [
+  { type: 'weight_g', label: 'Weight' },
+  { type: 'length_mm', label: 'Length' },
+  { type: 'head_mm', label: 'Head' },
+]
+
+/** "3.4 kg", "50.5 cm", in the household units. */
+export function measureValue(type: MeasurementType, v: number, fmt: Pick<Fmt, 'weight' | 'length'>): string {
+  return type === 'weight_g' ? weight(v, fmt.weight) : length(v, fmt.length)
+}
+
+export function describeMeasurement(m: Measurement, fmt: Fmt): string {
+  const label = MEASURES.find((x) => x.type === m.type)!.label
+  return `${label} · ${measureValue(m.type, m.value, fmt)}${m.source === 'doctor' ? ' · doctor' : ''}`
 }
 
 export function describeTemperature(t: Temperature, unit: TempUnit): string {
@@ -126,6 +147,8 @@ export function describeEntry(e: Entry | Deleted, fmt: Fmt): string {
       return describeDose(e.data, fmt)
     case 'temperature':
       return describeTemperature(e.data, fmt.temp)
+    case 'measurement':
+      return describeMeasurement(e.data, fmt)
   }
 }
 
@@ -138,6 +161,8 @@ export function entryAt(e: Entry | Deleted): string {
       return e.data.given_at
     case 'temperature':
       return e.data.taken_at
+    case 'measurement':
+      return e.data.measured_at
     default:
       return e.data.started_at
   }

@@ -136,7 +136,8 @@ pub fn spawn_cleanup(pool: PgPool) {
                         + purge::<db::sleeps::Sleep>(&pool, days).await?
                         + purge::<db::pumps::Pump>(&pool, days).await?
                         + purge::<db::medications::Dose>(&pool, days).await?
-                        + purge::<db::temperatures::Temperature>(&pool, days).await?,
+                        + purge::<db::temperatures::Temperature>(&pool, days).await?
+                        + purge::<db::measurements::Measurement>(&pool, days).await?,
                 )
             }
             .await;

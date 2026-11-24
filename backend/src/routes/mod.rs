@@ -4,6 +4,7 @@ pub mod auth;
 pub mod children;
 pub mod diapers;
 pub mod feeds;
+pub mod growth;
 pub mod meds;
 pub mod page;
 pub mod pumps;
@@ -54,6 +55,7 @@ pub const PUBLIC: &[(&str, &str)] = &[
         settings::get, settings::update,
         timeline::timeline, timeline::trash, crate::events::stream,
         meds::list, meds::create, meds::update, meds::list_doses, meds::give, meds::get_dose, meds::update_dose, meds::delete_dose, meds::restore_dose,
+        growth::list, growth::create, growth::get, growth::update, growth::delete, growth::restore, growth::percentiles,
         temperatures::list, temperatures::create, temperatures::get, temperatures::update, temperatures::delete, temperatures::restore,
         stats::sleep_total, stats::sleep_longest, stats::feed_intervals, stats::feed_times, stats::intake, stats::diapers, stats::temperature,
     ),
@@ -184,6 +186,18 @@ pub fn api(state: AppState) -> Router {
             "/api/v1/medication-doses/{id}/restore",
             post(meds::restore_dose),
         )
+        .route(
+            "/api/v1/measurements",
+            get(growth::list).post(growth::create),
+        )
+        .route("/api/v1/measurements/percentiles", get(growth::percentiles))
+        .route(
+            "/api/v1/measurements/{id}",
+            get(growth::get)
+                .patch(growth::update)
+                .delete(growth::delete),
+        )
+        .route("/api/v1/measurements/{id}/restore", post(growth::restore))
         .route(
             "/api/v1/temperatures",
             get(temperatures::list).post(temperatures::create),

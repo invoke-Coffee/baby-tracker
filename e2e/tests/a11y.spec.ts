@@ -55,8 +55,16 @@ for (const night of [false, true]) {
     await page.keyboard.press('Escape')
 
     await page.getByRole('link', { name: 'Trends' }).click()
-    await expect(page.locator('.chart .recharts-wrapper')).toHaveCount(7)
+    await expect(page.locator('.chart .recharts-wrapper')).toHaveCount(6)
     await axe(page, 'trends')
+
+    await page.getByRole('link', { name: 'Health' }).click()
+    await expect(page.locator('.chart .recharts-wrapper')).toHaveCount(4)
+    await axe(page, 'health')
+    await page.getByRole('button', { name: 'Add measurements' }).click()
+    await expect(page.locator('dialog[open]')).toBeVisible()
+    await axe(page, 'measurements sheet')
+    await page.keyboard.press('Escape')
 
     await page.getByRole('link', { name: 'Settings' }).click()
     await expect(page.getByRole('heading', { name: 'Household settings' })).toBeVisible()

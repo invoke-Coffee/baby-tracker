@@ -3,16 +3,18 @@ import { useState } from 'react'
 import { ApiError, describe, send } from '../api'
 import { DiaperForm, type DiaperFields } from './DiaperSheet'
 import type { Diaper } from '../diapers'
-import { PATHS, sideMinutes, type Dose, type Entry, type Feed, type Fmt, type Pump, type Sleep, type Temperature } from '../records'
+import { MEASURES, PATHS, sideMinutes, type Dose, type Entry, type Feed, type Fmt, type Measurement, type Pump, type Sleep, type Temperature } from '../records'
 import { invalidateRecords } from '../sync'
 import { useToast } from '../toast-context'
 import type { VolumeUnit } from '../units'
 import { Note, Volume, When } from './Fields'
+import { inRange } from '../growth'
+import { LengthInput, SourcePick, WeightInput } from './MeasurementSheet'
 import { TemperatureForm } from './MedsSheet'
 import { Sheet } from './Sheet'
 
-const TITLE = { diaper: 'Edit diaper', feed: 'Edit feed', sleep: 'Edit sleep', pump: 'Edit pump', dose: 'Edit dose', temperature: 'Edit temperature' } as const
-const NAME = { diaper: 'Diaper', feed: 'Feed', sleep: 'Sleep', pump: 'Pump', dose: 'Dose', temperature: 'Temperature' } as const
+const TITLE = { diaper: 'Edit diaper', feed: 'Edit feed', sleep: 'Edit sleep', pump: 'Edit pump', dose: 'Edit dose', temperature: 'Edit temperature', measurement: 'Edit measurement' } as const
+const NAME = { diaper: 'Diaper', feed: 'Feed', sleep: 'Sleep', pump: 'Pump', dose: 'Dose', temperature: 'Temperature', measurement: 'Measurement' } as const
 
 /** Edit or delete any timeline entry, with conflict handling and undo. */
 export function EditRecord({ entry, onClose, fmt }: { entry: Entry; onClose: () => void; fmt: Fmt }) {
@@ -64,6 +66,7 @@ export function EditRecord({ entry, onClose, fmt }: { entry: Entry; onClose: () 
         {entry.type === 'feed' && <FeedForm feed={current as Feed} unit={unit} busy={busy} onSave={save.mutate} />}
         {entry.type === 'sleep' && <SleepForm sleep={current as Sleep} busy={busy} onSave={save.mutate} />}
         {entry.type === 'pump' && <PumpForm pump={current as Pump} unit={unit} busy={busy} onSave={save.mutate} />}
+        {entry.type === 'measurement' && <MeasurementForm m={current as Measurement} fmt={fmt} busy={busy} onSave={save.mutate} />}
         {entry.type === 'dose' && <DoseForm dose={current as Dose} fmt={fmt} busy={busy} onSave={save.mutate} />}
         {entry.type === 'temperature' && (
           <TemperatureForm
@@ -260,6 +263,41 @@ function DoseForm({ dose, fmt, busy, onSave }: { dose: Dose; fmt: Fmt; busy: boo
         Dose{med ? ` (${med.dose_unit})` : ''}
         <input type="text" inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
       </label>
+      <Note value={note} onChange={setNote} />
+      <button type="submit" className="primary" disabled={busy || !ok}>
+        Save changes
+      </button>
+    </form>
+  )
+}
+
+function MeasurementForm({ m, fmt, busy, onSave }: { m: Measurement; fmt: Fmt; busy: boolean; onSave: Save }) {
+  const [at, setAt] = useState(m.measured_at)
+  const [value, setValue] = useState<number | null>(m.value)
+  const [source, setSource] = useState(m.source)
+  const [note, setNote] = useState(m.note ?? '')
+  const label = MEASURES.find((x) => x.type === m.type)!.label
+  const ok = value != null && inRange(m.type, value)
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!ok) return
+        const c: Record<string, unknown> = { note: note.trim() || null, source }
+        if (at !== m.measured_at) c.measured_at = at
+        if (value !== m.value) c.value = value
+        onSave(c)
+      }}
+    >
+      {m.type === 'weight_g' ? (
+        <WeightInput unit={fmt.weight} g={m.value} onChange={setValue} />
+      ) : (
+        <LengthInput unit={fmt.length} mm={m.value} onChange={setValue} label={label} />
+      )}
+      {!ok && <p className="error small">That {label.toLowerCase()} looks wrong.</p>}
+      <SourcePick value={source} onChange={setSource} />
+      <When label="When" value={at} onChange={setAt} />
       <Note value={note} onChange={setNote} />
       <button type="submit" className="primary" disabled={busy || !ok}>
         Save changes

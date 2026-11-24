@@ -76,6 +76,23 @@ function Form({ settings, admin }: { settings: Settings; admin: boolean }) {
             <option value="oz">oz</option>
           </select>
         </label>
+        <div className="row-fields even">
+          <label>
+            Weight
+            <select disabled={!admin} value={f.units.weight} onChange={(e) => set('units', { ...f.units, weight: e.target.value as Settings['units']['weight'] })}>
+              <option value="kg">kg</option>
+              <option value="g">g</option>
+              <option value="lb_oz">lb and oz</option>
+            </select>
+          </label>
+          <label>
+            Length
+            <select disabled={!admin} value={f.units.length} onChange={(e) => set('units', { ...f.units, length: e.target.value as Settings['units']['length'] })}>
+              <option value="cm">cm</option>
+              <option value="in">in</option>
+            </select>
+          </label>
+        </div>
         <label>
           Temperature
           <select

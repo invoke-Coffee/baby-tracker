@@ -41,6 +41,8 @@ export function useFmt(childId: string | undefined): Fmt {
     () => ({
       unit: s?.units.volume ?? 'ml',
       temp: s?.units.temperature ?? 'c',
+      weight: s?.units.weight ?? 'kg',
+      length: s?.units.length ?? 'cm',
       meds: new Map([...(archived.data ?? []), ...(current.data ?? [])].map((m) => [m.id, m])),
     }),
     [s, current.data, archived.data],

@@ -117,6 +117,15 @@ export function useActions(childId: string | undefined, unit: VolumeUnit = 'ml',
           { medication_id: m.id, given_at: d.given_at ?? now(), dose: d.dose ?? m.dose, note: d.note?.trim() || null },
           `${m.name}: ${doseAmount(d.dose ?? m.dose, m.dose_unit)} logged`,
         ),
+      /** Several measurements at once (a visit usually gives all three). */
+      measurements: async (ms: { type: string; value: number }[], at: { measured_at: string; source: 'doctor' | 'home'; note: string }) => {
+        if (!childId) return
+        for (const m of ms) {
+          const id = crypto.randomUUID()
+          await queue(id, PATHS.measurement, { id, child_id: childId, ...m, ...at, note: at.note.trim() || null })
+        }
+        toast({ message: ms.length === 1 ? 'Measurement logged' : `${ms.length} measurements logged` })
+      },
       temperature: (t: { temp_cc: number; method: TempMethod; taken_at: string; note: string }) =>
         childId &&
         create('temperature', { child_id: childId, ...t, note: t.note.trim() || null }, `Temperature ${temperature(t.temp_cc, temp)} logged`),

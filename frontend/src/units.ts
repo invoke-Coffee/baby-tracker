@@ -38,3 +38,41 @@ export function toCc(value: number, unit: TempUnit = 'c'): number {
 export function temperature(cc: number, unit: TempUnit = 'c'): string {
   return `${fromCc(cc, unit).toFixed(1)} °${unit === 'f' ? 'F' : 'C'}`
 }
+
+export type WeightUnit = Units['weight']
+export type LengthUnit = Units['length']
+
+const G_PER_LB = 453.59237
+const MM_PER_IN = 25.4
+
+/** "3.4 kg" (to 10 g), "3400 g", or "7 lb 8 oz" (to the ounce). */
+export function weight(g: number, unit: WeightUnit = 'kg'): string {
+  if (unit === 'g') return `${Math.round(g)} g`
+  if (unit === 'kg') return `${(Math.round(g / 10) / 100).toString()} kg`
+  const { lb, oz } = toLbOz(g)
+  return `${lb} lb ${oz} oz`
+}
+
+/** Whole pounds and ounces, never "16 oz". */
+export function toLbOz(g: number): { lb: number; oz: number } {
+  const totalOz = Math.round((g / G_PER_LB) * 16)
+  return { lb: Math.floor(totalOz / 16), oz: totalOz % 16 }
+}
+
+export function fromLbOz(lb: number, oz: number): number {
+  return Math.round((lb + oz / 16) * G_PER_LB)
+}
+
+/** "50.5 cm" or "19.9 in", to a millimetre or a tenth of an inch. */
+export function length(mm: number, unit: LengthUnit = 'cm'): string {
+  return unit === 'in' ? `${Math.round((mm / MM_PER_IN) * 10) / 10} in` : `${Math.round(mm) / 10} cm`
+}
+
+/** A length typed in the household unit (cm or in), to whole millimetres. */
+export function toMm(value: number, unit: LengthUnit = 'cm'): number {
+  return Math.round(unit === 'in' ? value * MM_PER_IN : value * 10)
+}
+
+export function fromMm(mm: number, unit: LengthUnit = 'cm'): number {
+  return unit === 'in' ? Math.round((mm / MM_PER_IN) * 10) / 10 : mm / 10
+}

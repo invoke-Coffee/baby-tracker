@@ -1,0 +1,23 @@
+import { expect, it } from 'vitest'
+import { ageLabel, ageTicks, chartUnit, ordinal, percentileText } from './growth'
+
+it('writes percentiles plainly', () => {
+  expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 50, 97].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '50th', '97th'])
+  expect(percentileText(37.6)).toBe('38th percentile')
+  expect(percentileText(0.4)).toBe('below the 1st percentile')
+  expect(percentileText(99.6)).toBe('above the 99th percentile')
+  expect(percentileText(null)).toBe('outside the WHO tables for this age')
+})
+
+it('labels ages in weeks, then months', () => {
+  expect(ageLabel(28, 100)).toBe('4 wk')
+  expect(ageLabel(183, 300)).toBe('6 mo')
+  expect(ageTicks(63)).toEqual([0, 7, 14, 21, 28, 35, 42, 49, 56, 63])
+  expect(ageTicks(365).slice(0, 3)).toEqual([0, 30, 61])
+})
+
+it('draws weight in kg or lb, length in cm or in', () => {
+  expect(chartUnit('weight_g', 'g', 'cm').from(3400)).toBe(3.4)
+  expect(chartUnit('weight_g', 'lb_oz', 'cm').unit).toBe('lb')
+  expect(chartUnit('head_mm', 'kg', 'in').from(254)).toBe(10)
+})

@@ -6,7 +6,7 @@ import { EditRecord } from '../components/EditRecord'
 import { PastSleepSheet } from '../components/PastSleepSheet'
 import { useActions } from '../actions'
 import { describeDiaper, type Kind } from '../diapers'
-import { describeEntry, doseAmount, sideLabel, type Entry, type Fmt, type Side } from '../records'
+import { describeEntry, doseAmount, MEASURES, measureValue, sideLabel, type Entry, type Fmt, type MeasurementType, type Side } from '../records'
 import { useFmt } from '../settings'
 import { useOutbox } from '../sync'
 import { clock, dayKey, dayLabel } from '../time'
@@ -16,7 +16,7 @@ import type { Queued } from '../outbox'
 
 type Row = { id: string; at: string; entry: Entry | null; pendingText?: string }
 
-const CREATE = /^\/api\/v1\/(diapers|feeds|sleeps|pumps|medication-doses|temperatures)(\/start)?$/
+const CREATE = /^\/api\/v1\/(diapers|feeds|sleeps|pumps|medication-doses|temperatures|measurements)(\/start)?$/
 
 /** A queued create or start, described from its body. */
 function queuedRow(q: Queued, childId: string, fmt: Fmt): Row | null {
@@ -27,7 +27,7 @@ function queuedRow(q: Queued, childId: string, fmt: Fmt): Row | null {
   // A dose names its medicine, not the child; this child's medicines are in `fmt`.
   const med = m[1] === 'medication-doses' ? fmt.meds.get(String(b.medication_id)) : undefined
   if (m[1] === 'medication-doses' ? med?.child_id !== childId : m[1] !== 'pumps' && b.child_id !== childId) return null
-  const at = String(b.at ?? b.started_at ?? b.given_at ?? b.taken_at ?? q.queuedAt)
+  const at = String(b.at ?? b.started_at ?? b.given_at ?? b.taken_at ?? b.measured_at ?? q.queuedAt)
   let text: string
   switch (m[1]) {
     case 'diapers':
@@ -42,6 +42,11 @@ function queuedRow(q: Queued, childId: string, fmt: Fmt): Row | null {
     case 'medication-doses':
       text = `${med!.name} · ${doseAmount(Number(b.dose), med!.dose_unit)}`
       break
+    case 'measurements': {
+      const t = b.type as MeasurementType
+      text = `${MEASURES.find((x) => x.type === t)?.label} · ${measureValue(t, Number(b.value), fmt)}`
+      break
+    }
     case 'temperatures':
       text = `Temperature · ${temperature(Number(b.temp_cc), fmt.temp)}`
       break
