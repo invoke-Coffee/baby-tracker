@@ -1,4 +1,4 @@
-//! API errors as a JSON body plus an HTTP status.
+//! API errors: `{ "error": { "code", "message", "details" } }` plus a status.
 
 use axum::{
     Json,
@@ -6,35 +6,121 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde::Serialize;
+use serde_json::{Value, json};
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
+    #[error("sign in first")]
+    Unauthorized,
+    #[error("username or password is wrong")]
+    InvalidCredentials,
+    #[error("{0}")]
+    Forbidden(&'static str),
+    #[error("request origin not allowed")]
+    OriginMismatch,
     #[error("not found")]
     NotFound,
+    #[error("invalid request body: {0}")]
+    InvalidBody(String),
+    #[error("some fields are invalid")]
+    Validation(Value),
+    #[error("{message}")]
+    Conflict {
+        code: &'static str,
+        message: &'static str,
+    },
+    #[error("too many attempts; try again in {retry_after_seconds} s")]
+    Throttled {
+        code: &'static str,
+        retry_after_seconds: u64,
+    },
     #[error("database unavailable")]
     DatabaseUnavailable(#[source] sqlx::Error),
+    #[error("internal error")]
+    Database(#[from] sqlx::Error),
+    #[error("internal error")]
+    Internal(String),
 }
 
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct ErrorBody {
-    /// Stable machine-readable code, e.g. `not_found`.
-    pub error: &'static str,
+    pub error: ErrorDetail,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct ErrorDetail {
+    /// Stable machine-readable code, e.g. `invalid_credentials`.
+    pub code: String,
     pub message: String,
+    #[schema(value_type = Object)]
+    pub details: Value,
+}
+
+impl AppError {
+    fn parts(&self) -> (StatusCode, &'static str, Value) {
+        use AppError::*;
+        match self {
+            Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized", json!({})),
+            InvalidCredentials => (StatusCode::UNAUTHORIZED, "invalid_credentials", json!({})),
+            Forbidden(_) => (StatusCode::FORBIDDEN, "forbidden", json!({})),
+            OriginMismatch => (StatusCode::FORBIDDEN, "origin_mismatch", json!({})),
+            NotFound => (StatusCode::NOT_FOUND, "not_found", json!({})),
+            InvalidBody(_) => (StatusCode::BAD_REQUEST, "invalid_body", json!({})),
+            Validation(fields) => (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "validation_failed",
+                json!({ "fields": fields }),
+            ),
+            Conflict { code, .. } => (StatusCode::CONFLICT, code, json!({})),
+            Throttled {
+                code,
+                retry_after_seconds,
+            } => (
+                StatusCode::TOO_MANY_REQUESTS,
+                code,
+                json!({ "retry_after_seconds": retry_after_seconds }),
+            ),
+            DatabaseUnavailable(_) => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "database_unavailable",
+                json!({}),
+            ),
+            Database(_) | Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, "internal", json!({})),
+        }
+    }
 }
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
-        let (status, code) = match &self {
-            AppError::NotFound => (StatusCode::NOT_FOUND, "not_found"),
-            AppError::DatabaseUnavailable(e) => {
-                tracing::error!(error = %e, "database check failed");
-                (StatusCode::SERVICE_UNAVAILABLE, "database_unavailable")
+        match &self {
+            AppError::DatabaseUnavailable(e) | AppError::Database(e) => {
+                tracing::error!(error = %e, "database error")
             }
-        };
+            AppError::Internal(e) => tracing::error!(error = %e, "internal error"),
+            _ => {}
+        }
+        let (status, code, details) = self.parts();
         let body = ErrorBody {
-            error: code,
-            message: self.to_string(),
+            error: ErrorDetail {
+                code: code.into(),
+                message: self.to_string(),
+                details,
+            },
         };
-        (status, Json(body)).into_response()
+        let mut resp = (status, Json(body)).into_response();
+        if let AppError::Throttled {
+            retry_after_seconds,
+            ..
+        } = self
+        {
+            resp.headers_mut()
+                .insert(axum::http::header::RETRY_AFTER, retry_after_seconds.into());
+        }
+        resp
     }
+}
+
+/// Postgres unique violation (23505) on the named constraint.
+pub fn is_unique_violation(e: &sqlx::Error, constraint: &str) -> bool {
+    matches!(e, sqlx::Error::Database(d) if d.code().as_deref() == Some("23505") && d.constraint() == Some(constraint))
 }

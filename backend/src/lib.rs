@@ -1,25 +1,49 @@
 //! Baby Tracker server.
 
+pub mod auth;
 pub mod config;
+pub mod db;
 pub mod error;
+pub mod extract;
 pub mod routes;
 pub mod security;
 
-use std::{path::Path, time::Duration};
+use std::{sync::Arc, time::Duration};
 
-use axum::Router;
+use axum::{Router, extract::FromRef};
+use serde_json::json;
 use sqlx::{Connection, PgConnection, PgPool, postgres::PgPoolOptions};
 use tower_http::{
     services::{ServeDir, ServeFile},
     trace::TraceLayer,
 };
 
-#[derive(Clone)]
+use crate::{auth::throttle::IpLimiter, config::Config};
+
+#[derive(Clone, FromRef)]
 pub struct AppState {
     pub pool: PgPool,
+    pub config: Arc<Config>,
+    pub login_limiter: Arc<IpLimiter>,
+}
+
+impl AppState {
+    pub fn new(pool: PgPool, config: Config) -> Self {
+        Self {
+            pool,
+            config: Arc::new(config),
+            // Per IP: 20 login attempts per 5 minutes, on top of the per-account delay.
+            login_limiter: Arc::new(IpLimiter::new(20, Duration::from_secs(300))),
+        }
+    }
 }
 
 pub static MIGRATOR: sqlx::migrate::Migrator = sqlx::migrate!("../migrations");
+
+/// Small error type for startup, so `main` can report any failure.
+pub mod anyhow_like {
+    pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
+}
 
 /// Connect, retrying until Postgres is ready (it may still be starting).
 pub async fn connect_with_retry(url: &str, attempts: u32) -> Result<PgConnection, sqlx::Error> {
@@ -53,18 +77,66 @@ pub async fn app_pool(url: &str) -> Result<PgPool, sqlx::Error> {
         .await
 }
 
+/// Startup step 4: the first admin, only when there are no users at all.
+pub async fn ensure_admin(
+    pool: &PgPool,
+    admin: Option<&(String, String)>,
+) -> anyhow_like::Result<bool> {
+    let Some((username, password)) = admin else {
+        return Ok(false);
+    };
+    if db::users::count(pool).await? > 0 {
+        return Ok(false);
+    }
+    let hash = auth::password::hash(password.clone()).await?;
+    let mut tx = pool.begin().await?;
+    let user = db::users::create(
+        &mut *tx,
+        db::users::NewUser {
+            username,
+            display_name: username,
+            email: None,
+            password_hash: &hash,
+            is_admin: true,
+        },
+    )
+    .await?;
+    db::audit::log(
+        &mut *tx,
+        None,
+        None,
+        "user_created",
+        json!({ "user_id": user.id, "is_admin": true, "by": "ADMIN_USERNAME" }),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok(true)
+}
+
+/// Hourly: drop expired sessions and stale login counters.
+pub fn spawn_cleanup(pool: PgPool) {
+    tokio::spawn(async move {
+        let mut tick = tokio::time::interval(Duration::from_secs(3600));
+        loop {
+            tick.tick().await;
+            let s = db::sessions::purge_expired(&pool).await;
+            let t = db::throttle::purge_old(&pool).await;
+            match (s, t) {
+                (Ok(s), Ok(t)) => tracing::info!(sessions = s, throttle = t, "cleanup"),
+                (s, t) => tracing::warn!(?s, ?t, "cleanup failed"),
+            }
+        }
+    });
+}
+
 /// The full router: API routes, then the React build for everything else
 /// (unknown paths get `index.html`, so client-side routes work).
-pub fn app(state: AppState, static_dir: &Path) -> Router {
-    let spa = ServeDir::new(static_dir).fallback(ServeFile::new(static_dir.join("index.html")));
-    let mut router = routes::api().with_state(state).fallback_service(spa);
+pub fn app(state: AppState) -> Router {
+    let dir = state.config.static_dir.clone();
+    let spa = ServeDir::new(&dir).fallback(ServeFile::new(dir.join("index.html")));
+    let mut router = routes::api(state).fallback_service(spa);
     for layer in security::layers() {
         router = router.layer(layer);
     }
     router.layer(TraceLayer::new_for_http())
-}
-
-/// Small error type for startup, so `main` can report any failure.
-pub mod anyhow_like {
-    pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 }

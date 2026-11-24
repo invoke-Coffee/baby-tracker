@@ -1,6 +1,11 @@
 use std::process::ExitCode;
 
-use baby_tracker::{AppState, anyhow_like::Result, app, app_pool, config::Config, migrate, routes};
+use std::net::SocketAddr;
+
+use baby_tracker::{
+    AppState, anyhow_like::Result, app, app_pool, config::Config, ensure_admin, migrate, routes,
+    spawn_cleanup,
+};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use utoipa::OpenApi;
 
@@ -51,12 +56,20 @@ async fn serve() -> Result<()> {
     tracing::info!("migrations applied");
 
     let pool = app_pool(&config.database_url).await?;
-    let router = app(AppState { pool }, &config.static_dir);
-    let listener = tokio::net::TcpListener::bind(config.bind).await?;
-    tracing::info!(addr = %config.bind, origin = %config.app_origin, "listening");
-    axum::serve(listener, router)
-        .with_graceful_shutdown(shutdown())
-        .await?;
+    if ensure_admin(&pool, config.admin.as_ref()).await? {
+        tracing::info!("created the first admin from ADMIN_USERNAME");
+    }
+    spawn_cleanup(pool.clone());
+    let bind = config.bind;
+    tracing::info!(addr = %bind, origin = %config.app_origin, "listening");
+    let router = app(AppState::new(pool, config));
+    let listener = tokio::net::TcpListener::bind(bind).await?;
+    axum::serve(
+        listener,
+        router.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(shutdown())
+    .await?;
     Ok(())
 }
 
