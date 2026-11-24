@@ -76,4 +76,27 @@ describe('Outbox', () => {
     expect(await box.remove('u')).toBe(false)
     expect(box.getState().pending).toEqual([])
   })
+
+  it('changes a queued body, but not one already on its way', async () => {
+    let release: (r: Response) => void = () => {}
+    const bodies: unknown[] = []
+    const box = new Outbox(store(), (_, init) => {
+      bodies.push(JSON.parse(init.body as string))
+      return new Promise((r) => (release = r))
+    })
+    await box.add({ ...item('x'), body: { started_at: 'a' } })
+    // add() starts a flush: 'x' is in flight now.
+    await vi.waitFor(() => expect(bodies).toHaveLength(1))
+    expect(await box.update('x', { started_at: 'b' })).toBe(false)
+    expect(await box.remove('x')).toBe(false)
+    release(new Response('{}', { status: 201 }))
+    await box.flush()
+    expect(box.getState().pending).toEqual([])
+
+    const offline = new Outbox(store(), () => Promise.reject(new TypeError('offline')))
+    await offline.add({ ...item('y'), body: { started_at: 'a' } })
+    await offline.flush()
+    expect(await offline.update('y', { started_at: 'b' })).toBe(true)
+    expect(offline.getState().pending[0].body).toEqual({ started_at: 'b' })
+  })
 })

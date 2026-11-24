@@ -2,20 +2,22 @@ import { expect, test } from '@playwright/test'
 import { ADMIN, PASSWORD, diaperCount, ensureChild, origin, signedIn } from './helpers'
 
 test('a diaper logged on one phone shows on the other within 2 seconds', async ({ browser, request, baseURL }) => {
-  await ensureChild(request, baseURL!)
+  const childId = await ensureChild(request, baseURL!)
+  const before = (await (await request.get(`/api/v1/diapers?child_id=${childId}&limit=1`)).json()).items[0]?.id
   const a = await signedIn(browser)
   const b = await signedIn(browser)
   await b.page.goto('/timeline')
   await expect(b.page.getByRole('heading', { name: 'Timeline' })).toBeVisible()
-  const before = await b.page.locator('.entry').count()
 
   await a.page.goto('/')
   await a.page.getByRole('button', { name: 'Diaper' }).click()
   await a.page.getByRole('button', { name: 'Both' }).click()
   await expect(a.page.getByText('Wet and dirty diaper logged')).toBeVisible()
-
-  await expect(b.page.locator('.entry')).toHaveCount(before + 1, { timeout: 2000 })
-  await expect(b.page.locator('.entry').first()).toContainText('Wet and dirty diaper')
+  // Once the server has it, the newest diaper is this one.
+  const latest = async () => (await (await request.get(`/api/v1/diapers?child_id=${childId}&limit=1`)).json()).items[0]?.id
+  await expect.poll(latest).not.toBe(before)
+  const id = await latest()
+  await expect(b.page.locator(`[data-id="${id}"]`)).toContainText('Wet and dirty diaper', { timeout: 2000 })
   await a.ctx.close()
   await b.ctx.close()
 })

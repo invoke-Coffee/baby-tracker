@@ -1,20 +1,52 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { api, ApiError, call, describe } from '../api'
+import { api, call, describe } from '../api'
 import { useChild } from '../child'
-import { DiaperForm, type DiaperFields } from '../components/DiaperSheet'
-import { Sheet } from '../components/Sheet'
-import { describeDiaper, type Diaper, type Kind } from '../diapers'
-import { invalidateRecords, useOutbox } from '../sync'
+import { EditRecord } from '../components/EditRecord'
+import { PastSleepSheet } from '../components/PastSleepSheet'
+import { useActions } from '../actions'
+import { describeDiaper, type Kind } from '../diapers'
+import { describeEntry, sideLabel, type Entry, type Side } from '../records'
+import { useVolumeUnit } from '../settings'
+import { useOutbox } from '../sync'
 import { clock, dayKey, dayLabel } from '../time'
-import { useToast } from '../toast-context'
+import { volume } from '../units'
+import { useNames } from '../users'
+import type { Queued } from '../outbox'
 
-type Row = { id: string; at: string; diaper: Diaper | null; pending?: { kind: Kind } }
+type Row = { id: string; at: string; entry: Entry | null; pendingText?: string }
+
+const CREATE = /^\/api\/v1\/(diapers|feeds|sleeps|pumps)(\/start)?$/
+
+/** A queued create or start, described from its body. */
+function queuedRow(q: Queued, childId: string, unit: 'ml' | 'oz'): Row | null {
+  const m = CREATE.exec(q.path)
+  if (!m) return null
+  const b = q.body
+  if (m[1] !== 'pumps' && b.child_id !== childId) return null
+  const at = String(b.at ?? b.started_at ?? q.queuedAt)
+  let text: string
+  switch (m[1]) {
+    case 'diapers':
+      text = describeDiaper({ kind: b.kind as Kind, color: null, consistency: null })
+      break
+    case 'feeds':
+      text = b.kind === 'bottle' ? `Bottle · ${volume(Number(b.amount_ml), unit)}` : `Breast feed${b.side ? ` · ${sideLabel(b.side as Side)}` : ''}`
+      break
+    case 'sleeps':
+      text = m[2] ? 'Sleep · asleep now' : 'Sleep'
+      break
+    default:
+      text = 'Pump'
+  }
+  return { id: q.id, at, entry: null, pendingText: text }
+}
 
 export default function Timeline() {
   const { child } = useChild()
-  const users = useQuery({ queryKey: ['users'], queryFn: () => call(api.GET('/api/v1/users')) })
-  const names = new Map((users.data ?? []).map((u) => [u.id, u.display_name]))
+  const names = useNames()
+  const unit = useVolumeUnit()
+  const actions = useActions(child?.id, unit)
   const pages = useInfiniteQuery({
     queryKey: ['timeline', child?.id],
     enabled: !!child,
@@ -28,14 +60,15 @@ export default function Timeline() {
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   })
   const queued = useOutbox().pending
-  const [editing, setEditing] = useState<Diaper | null>(null)
+  const [editing, setEditing] = useState<Entry | null>(null)
+  const [pastSleep, setPastSleep] = useState(false)
 
   if (!child) return <p className="center muted">No child yet.</p>
+  const server = (pages.data?.pages ?? []).flatMap((p) => p.items)
+  const known = new Set(server.map((e) => e.id))
   const rows: Row[] = [
-    ...queued
-      .filter((q) => q.body.child_id === child.id)
-      .map((q) => ({ id: q.id, at: q.body.at as string, diaper: null, pending: { kind: q.body.kind as Kind } })),
-    ...(pages.data?.pages ?? []).flatMap((p) => p.items.map((e) => ({ id: e.id, at: e.at, diaper: e.data }))),
+    ...queued.map((q) => queuedRow(q, child.id, unit)).filter((r): r is Row => !!r && !known.has(r.id)),
+    ...server.map((e) => ({ id: e.id, at: e.at, entry: e })),
   ].sort((a, b) => b.at.localeCompare(a.at))
 
   const days: { key: string; label: string; rows: Row[] }[] = []
@@ -47,7 +80,10 @@ export default function Timeline() {
 
   return (
     <main className="page">
-      <h1>Timeline</h1>
+      <div className="row-between">
+        <h1>Timeline</h1>
+        <button onClick={() => setPastSleep(true)}>Add past sleep</button>
+      </div>
       {pages.isError && <p className="error">{describe(pages.error)}</p>}
       {rows.length === 0 && !pages.isPending && <p className="muted">Nothing logged yet.</p>}
       {days.map((d) => (
@@ -56,14 +92,14 @@ export default function Timeline() {
           <ul className="entries">
             {d.rows.map((r) => (
               <li key={r.id}>
-                <button className="entry" disabled={!r.diaper} onClick={() => r.diaper && setEditing(r.diaper)}>
+                <button data-id={r.id} className={`entry ${r.entry?.type ?? ''}`} disabled={!r.entry} onClick={() => r.entry && setEditing(r.entry)}>
                   <span className="when">{clock(r.at)}</span>
                   <span className="what">
-                    {describeDiaper(r.diaper ?? { kind: r.pending!.kind, color: null, consistency: null })}
-                    {r.diaper?.note && <span className="muted small"> · {r.diaper.note}</span>}
+                    {r.entry ? describeEntry(r.entry, unit) : r.pendingText}
+                    {r.entry?.data.note && <span className="muted small"> · {r.entry.data.note}</span>}
                   </span>
                   <span className="who muted small">
-                    {r.pending ? 'waiting to send' : names.get(r.diaper!.created_by) ?? ''}
+                    {r.entry ? (names.get(r.entry.type === 'pump' ? r.entry.data.pumped_by : r.entry.data.created_by) ?? '') : 'waiting to send'}
                   </span>
                 </button>
               </li>
@@ -76,63 +112,8 @@ export default function Timeline() {
           Show older
         </button>
       )}
-      {editing && <EditDiaper diaper={editing} onClose={() => setEditing(null)} />}
+      {editing && <EditRecord entry={editing} unit={unit} onClose={() => setEditing(null)} />}
+      <PastSleepSheet open={pastSleep} onClose={() => setPastSleep(false)} actions={actions} />
     </main>
-  )
-}
-
-function EditDiaper({ diaper, onClose }: { diaper: Diaper; onClose: () => void }) {
-  const qc = useQueryClient()
-  const toast = useToast()
-  const [current, setCurrent] = useState(diaper)
-  const [conflict, setConflict] = useState(false)
-  const done = () => {
-    invalidateRecords(qc)
-    onClose()
-  }
-  const save = useMutation({
-    mutationFn: (f: DiaperFields) =>
-      call(
-        api.PATCH('/api/v1/diapers/{id}', {
-          params: { path: { id: current.id } },
-          body: { updated_at: current.updated_at, kind: f.kind, at: f.at, color: f.color, consistency: f.consistency, note: f.note.trim() || null },
-        }),
-      ),
-    onSuccess: done,
-    onError: (e) => {
-      if (e instanceof ApiError && e.code === 'edit_conflict') {
-        setCurrent(e.details.current as Diaper)
-        setConflict(true)
-      }
-    },
-  })
-  const remove = useMutation({
-    mutationFn: () => call(api.DELETE('/api/v1/diapers/{id}', { params: { path: { id: current.id } } })),
-    onSuccess: () => {
-      done()
-      toast({
-        message: 'Diaper deleted',
-        action: {
-          label: 'Undo',
-          run: () => void call(api.POST('/api/v1/diapers/{id}/restore', { params: { path: { id: current.id } } })).then(() => invalidateRecords(qc)),
-        },
-      })
-    },
-  })
-  return (
-    <Sheet open onClose={onClose} title="Edit diaper">
-      {conflict && <p className="notice">Someone changed this on another phone. This is the latest version; edit it again if needed.</p>}
-      <DiaperForm
-        key={current.updated_at}
-        initial={{ ...current, note: current.note ?? '' }}
-        submitLabel="Save changes"
-        busy={save.isPending}
-        onSubmit={(f) => save.mutate(f)}
-      />
-      {save.isError && !conflict && <p className="error">{describe(save.error)}</p>}
-      <button className="danger" onClick={() => remove.mutate()} disabled={remove.isPending}>
-        Delete
-      </button>
-    </Sheet>
   )
 }

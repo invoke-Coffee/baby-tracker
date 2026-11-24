@@ -67,7 +67,19 @@ pub async fn written<T: Serialize>(tx: &mut PgConnection, c: Change<'_, T>) -> s
         .execute(&mut *tx)
         .await?;
     }
-    let event = json!({ "type": format!("{}.{}", c.kind, c.op.event()), "child_id": c.child_id, "id": c.id });
+    notify(tx, c.kind, c.op, c.child_id, c.id).await
+}
+
+/// Only the change event, for timer actions (start is a create; stop, switch,
+/// pause and resume are part of running the timer, not edits, so no history).
+pub async fn notify(
+    tx: &mut PgConnection,
+    kind: &str,
+    op: Op,
+    child_id: Option<Uuid>,
+    id: Uuid,
+) -> sqlx::Result<()> {
+    let event = json!({ "type": format!("{kind}.{}", op.event()), "child_id": child_id, "id": id });
     sqlx::query("SELECT pg_notify('changes', $1)")
         .bind(event.to_string())
         .execute(&mut *tx)

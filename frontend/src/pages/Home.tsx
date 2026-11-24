@@ -1,15 +1,27 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { useActions } from '../actions'
 import type { User } from '../api'
 import { useChild } from '../child'
 import { DiaperSheet } from '../components/DiaperSheet'
+import { FeedSheet } from '../components/FeedSheet'
+import { PumpSheet } from '../components/PumpSheet'
 import { StatusStrip } from '../components/StatusStrip'
-import { useLogDiaper } from '../log'
+import { TimerBanner } from '../components/TimerBanner'
+import { useVolumeUnit } from '../settings'
+import { useTimers } from '../timers'
+import { useNames } from '../users'
+
+type SheetName = 'diaper' | 'feed' | 'pump' | null
 
 export default function Home({ me }: { me: User }) {
   const { child, isPending } = useChild()
-  const logDiaper = useLogDiaper(child?.id)
-  const [sheet, setSheet] = useState<'diaper' | null>(null)
+  const unit = useVolumeUnit()
+  const actions = useActions(child?.id, unit)
+  const names = useNames()
+  const { status, timers } = useTimers(child?.id, me.id)
+  const [sheet, setSheet] = useState<SheetName>(null)
+  const [stoppingPump, setStoppingPump] = useState<string | null>(null)
 
   if (isPending) return <p className="center muted">Loading…</p>
   if (!child)
@@ -26,18 +38,60 @@ export default function Home({ me }: { me: User }) {
       </main>
     )
 
+  const sleeping = timers.find((t) => t.type === 'sleep')
+  const myPump = timers.find((t) => t.type === 'pump' && t.started_by === me.id)
+  const openPumpStop = (id: string) => {
+    setStoppingPump(id)
+    setSheet('pump')
+  }
+
   return (
     <main className="home">
       <header className="home-head">
         <h1>{child.name}</h1>
       </header>
-      <StatusStrip childId={child.id} />
+      <StatusStrip childId={child.id} status={status.data} timers={timers} unit={unit} />
+      <TimerBanner timers={timers} actions={actions} names={names} onStopPump={(t) => openPumpStop(t.id)} />
       <div className="quick">
+        <button className="quick-btn" onClick={() => setSheet('feed')}>
+          <span aria-hidden>🍼</span>Feed
+        </button>
+        <button
+          className={sleeping ? 'quick-btn on' : 'quick-btn'}
+          onClick={() => (sleeping ? actions.stopSleep(sleeping.id) : actions.startSleep())}
+        >
+          <span aria-hidden>{sleeping ? '☀️' : '🌙'}</span>
+          {sleeping ? 'Woke up' : 'Sleep'}
+        </button>
         <button className="quick-btn" onClick={() => setSheet('diaper')}>
           <span aria-hidden>🧷</span>Diaper
         </button>
+        <button className="quick-btn" onClick={() => (myPump ? openPumpStop(myPump.id) : setSheet('pump'))}>
+          <span aria-hidden>🥛</span>
+          {myPump ? 'Stop pump' : 'Pump'}
+        </button>
       </div>
-      <DiaperSheet open={sheet === 'diaper'} onClose={() => setSheet(null)} onSave={logDiaper} />
+      <DiaperSheet open={sheet === 'diaper'} onClose={() => setSheet(null)} onSave={actions.diaper} />
+      <FeedSheet
+        open={sheet === 'feed'}
+        onClose={() => setSheet(null)}
+        actions={actions}
+        running={timers.find((t) => t.type === 'feed') ?? null}
+        names={names}
+        suggested={status.data?.suggested_side}
+        presets={status.data?.bottle_presets_ml ?? []}
+        unit={unit}
+      />
+      <PumpSheet
+        open={sheet === 'pump'}
+        onClose={() => {
+          setSheet(null)
+          setStoppingPump(null)
+        }}
+        actions={actions}
+        unit={unit}
+        stopping={stoppingPump}
+      />
     </main>
   )
 }

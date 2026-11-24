@@ -1,0 +1,96 @@
+import type { components } from './api-types'
+import { describeDiaper } from './diapers'
+import { volume, type VolumeUnit } from './units'
+
+type S = components['schemas']
+export type Feed = S['Feed']
+export type Sleep = S['Sleep']
+export type Pump = S['Pump']
+export type Entry = S['Entry']
+export type Deleted = S['Deleted']
+export type Status = S['Status']
+export type ActiveTimer = S['ActiveTimer']
+export type Side = S['Side']
+export type Segment = S['Segment']
+export type RecordType = Entry['type']
+
+export const PATHS: Record<RecordType, string> = {
+  diaper: '/api/v1/diapers',
+  feed: '/api/v1/feeds',
+  sleep: '/api/v1/sleeps',
+  pump: '/api/v1/pumps',
+}
+
+/** "8 min", "1 h 05 min". */
+export function duration(fromIso: string, toIso?: string | null, now = Date.now()): string {
+  const ms = (toIso ? Date.parse(toIso) : now) - Date.parse(fromIso)
+  const mins = Math.max(0, Math.round(ms / 60_000))
+  if (mins < 60) return `${mins} min`
+  return `${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, '0')} min`
+}
+
+/** A running timer's clock: "4:07" under an hour, "1:04:07" after. */
+export function stopwatch(fromIso: string, now = Date.now()): string {
+  const s = Math.max(0, Math.floor((now - Date.parse(fromIso)) / 1000))
+  const p = (n: number) => String(n).padStart(2, '0')
+  const h = Math.floor(s / 3600)
+  return h ? `${h}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`
+}
+
+export const sideLabel = (s: Side) => (s === 'left' ? 'Left' : 'Right')
+
+/** Minutes per side, open segments counted to now. */
+export function sideMinutes(segs: Segment[], now = Date.now()): { left: number; right: number } {
+  const out = { left: 0, right: 0 }
+  for (const s of segs) out[s.side] += ((s.ended_at ? Date.parse(s.ended_at) : now) - Date.parse(s.started_at)) / 60_000
+  return { left: Math.round(out.left), right: Math.round(out.right) }
+}
+
+export function describeFeed(f: Feed, unit: VolumeUnit = 'ml'): string {
+  if (f.kind === 'bottle') {
+    const milk = f.milk_type === 'formula' ? 'formula' : 'breast milk'
+    const drunk = f.leftover_ml ? ` (${volume((f.amount_ml ?? 0) - f.leftover_ml, unit)} drunk)` : ''
+    return `Bottle · ${volume(f.amount_ml ?? 0, unit)} ${milk}${drunk}`
+  }
+  const m = sideMinutes(f.segments)
+  const sides = [m.left || f.segments.some((s) => s.side === 'left') ? `L ${m.left} min` : '', m.right || f.segments.some((s) => s.side === 'right') ? `R ${m.right} min` : '']
+    .filter(Boolean)
+    .join(', ')
+  if (!f.ended_at) {
+    const now = f.segments.findLast((s) => !s.ended_at)
+    return `Breast feed · running · ${now ? sideLabel(now.side) : 'paused'}`
+  }
+  return `Breast feed · ${duration(f.started_at, f.ended_at)}${sides ? ` · ${sides}` : ''}`
+}
+
+export function describeSleep(s: Sleep): string {
+  const what = s.kind === 'night' ? 'Night sleep' : 'Nap'
+  return s.ended_at ? `${what} · ${duration(s.started_at, s.ended_at)}` : `${what} · asleep now`
+}
+
+export function describePump(p: Pump, unit: VolumeUnit = 'ml'): string {
+  const amounts =
+    p.total_ml != null
+      ? volume(p.total_ml, unit)
+      : [p.left_ml != null ? `L ${volume(p.left_ml, unit)}` : '', p.right_ml != null ? `R ${volume(p.right_ml, unit)}` : ''].filter(Boolean).join(', ')
+  if (!p.ended_at) return 'Pumping · running'
+  return `Pump · ${duration(p.started_at, p.ended_at)}${amounts ? ` · ${amounts}` : ''}`
+}
+
+export function describeEntry(e: Entry | Deleted, unit: VolumeUnit = 'ml'): string {
+  switch (e.type) {
+    case 'diaper':
+      return describeDiaper(e.data)
+    case 'feed':
+      return describeFeed(e.data, unit)
+    case 'sleep':
+      return describeSleep(e.data)
+    case 'pump':
+      return describePump(e.data, unit)
+  }
+}
+
+/** When an entry happened: a diaper's `at`, a timer's start. */
+export function entryAt(e: Entry | Deleted): string {
+  return e.type === 'diaper' ? e.data.at : e.data.started_at
+}

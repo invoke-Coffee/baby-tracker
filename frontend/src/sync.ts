@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Outbox, type Queued } from './outbox'
 
 let client: QueryClient | null = null
-let dropped: (q: Queued, status: number) => void = () => {}
+let dropped: (q: Queued, status: number, code?: string) => void = () => {}
 
 /** Everything a care-record change can affect. */
 export function invalidateRecords(qc: QueryClient) {
@@ -15,7 +15,7 @@ export const outbox = new Outbox(
   createStore('baby-tracker', 'outbox'),
   (input, init) => fetch(input, init),
   () => client && invalidateRecords(client),
-  (q, s) => dropped(q, s),
+  (q, s, c) => dropped(q, s, c),
 )
 
 export function useOutbox() {
@@ -23,7 +23,7 @@ export function useOutbox() {
 }
 
 /** Called once, high in the tree: wires the outbox to the query cache. */
-export function useOutboxWiring(onDropped: (q: Queued, status: number) => void) {
+export function useOutboxWiring(onDropped: (q: Queued, status: number, code?: string) => void) {
   const qc = useQueryClient()
   useEffect(() => {
     client = qc
@@ -61,6 +61,7 @@ export function useLiveUpdates(): boolean {
       }
       invalidateRecords(qc)
       if (ev.type.startsWith('child.')) qc.invalidateQueries({ queryKey: ['children'] })
+      if (ev.type.startsWith('settings.')) qc.invalidateQueries({ queryKey: ['settings'] })
     }
     // EventSource retries by itself; only report it after a short grace.
     es.onerror = () => {

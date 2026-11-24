@@ -127,12 +127,22 @@ pub fn spawn_cleanup(pool: PgPool) {
             tick.tick().await;
             let s = db::sessions::purge_expired(&pool).await;
             let t = db::throttle::purge_old(&pool).await;
-            let d = db::diapers::purge(&pool, domain::retention::TRASH_DAYS).await;
-            match (s, t, d) {
-                (Ok(s), Ok(t), Ok(d)) => {
-                    tracing::info!(sessions = s, throttle = t, diapers = d, "cleanup")
+            let days = domain::retention::TRASH_DAYS;
+            let records = async {
+                use db::generic::purge;
+                Ok::<_, sqlx::Error>(
+                    db::diapers::purge(&pool, days).await?
+                        + purge::<db::feeds::Feed>(&pool, days).await?
+                        + purge::<db::sleeps::Sleep>(&pool, days).await?
+                        + purge::<db::pumps::Pump>(&pool, days).await?,
+                )
+            }
+            .await;
+            match (s, t, records) {
+                (Ok(s), Ok(t), Ok(r)) => {
+                    tracing::info!(sessions = s, throttle = t, records = r, "cleanup")
                 }
-                (s, t, d) => tracing::warn!(?s, ?t, ?d, "cleanup failed"),
+                (s, t, r) => tracing::warn!(?s, ?t, ?r, "cleanup failed"),
             }
         }
     });

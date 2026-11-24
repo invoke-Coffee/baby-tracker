@@ -1,0 +1,222 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { ApiError, describe, send } from '../api'
+import { DiaperForm, type DiaperFields } from './DiaperSheet'
+import type { Diaper } from '../diapers'
+import { PATHS, sideMinutes, type Entry, type Feed, type Pump, type Sleep } from '../records'
+import { invalidateRecords } from '../sync'
+import { useToast } from '../toast-context'
+import type { VolumeUnit } from '../units'
+import { Note, Volume, When } from './Fields'
+import { Sheet } from './Sheet'
+
+const TITLE = { diaper: 'Edit diaper', feed: 'Edit feed', sleep: 'Edit sleep', pump: 'Edit pump' } as const
+const NAME = { diaper: 'Diaper', feed: 'Feed', sleep: 'Sleep', pump: 'Pump' } as const
+
+/** Edit or delete any timeline entry, with conflict handling and undo. */
+export function EditRecord({ entry, onClose, unit }: { entry: Entry; onClose: () => void; unit: VolumeUnit }) {
+  const qc = useQueryClient()
+  const toast = useToast()
+  const [current, setCurrent] = useState(entry.data)
+  const [conflict, setConflict] = useState(false)
+  const base = `${PATHS[entry.type]}/${entry.id}`
+  const done = () => {
+    invalidateRecords(qc)
+    onClose()
+  }
+  const save = useMutation({
+    mutationFn: (changes: Record<string, unknown>) => send('PATCH', base, { updated_at: current.updated_at, ...changes }),
+    onSuccess: done,
+    onError: (e) => {
+      if (e instanceof ApiError && e.code === 'edit_conflict') {
+        setCurrent(e.details.current as typeof current)
+        setConflict(true)
+      }
+    },
+  })
+  const remove = useMutation({
+    mutationFn: () => send('DELETE', base),
+    onSuccess: () => {
+      done()
+      toast({
+        message: `${NAME[entry.type]} deleted`,
+        actions: [{ label: 'Undo', run: () => void send('POST', `${base}/restore`).then(() => invalidateRecords(qc)) }],
+      })
+    },
+  })
+  const busy = save.isPending
+  return (
+    <Sheet open onClose={onClose} title={TITLE[entry.type]}>
+      {conflict && <p className="notice">Someone changed this on another phone. This is the latest version; edit it again if needed.</p>}
+      <div key={current.updated_at}>
+        {entry.type === 'diaper' && (
+          <DiaperForm
+            initial={{ ...(current as Diaper), note: current.note ?? '' }}
+            submitLabel="Save changes"
+            busy={busy}
+            onSubmit={(f: DiaperFields) =>
+              save.mutate({ kind: f.kind, at: f.at, color: f.color, consistency: f.consistency, note: f.note.trim() || null })
+            }
+          />
+        )}
+        {entry.type === 'feed' && <FeedForm feed={current as Feed} unit={unit} busy={busy} onSave={save.mutate} />}
+        {entry.type === 'sleep' && <SleepForm sleep={current as Sleep} busy={busy} onSave={save.mutate} />}
+        {entry.type === 'pump' && <PumpForm pump={current as Pump} unit={unit} busy={busy} onSave={save.mutate} />}
+      </div>
+      {save.isError && !conflict && <p className="error">{describe(save.error)}</p>}
+      <button className="danger" onClick={() => remove.mutate()} disabled={remove.isPending}>
+        Delete
+      </button>
+    </Sheet>
+  )
+}
+
+type Save = (changes: Record<string, unknown>) => void
+
+function Times({ start, end, setStart, setEnd, running }: { start: string; end: string | null; setStart: (s: string) => void; setEnd: (s: string) => void; running: boolean }) {
+  return (
+    <>
+      <When label="Started" value={start} onChange={setStart} />
+      {running ? <p className="muted small">Still running: stop it from the home screen.</p> : <When label="Ended" value={end ?? start} onChange={setEnd} />}
+      {end && end < start && <p className="error">The end is before the start.</p>}
+    </>
+  )
+}
+
+function FeedForm({ feed, unit, busy, onSave }: { feed: Feed; unit: VolumeUnit; busy: boolean; onSave: Save }) {
+  const [start, setStart] = useState(feed.started_at)
+  const [end, setEnd] = useState(feed.ended_at ?? null)
+  const [amount, setAmount] = useState<number | null>(feed.amount_ml ?? null)
+  const [leftover, setLeftover] = useState<number | null>(feed.leftover_ml ?? null)
+  const [milk, setMilk] = useState(feed.milk_type ?? 'breast_milk')
+  const [note, setNote] = useState(feed.note ?? '')
+  const bottle = feed.kind === 'bottle'
+  const bad = (!!end && end < start) || (bottle && (!amount || (leftover != null && leftover > amount)))
+  const m = sideMinutes(feed.segments)
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (bad) return
+        const c: Record<string, unknown> = { note: note.trim() || null }
+        if (start !== feed.started_at) c.started_at = start
+        if (bottle) Object.assign(c, { amount_ml: amount, leftover_ml: leftover, milk_type: milk })
+        else if (end && end !== feed.ended_at) c.ended_at = end
+        onSave(c)
+      }}
+    >
+      {bottle ? (
+        <>
+          <When label="When" value={start} onChange={setStart} />
+          <Volume label="Amount prepared" ml={amount} unit={unit} onChange={setAmount} required />
+          <Volume label="Left over" ml={leftover} unit={unit} onChange={setLeftover} />
+          {leftover != null && amount != null && leftover > amount && <p className="error">Left over can’t be more than was prepared.</p>}
+          <fieldset className="chips" aria-label="Milk">
+            {(['breast_milk', 'formula'] as const).map((k) => (
+              <label key={k} className={milk === k ? 'chip on' : 'chip'}>
+                <input type="radio" name="edit-milk" checked={milk === k} onChange={() => setMilk(k)} />
+                {k === 'formula' ? 'Formula' : 'Breast milk'}
+              </label>
+            ))}
+          </fieldset>
+        </>
+      ) : (
+        <>
+          <Times start={start} end={end} setStart={setStart} setEnd={setEnd} running={!feed.ended_at} />
+          {feed.segments.length > 0 && (
+            <p className="muted small">
+              Left {m.left} min · Right {m.right} min
+            </p>
+          )}
+        </>
+      )}
+      <Note value={note} onChange={setNote} />
+      <button type="submit" className="primary" disabled={busy || bad}>
+        Save changes
+      </button>
+    </form>
+  )
+}
+
+function SleepForm({ sleep, busy, onSave }: { sleep: Sleep; busy: boolean; onSave: Save }) {
+  const [start, setStart] = useState(sleep.started_at)
+  const [end, setEnd] = useState(sleep.ended_at ?? null)
+  const [kind, setKind] = useState<'auto' | 'nap' | 'night'>(sleep.kind_overridden ? sleep.kind : 'auto')
+  const [note, setNote] = useState(sleep.note ?? '')
+  const bad = !!end && end < start
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (bad) return
+        const c: Record<string, unknown> = { note: note.trim() || null, kind: kind === 'auto' ? null : kind }
+        if (start !== sleep.started_at) c.started_at = start
+        if (end && end !== sleep.ended_at) c.ended_at = end
+        onSave(c)
+      }}
+    >
+      <Times start={start} end={end} setStart={setStart} setEnd={setEnd} running={!sleep.ended_at} />
+      <fieldset className="chips" aria-label="Kind">
+        {(['auto', 'nap', 'night'] as const).map((k) => (
+          <label key={k} className={kind === k ? 'chip on' : 'chip'}>
+            <input type="radio" name="sleep-kind" checked={kind === k} onChange={() => setKind(k)} />
+            {k === 'auto' ? `Automatic (${sleep.kind_overridden ? 'from the night window' : sleep.kind})` : k === 'nap' ? 'Nap' : 'Night'}
+          </label>
+        ))}
+      </fieldset>
+      <Note value={note} onChange={setNote} />
+      <button type="submit" className="primary" disabled={busy || bad}>
+        Save changes
+      </button>
+    </form>
+  )
+}
+
+function PumpForm({ pump, unit, busy, onSave }: { pump: Pump; unit: VolumeUnit; busy: boolean; onSave: Save }) {
+  const [start, setStart] = useState(pump.started_at)
+  const [end, setEnd] = useState(pump.ended_at ?? null)
+  const [total, setTotal] = useState(pump.total_ml != null)
+  const [a, setA] = useState({ left_ml: pump.left_ml ?? null, right_ml: pump.right_ml ?? null, total_ml: pump.total_ml ?? null })
+  const [note, setNote] = useState(pump.note ?? '')
+  const bad = !!end && end < start
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (bad) return
+        const c: Record<string, unknown> = {
+          note: note.trim() || null,
+          ...(total ? { left_ml: null, right_ml: null, total_ml: a.total_ml } : { left_ml: a.left_ml, right_ml: a.right_ml, total_ml: null }),
+        }
+        if (start !== pump.started_at) c.started_at = start
+        if (end && end !== pump.ended_at) c.ended_at = end
+        onSave(c)
+      }}
+    >
+      <Times start={start} end={end} setStart={setStart} setEnd={setEnd} running={!pump.ended_at} />
+      <div className="segmented" role="tablist" aria-label="Amounts">
+        <button type="button" role="tab" aria-selected={!total} className={!total ? 'on' : ''} onClick={() => setTotal(false)}>
+          Each side
+        </button>
+        <button type="button" role="tab" aria-selected={total} className={total ? 'on' : ''} onClick={() => setTotal(true)}>
+          Total
+        </button>
+      </div>
+      {total ? (
+        <Volume label="Total" ml={a.total_ml} unit={unit} onChange={(v) => setA({ ...a, total_ml: v })} />
+      ) : (
+        <div className="row-fields even">
+          <Volume label="Left" ml={a.left_ml} unit={unit} onChange={(v) => setA({ ...a, left_ml: v })} />
+          <Volume label="Right" ml={a.right_ml} unit={unit} onChange={(v) => setA({ ...a, right_ml: v })} />
+        </div>
+      )}
+      <Note value={note} onChange={setNote} />
+      <button type="submit" className="primary" disabled={busy || bad}>
+        Save changes
+      </button>
+    </form>
+  )
+}

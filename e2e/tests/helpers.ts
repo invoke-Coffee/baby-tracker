@@ -34,3 +34,12 @@ export async function diaperCount(request: APIRequestContext, childId: string): 
   const page = await (await request.get(`/api/v1/diapers?child_id=${childId}&limit=200`)).json()
   return page.items.length
 }
+
+/** Stop every running timer (sleep, feed, pump) so a test starts clean. */
+export async function stopTimers(request: APIRequestContext, baseURL: string, childId: string) {
+  const st = await (await request.get(`/api/v1/children/${childId}/status`)).json()
+  const path = { sleep: 'sleeps', feed: 'feeds', pump: 'pumps' } as Record<string, string>
+  for (const t of st.active_timers) {
+    await request.post(`/api/v1/${path[t.type]}/${t.id}/stop`, { headers: origin(baseURL), data: {} })
+  }
+}

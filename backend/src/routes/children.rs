@@ -14,8 +14,11 @@ use crate::{
         self, Ts,
         children::{Child, Sex},
         diapers::Diaper,
+        feeds::Feed,
         present,
+        sleeps::SleepKind,
     },
+    domain::feeding::{self, Side},
     error::{AppError, ErrorBody, invalid},
     extract::{ApiJson, ClientIp},
 };
@@ -158,10 +161,63 @@ pub async fn update(
     Ok(Json(child))
 }
 
-/// The home status strip. Grows with each record type.
+/// What a running timer is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum TimerType {
+    Sleep,
+    Feed,
+    Pump,
+}
+
+/// One row of the timer banner.
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct ActiveTimer {
+    #[serde(rename = "type")]
+    pub kind: TimerType,
+    pub id: Uuid,
+    pub started_at: Ts,
+    pub started_by: Uuid,
+    /// Running longer than the household limit: show "Still going?".
+    pub overdue: bool,
+    pub limit_minutes: i32,
+    /// Feed: the side being fed, or `null` while paused.
+    pub side: Option<Side>,
+    /// Sleep: nap or night.
+    pub sleep_kind: Option<SleepKind>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum SleepState {
+    Asleep,
+    Awake,
+}
+
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct SleepStatus {
+    pub state: SleepState,
+    /// When the current sleep started, or the last one ended; `null` if none yet.
+    pub since: Option<Ts>,
+}
+
+/// The home status strip and timer banner.
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct Status {
+    /// Time since the last feed counts from its start.
+    pub last_feed: Option<Feed>,
+    /// The side to start the next breast feed on.
+    pub suggested_side: Option<Side>,
+    pub sleep: SleepStatus,
     pub last_diaper: Option<Diaper>,
+    /// Running timers: this child's sleep and feed, and everyone's pumps.
+    pub active_timers: Vec<ActiveTimer>,
+    /// Amounts of recent bottles, most used first.
+    pub bottle_presets_ml: Vec<i32>,
+}
+
+fn overdue(started_at: Ts, limit_minutes: i32) -> bool {
+    (jiff::Timestamp::now() - started_at.0).as_mins() >= i64::from(limit_minutes)
 }
 
 #[utoipa::path(operation_id = "children_status", get, path = "/api/v1/children/{id}/status", params(("id" = Uuid, Path)), security(("session" = [])),
@@ -171,7 +227,72 @@ pub async fn status(
     Path(id): Path<Uuid>,
 ) -> Result<Json<Status>, AppError> {
     get_child(&state, id).await?;
+    let p = &state.pool;
+    let settings = db::settings::get(p).await?;
+    let limits = &settings.timer_limits_minutes;
+    // A running sleep can be older than a finished one (a backdated start),
+    // so look it up directly rather than taking the latest.
+    let running_sleep = db::sleeps::running(p, id).await?;
+    let mut timers = vec![];
+    if let Some(s) = running_sleep.as_ref() {
+        let limit = match s.kind {
+            SleepKind::Nap => limits.nap,
+            SleepKind::Night => limits.night,
+        };
+        timers.push(ActiveTimer {
+            kind: TimerType::Sleep,
+            id: s.id,
+            started_at: s.started_at,
+            started_by: s.created_by,
+            overdue: overdue(s.started_at, limit),
+            limit_minutes: limit,
+            side: None,
+            sleep_kind: Some(s.kind),
+        });
+    }
+    if let Some(f) = db::feeds::running(p, id).await? {
+        timers.push(ActiveTimer {
+            kind: TimerType::Feed,
+            id: f.id,
+            started_at: f.started_at,
+            started_by: f.created_by,
+            overdue: overdue(f.started_at, limits.feed),
+            limit_minutes: limits.feed,
+            side: feeding::current_side(&f.segments),
+            sleep_kind: None,
+        });
+    }
+    for pump in db::pumps::running(p).await? {
+        timers.push(ActiveTimer {
+            kind: TimerType::Pump,
+            id: pump.id,
+            started_at: pump.started_at,
+            started_by: pump.pumped_by,
+            overdue: overdue(pump.started_at, limits.pump),
+            limit_minutes: limits.pump,
+            side: None,
+            sleep_kind: None,
+        });
+    }
+    let sleep = match &running_sleep {
+        Some(s) => SleepStatus {
+            state: SleepState::Asleep,
+            since: Some(s.started_at),
+        },
+        None => SleepStatus {
+            state: SleepState::Awake,
+            since: db::sleeps::last_woke(p, id).await?,
+        },
+    };
+    let suggested_side = db::feeds::last_breast(p, id)
+        .await?
+        .and_then(|f| feeding::suggest(settings.side_suggestion, &f.segments));
     Ok(Json(Status {
-        last_diaper: db::diapers::latest(&state.pool, id).await?,
+        last_feed: db::feeds::latest(p, id).await?,
+        suggested_side,
+        sleep,
+        last_diaper: db::diapers::latest(p, id).await?,
+        active_timers: timers,
+        bottle_presets_ml: db::feeds::bottle_presets(p, id).await?,
     }))
 }
