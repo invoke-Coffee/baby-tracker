@@ -1,0 +1,14 @@
+# cargo audit (run by CI from backend/).
+
+[advisories]
+ignore = [
+    # RUSTSEC-2023-0071, rsa "Marvin attack": timing leaks in RSA private-key
+    # operations (decrypting, signing). rsa 0.10.0-rc.19 comes in only through
+    # webauthn-rs → crypto-glue 0.2.2, which uses it to *verify* RS256 passkey
+    # signatures and attestation certificates with public keys. The app holds no
+    # RSA private key, so there is nothing to recover. The fix (rsa 0.10.0)
+    # can't be used yet: crypto-glue asks for an `rsa` feature that 0.10.0
+    # dropped. Accepted by the owner on PR #13 (2026-11-25). Remove this when
+    # crypto-glue moves to rsa 0.10.0.
+    "RUSTSEC-2023-0071",
+]
