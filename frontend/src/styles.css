@@ -8,8 +8,14 @@
   --accent: #7aa2f7;
   --danger: #f7768e;
   --ok: #9ece6a;
+  --on-accent: #0b0e15;
+  --warn-bg: #4a3520;
+  --warn-fg: #f5d7a8;
+  --overdue: #d9a62e;
+  --toast: #2a3246;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-size: 17px;
+  /* 17px at the default size, scaling with the browser's text-size setting. */
+  font-size: 106.25%;
   line-height: 1.4;
   background: var(--bg);
   color: var(--fg);
@@ -53,7 +59,8 @@ h3 { margin: 1.25rem 0 0.5rem; font-size: 1rem; }
 
 label { display: grid; gap: 4px; font-size: 0.95rem; }
 label.check { display: flex; align-items: center; gap: 8px; }
-input:not([type='checkbox']) {
+input:not([type='checkbox']),
+select {
   font: inherit;
   color: var(--fg);
   background: var(--bg);
@@ -63,7 +70,7 @@ input:not([type='checkbox']) {
   min-height: 48px;
   width: 100%;
 }
-input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type='checkbox'] { width: 22px; height: 22px; }
 
 button, .button {
@@ -81,7 +88,7 @@ button, .button {
   justify-content: center;
 }
 button:disabled { opacity: 0.6; cursor: default; }
-button.primary { background: var(--accent); border-color: var(--accent); color: #0b0e15; font-weight: 600; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 button.danger { color: var(--danger); }
 
 .list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
@@ -100,7 +107,7 @@ button.danger { color: var(--danger); }
 .tab span { font-size: 1.3rem; }
 .tab.on { color: var(--accent); }
 .banner { position: sticky; top: 0; z-index: 6; padding: calc(env(safe-area-inset-top) + 8px) 16px 8px; background: var(--line); text-align: center; font-size: 0.9rem; }
-.banner.warn { background: #4a3520; color: #f5d7a8; }
+.banner.warn { background: var(--warn-bg); color: var(--warn-fg); }
 
 .home { max-width: 640px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) 16px 0; display: grid; gap: 16px; min-height: calc(100dvh - 72px); grid-template-rows: auto auto 1fr; }
 .home-head h1 { margin: 0; }
@@ -125,19 +132,20 @@ button.big span { font-size: 1.5rem; }
 
 fieldset { border: 0; margin: 0; padding: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); text-transform: capitalize; cursor: pointer; }
+.chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer; }
+.chips.caps .chip { text-transform: capitalize; }
 .chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
 .chip input, .swatch input { position: absolute; opacity: 0; pointer-events: none; }
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
 .swatch { cursor: pointer; padding: 3px; border-radius: 50%; border: 2px solid transparent; }
 .swatch span { display: block; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); }
 .swatch.on { border-color: var(--accent); }
-.notice { margin: 0; padding: 10px 12px; border-radius: 10px; background: #4a3520; color: #f5d7a8; font-size: 0.95rem; }
+.notice { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-fg); font-size: 0.95rem; }
 textarea { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px; width: 100%; }
 .row-fields { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
 
-.toast-slot { position: fixed; left: 0; right: 0; bottom: calc(80px + env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; z-index: 20; padding: 0 16px; }
-.toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; background: #2a3246; color: var(--fg); border-radius: 12px; padding: 8px 8px 8px 16px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.4); max-width: 520px; }
+.toast-slot { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 8px); display: flex; justify-content: center; pointer-events: none; z-index: 20; padding: 0 16px; }
+.toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; background: var(--toast); color: var(--fg); border-radius: 12px; padding: 8px 8px 8px 16px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.4); max-width: 520px; }
 .toast button { min-height: 40px; color: var(--accent); background: transparent; border: 0; font-weight: 600; }
 
 .day { font-size: 0.95rem; color: var(--muted); margin: 8px 0 4px; }
@@ -146,3 +154,66 @@ button.entry { width: 100%; display: grid; grid-template-columns: 4.5rem 1fr; gr
 button.entry:disabled { opacity: 0.75; }
 .entry .when { grid-row: span 2; font-variant-numeric: tabular-nums; color: var(--muted); }
 .entry .who { grid-column: 2; }
+
+/* --- iteration 4: timers, feeds, sleep, pump --- */
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.chips legend { width: 100%; margin-bottom: 4px; }
+.row-fields.even { grid-template-columns: 1fr 1fr; }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.big-buttons.two { grid-template-columns: 1fr 1fr; }
+.big { min-height: 96px; flex-direction: column; gap: 4px; font-size: 1.2rem; font-weight: 600; border-radius: 16px; }
+.big.suggested { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent) inset; }
+.big-wide { width: 100%; min-height: 64px; }
+button.link { text-decoration: underline; min-height: 44px; justify-self: start; }
+button.big span.small { font-size: 0.8rem; font-weight: 400; }
+.home { display: flex; flex-direction: column; }
+.quick { margin-top: auto; align-self: stretch; }
+.toast { gap: 4px 8px; }
+.toast > span { flex: 1 1 14ch; }
+.toast button { font-size: 0.95rem; padding: 0 8px; }
+.segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.segmented button { border: 0; border-radius: 0; background: transparent; min-height: 44px; }
+.segmented button.on { background: color-mix(in srgb, var(--accent) 25%, transparent); font-weight: 600; }
+.quick-btn.on { border-color: var(--accent); }
+.timers { display: grid; gap: 8px; }
+.timer { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "icon text clock" "actions actions actions"; align-items: center; gap: 6px 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.timer.overdue { border-color: var(--overdue); background: color-mix(in srgb, var(--overdue) 14%, transparent); }
+.timer-icon { grid-area: icon; font-size: 1.4rem; }
+.timer-text { grid-area: text; display: grid; min-width: 0; }
+.timer-clock { grid-area: clock; font-variant-numeric: tabular-nums; font-size: 1.3rem; font-weight: 600; }
+.timer-actions { grid-area: actions; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.timer-actions button { min-height: 44px; }
+.toast { flex-wrap: wrap; }
+
+/* --- iteration 5: night palette, text size, tap targets --- */
+
+/* iOS: follow Dynamic Type (Settings > Display > Text Size). */
+@supports (font: -apple-system-body) {
+  :root { font: -apple-system-body; font-family: system-ui, -apple-system, sans-serif; line-height: 1.4; }
+}
+
+/* During the night window: dim and warm, nothing bright or blue. */
+:root[data-night] {
+  --bg: #0b0705;
+  --card: #150e0a;
+  --line: #2e2018;
+  --fg: #d8b08a;
+  --muted: #a0805f;
+  --accent: #d98a4e;
+  --danger: #e27a62;
+  --ok: #b9a55a;
+  --on-accent: #120a05;
+  --warn-bg: #33200f;
+  --warn-fg: #e6b98a;
+  --overdue: #c98a3a;
+  --toast: #23170f;
+}
+:root[data-night] img, :root[data-night] .swatch span { filter: brightness(0.75); }
+:root[data-night] .quick-btn span, :root[data-night] .timer-icon { filter: saturate(0.4) brightness(0.8); }
+
+/* 48 px tap targets. */
+.chip, button.link, .segmented button, .timer-actions button, .toast button { min-height: 48px; }
+
+/* The toast is a popover, so it sits above an open sheet; at the top, so it
+   never covers the quick-log buttons in thumb reach. */
+.toast-slot[popover] { inset: calc(env(safe-area-inset-top) + 8px) 0 auto; margin: 0; border: 0; padding: 0 16px; background: transparent; width: auto; overflow: visible; color: inherit; }

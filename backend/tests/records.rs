@@ -462,3 +462,59 @@ async fn stream_first_frame(t: &T, cookie: &str) -> (u16, String) {
         String::from_utf8_lossy(frame.data_ref().unwrap()).into_owned(),
     )
 }
+
+#[tokio::test]
+async fn a_stream_ends_when_its_session_is_revoked() {
+    use tower::ServiceExt;
+    let Some(t) = setup().await else { return };
+    let mut rx = t.state.events.subscribe();
+    baby_tracker::events::spawn_listener(t.pool.clone(), t.state.events.clone());
+    tokio::time::timeout(Duration::from_secs(5), rx.recv())
+        .await
+        .expect("listener up")
+        .unwrap();
+    let mine = login(&t, "admin", ADMIN_PW).await;
+    let other = login(&t, "admin", ADMIN_PW).await;
+    let open = |c: String| {
+        let router = t.router.clone();
+        async move {
+            let r = axum::http::Request::get("/api/v1/events")
+                .header(header::COOKIE, c)
+                .body(axum::body::Body::empty())
+                .unwrap();
+            router.oneshot(r).await.unwrap().into_body()
+        }
+    };
+    let mut kept = open(other.clone()).await;
+    let mut gone = open(mine.clone()).await;
+    for b in [&mut kept, &mut gone] {
+        b.frame().await.unwrap().unwrap(); // hello
+    }
+    // Sign out `mine`: its stream ends; the other session's carries on.
+    let (s, _, _) = req("POST", "/api/v1/auth/logout")
+        .cookie(&mine)
+        .send(&t)
+        .await;
+    assert_eq!(s, 204);
+    let end = tokio::time::timeout(Duration::from_secs(5), gone.frame())
+        .await
+        .expect("the revoked stream ends");
+    assert!(end.is_none(), "no more frames");
+    // The trigger's message isn't forwarded, and `kept` still gets changes.
+    let (s, _, _) = req("POST", "/api/v1/children")
+        .json(json!({"name": "Robin", "born_at": "2026-11-01T04:30:00Z", "gestational_age_days": 275, "sex": "female"}))
+        .cookie(&other)
+        .send(&t)
+        .await;
+    assert_eq!(s, 201);
+    let frame = tokio::time::timeout(Duration::from_secs(5), kept.frame())
+        .await
+        .expect("still streaming")
+        .unwrap()
+        .unwrap();
+    let text = String::from_utf8_lossy(frame.data_ref().unwrap()).into_owned();
+    assert!(
+        text.contains("child.created") && !text.contains("sessions"),
+        "{text}"
+    );
+}

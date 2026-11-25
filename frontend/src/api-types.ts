@@ -167,7 +167,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Everything logged for a child, newest first. Diapers only, for now. */
+        /**
+         * Everything logged for a child, newest first, pumps included (they belong
+         *     to the household).
+         */
         get: operations["timeline_timeline"];
         put?: never;
         post?: never;
@@ -245,6 +248,335 @@ export interface paths {
         get: operations["events_stream"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A child's feeds, newest first. */
+        get: operations["feeds_list"];
+        put?: never;
+        /** Log a finished feed: a bottle, or a past breast feed. */
+        post: operations["feeds_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feeds/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a breast feed on a side. If one is running: `409 timer_already_running`. */
+        post: operations["feeds_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feeds/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["feeds_get"];
+        put?: never;
+        post?: never;
+        delete: operations["feeds_delete"];
+        options?: never;
+        head?: never;
+        /** Edit a feed. */
+        patch: operations["feeds_update"];
+        trace?: never;
+    };
+    "/api/v1/feeds/{id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause (burping, a break): closes the current side. */
+        post: operations["feeds_pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feeds/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["feeds_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feeds/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume on a side after a pause. */
+        post: operations["feeds_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feeds/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop the feed. Stopping a finished feed returns it unchanged. */
+        post: operations["feeds_stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feeds/{id}/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Switch sides: closes the current side and opens the other. */
+        post: operations["feeds_switch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pumps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The household's pump sessions, newest first. */
+        get: operations["pumps_list"];
+        put?: never;
+        /** Log a finished pump session. */
+        post: operations["pumps_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pumps/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start your pump timer (one per person). If yours is running: `409 timer_already_running`. */
+        post: operations["pumps_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pumps/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pumps_get"];
+        put?: never;
+        post?: never;
+        delete: operations["pumps_delete"];
+        options?: never;
+        head?: never;
+        /** Edit a pump session. */
+        patch: operations["pumps_update"];
+        trace?: never;
+    };
+    "/api/v1/pumps/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pumps_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pumps/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop a pump timer, with the amounts if known. */
+        post: operations["pumps_stop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change household settings (admins only). Changing the night window or the
+         *     time zone re-tags past sleeps that weren't tagged by hand.
+         */
+        patch: operations["settings_update"];
+        trace?: never;
+    };
+    "/api/v1/sleeps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A child's sleeps, newest first. */
+        get: operations["sleeps_list"];
+        put?: never;
+        /** Log a finished sleep. */
+        post: operations["sleeps_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sleeps/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the sleep timer. If one is running: `409 timer_already_running`
+         *     with the running sleep in `details.running`.
+         */
+        post: operations["sleeps_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sleeps/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sleeps_get"];
+        put?: never;
+        post?: never;
+        delete: operations["sleeps_delete"];
+        options?: never;
+        head?: never;
+        /** Edit a sleep's times, tag or note. */
+        patch: operations["sleeps_update"];
+        trace?: never;
+    };
+    "/api/v1/sleeps/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sleeps_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sleeps/{id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop the sleep timer. Stopping a finished sleep returns it unchanged. */
+        post: operations["sleeps_stop"];
         delete?: never;
         options?: never;
         head?: never;
@@ -345,6 +677,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description One row of the timer banner. */
+        ActiveTimer: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            limit_minutes: number;
+            /** @description Running longer than the household limit: show "Still going?". */
+            overdue: boolean;
+            side?: components["schemas"]["Side"] | null;
+            sleep_kind?: components["schemas"]["SleepKind"] | null;
+            started_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            started_by: string;
+            type: components["schemas"]["TimerType"];
+        };
         Child: {
             /** @description Birth time, not just the date. */
             born_at: components["schemas"]["Ts"];
@@ -389,6 +736,56 @@ export interface components {
             kind: components["schemas"]["Kind"];
             note?: string | null;
         };
+        /** @description A finished feed: a bottle, or a breast feed logged afterwards. */
+        CreateFeed: {
+            /**
+             * Format: int32
+             * @description Bottle: the amount prepared.
+             */
+            amount_ml?: number | null;
+            /** Format: uuid */
+            child_id: string;
+            ended_at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            id?: string | null;
+            kind: components["schemas"]["FeedKind"];
+            /**
+             * Format: int32
+             * @description Bottle: what wasn't drunk.
+             */
+            leftover_ml?: number | null;
+            milk_type?: components["schemas"]["MilkType"] | null;
+            note?: string | null;
+            /** @description Breast: the sides fed, in order. Or give `side` for one side throughout. */
+            segments?: components["schemas"]["Segment"][] | null;
+            side?: components["schemas"]["Side"] | null;
+            started_at?: components["schemas"]["Ts"] | null;
+        };
+        /** @description A finished session. Amounts: `left_ml` and `right_ml`, or `total_ml`. */
+        CreatePump: {
+            ended_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id?: string | null;
+            /** Format: int32 */
+            left_ml?: number | null;
+            note?: string | null;
+            /** Format: int32 */
+            right_ml?: number | null;
+            started_at: components["schemas"]["Ts"];
+            /** Format: int32 */
+            total_ml?: number | null;
+        };
+        /** @description A finished (or backdated) sleep. */
+        CreateSleep: {
+            /** Format: uuid */
+            child_id: string;
+            ended_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id?: string | null;
+            kind?: components["schemas"]["SleepKind"] | null;
+            note?: string | null;
+            started_at: components["schemas"]["Ts"];
+        };
         CreateUser: {
             display_name: string;
             email?: string | null;
@@ -405,6 +802,27 @@ export interface components {
             id: string;
             /** @enum {string} */
             type: "diaper";
+        } | {
+            data: components["schemas"]["Feed"];
+            deleted_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "feed";
+        } | {
+            data: components["schemas"]["Sleep"];
+            deleted_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "sleep";
+        } | {
+            data: components["schemas"]["Pump"];
+            deleted_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "pump";
         };
         Diaper: {
             at: components["schemas"]["Ts"];
@@ -422,7 +840,10 @@ export interface components {
             note?: string | null;
             updated_at: components["schemas"]["Ts"];
         };
-        /** @description One timeline entry. `type` says which record `data` is. */
+        /**
+         * @description One timeline entry. `type` says which record `data` is; `at` is when it
+         *     happened (a timer's start).
+         */
         Entry: {
             at: components["schemas"]["Ts"];
             data: components["schemas"]["Diaper"];
@@ -430,6 +851,27 @@ export interface components {
             id: string;
             /** @enum {string} */
             type: "diaper";
+        } | {
+            at: components["schemas"]["Ts"];
+            data: components["schemas"]["Feed"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "feed";
+        } | {
+            at: components["schemas"]["Ts"];
+            data: components["schemas"]["Sleep"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "sleep";
+        } | {
+            at: components["schemas"]["Ts"];
+            data: components["schemas"]["Pump"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "pump";
         };
         ErrorBody: {
             error: components["schemas"]["ErrorDetail"];
@@ -440,15 +882,55 @@ export interface components {
             details: Record<string, never>;
             message: string;
         };
+        Features: {
+            medications: boolean;
+            milestones: boolean;
+            milk_stash: boolean;
+        };
+        /**
+         * @description A breast feed has `segments` and no bottle fields. A bottle has
+         *     `amount_ml` (prepared), `milk_type`, optional `leftover_ml`, no segments,
+         *     and is always finished.
+         */
+        Feed: {
+            /** Format: int32 */
+            amount_ml?: number | null;
+            /** Format: uuid */
+            child_id: string;
+            created_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            created_by: string;
+            deleted_at?: components["schemas"]["Ts"] | null;
+            ended_at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["FeedKind"];
+            /** Format: int32 */
+            leftover_ml?: number | null;
+            milk_type?: components["schemas"]["MilkType"] | null;
+            note?: string | null;
+            segments: components["schemas"]["Segment"][];
+            started_at: components["schemas"]["Ts"];
+            updated_at: components["schemas"]["Ts"];
+        };
+        FeedAt: {
+            at?: components["schemas"]["Ts"] | null;
+        };
+        /** @enum {string} */
+        FeedKind: "breast" | "bottle";
         Health: {
             status: string;
         };
         /** @enum {string} */
         Kind: "wet" | "dirty" | "both";
+        /** @enum {string} */
+        LengthUnit: "cm" | "in";
         LoginRequest: {
             password: string;
             username: string;
         };
+        /** @enum {string} */
+        MilkType: "breast_milk" | "formula";
         Page_Diaper: {
             items: {
                 at: components["schemas"]["Ts"];
@@ -469,19 +951,137 @@ export interface components {
             next_cursor?: string | null;
         };
         Page_Entry: {
-            items: {
+            items: ({
                 at: components["schemas"]["Ts"];
                 data: components["schemas"]["Diaper"];
                 /** Format: uuid */
                 id: string;
                 /** @enum {string} */
                 type: "diaper";
+            } | {
+                at: components["schemas"]["Ts"];
+                data: components["schemas"]["Feed"];
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "feed";
+            } | {
+                at: components["schemas"]["Ts"];
+                data: components["schemas"]["Sleep"];
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "sleep";
+            } | {
+                at: components["schemas"]["Ts"];
+                data: components["schemas"]["Pump"];
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "pump";
+            })[];
+            next_cursor?: string | null;
+        };
+        Page_Feed: {
+            items: {
+                /** Format: int32 */
+                amount_ml?: number | null;
+                /** Format: uuid */
+                child_id: string;
+                created_at: components["schemas"]["Ts"];
+                /** Format: uuid */
+                created_by: string;
+                deleted_at?: components["schemas"]["Ts"] | null;
+                ended_at?: components["schemas"]["Ts"] | null;
+                /** Format: uuid */
+                id: string;
+                kind: components["schemas"]["FeedKind"];
+                /** Format: int32 */
+                leftover_ml?: number | null;
+                milk_type?: components["schemas"]["MilkType"] | null;
+                note?: string | null;
+                segments: components["schemas"]["Segment"][];
+                started_at: components["schemas"]["Ts"];
+                updated_at: components["schemas"]["Ts"];
             }[];
             next_cursor?: string | null;
+        };
+        Page_Pump: {
+            items: {
+                created_at: components["schemas"]["Ts"];
+                /** Format: uuid */
+                created_by: string;
+                deleted_at?: components["schemas"]["Ts"] | null;
+                ended_at?: components["schemas"]["Ts"] | null;
+                /** Format: uuid */
+                id: string;
+                /** Format: int32 */
+                left_ml?: number | null;
+                note?: string | null;
+                /** Format: uuid */
+                pumped_by: string;
+                /** Format: int32 */
+                right_ml?: number | null;
+                started_at: components["schemas"]["Ts"];
+                /** Format: int32 */
+                total_ml?: number | null;
+                updated_at: components["schemas"]["Ts"];
+            }[];
+            next_cursor?: string | null;
+        };
+        Page_Sleep: {
+            items: {
+                /** Format: uuid */
+                child_id: string;
+                created_at: components["schemas"]["Ts"];
+                /** Format: uuid */
+                created_by: string;
+                deleted_at?: components["schemas"]["Ts"] | null;
+                ended_at?: components["schemas"]["Ts"] | null;
+                /** Format: uuid */
+                id: string;
+                kind: components["schemas"]["SleepKind"];
+                /** @description Tagged by hand; changing the night window leaves it alone. */
+                kind_overridden: boolean;
+                note?: string | null;
+                started_at: components["schemas"]["Ts"];
+                updated_at: components["schemas"]["Ts"];
+            }[];
+            next_cursor?: string | null;
+        };
+        /** @description Amounts are either `left_ml` and `right_ml` or a single `total_ml`. */
+        Pump: {
+            created_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            created_by: string;
+            deleted_at?: components["schemas"]["Ts"] | null;
+            ended_at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            left_ml?: number | null;
+            note?: string | null;
+            /** Format: uuid */
+            pumped_by: string;
+            /** Format: int32 */
+            right_ml?: number | null;
+            started_at: components["schemas"]["Ts"];
+            /** Format: int32 */
+            total_ml?: number | null;
+            updated_at: components["schemas"]["Ts"];
+        };
+        ResumeFeed: {
+            at?: components["schemas"]["Ts"] | null;
+            side: components["schemas"]["Side"];
         };
         Revoked: {
             /** Format: int64 */
             revoked: number;
+        };
+        Segment: {
+            ended_at?: components["schemas"]["Ts"] | null;
+            side: components["schemas"]["Side"];
+            started_at: components["schemas"]["Ts"];
         };
         SessionInfo: {
             created_at: components["schemas"]["Ts"];
@@ -493,14 +1093,124 @@ export interface components {
             last_used_at: components["schemas"]["Ts"];
             user_agent?: string | null;
         };
+        Settings: {
+            features: components["schemas"]["Features"];
+            night_end: string;
+            /** @description `HH:MM`, wall clock. A sleep starting in `[night_start, night_end)` is a night. */
+            night_start: string;
+            side_suggestion: components["schemas"]["SideRule"];
+            /**
+             * @description IANA name, e.g. `America/Toronto`. Days in charts and the night window
+             *     are read on this clock.
+             */
+            time_zone: string;
+            timer_limits_minutes: components["schemas"]["TimerLimits"];
+            units: components["schemas"]["Units"];
+            updated_at: components["schemas"]["Ts"];
+        };
         /** @enum {string} */
         Sex: "female" | "male";
-        /** @description The home status strip. Grows with each record type. */
-        Status: {
-            last_diaper?: components["schemas"]["Diaper"] | null;
+        /** @enum {string} */
+        Side: "left" | "right";
+        /** @enum {string} */
+        SideRule: "alternate_start" | "last_ended";
+        Sleep: {
+            /** Format: uuid */
+            child_id: string;
+            created_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            created_by: string;
+            deleted_at?: components["schemas"]["Ts"] | null;
+            ended_at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["SleepKind"];
+            /** @description Tagged by hand; changing the night window leaves it alone. */
+            kind_overridden: boolean;
+            note?: string | null;
+            started_at: components["schemas"]["Ts"];
+            updated_at: components["schemas"]["Ts"];
         };
+        /** @enum {string} */
+        SleepKind: "nap" | "night";
+        /** @enum {string} */
+        SleepState: "asleep" | "awake";
+        SleepStatus: {
+            since?: components["schemas"]["Ts"] | null;
+            state: components["schemas"]["SleepState"];
+        };
+        StartFeed: {
+            /** Format: uuid */
+            child_id: string;
+            /** Format: uuid */
+            id?: string | null;
+            side: components["schemas"]["Side"];
+            started_at?: components["schemas"]["Ts"] | null;
+        };
+        StartPump: {
+            /** Format: uuid */
+            id?: string | null;
+            started_at?: components["schemas"]["Ts"] | null;
+        };
+        StartSleep: {
+            /** Format: uuid */
+            child_id: string;
+            /**
+             * Format: uuid
+             * @description Client id, so a queued start can be resent safely.
+             */
+            id?: string | null;
+            started_at?: components["schemas"]["Ts"] | null;
+        };
+        /** @description The home status strip and timer banner. */
+        Status: {
+            /** @description Running timers: this child's sleep and feed, and everyone's pumps. */
+            active_timers: components["schemas"]["ActiveTimer"][];
+            /** @description Amounts of recent bottles, most used first. */
+            bottle_presets_ml: number[];
+            last_diaper?: components["schemas"]["Diaper"] | null;
+            last_feed?: components["schemas"]["Feed"] | null;
+            sleep: components["schemas"]["SleepStatus"];
+            suggested_side?: components["schemas"]["Side"] | null;
+        };
+        StopPump: {
+            ended_at?: components["schemas"]["Ts"] | null;
+            /** Format: int32 */
+            left_ml?: number | null;
+            /** Format: int32 */
+            right_ml?: number | null;
+            /** Format: int32 */
+            total_ml?: number | null;
+        };
+        StopTimer: {
+            ended_at?: components["schemas"]["Ts"] | null;
+        };
+        /** @enum {string} */
+        TempUnit: "c" | "f";
+        /** @description After this long a running timer shows "Still going?". */
+        TimerLimits: {
+            /** Format: int32 */
+            feed: number;
+            /** Format: int32 */
+            nap: number;
+            /** Format: int32 */
+            night: number;
+            /** Format: int32 */
+            pump: number;
+        };
+        /**
+         * @description What a running timer is.
+         * @enum {string}
+         */
+        TimerType: "sleep" | "feed" | "pump";
         /** Format: date-time */
         Ts: string;
+        Units: {
+            length: components["schemas"]["LengthUnit"];
+            temperature: components["schemas"]["TempUnit"];
+            volume: components["schemas"]["VolumeUnit"];
+            weight: components["schemas"]["WeightUnit"];
+        };
         UpdateChild: {
             born_at?: components["schemas"]["Ts"] | null;
             /** Format: int32 */
@@ -519,6 +1229,53 @@ export interface components {
              * @description The `updated_at` you last saw. If the record changed since, the answer
              *     is `409 edit_conflict` with the current record in `details.current`.
              */
+            updated_at: components["schemas"]["Ts"];
+        };
+        UpdateFeed: {
+            /** Format: int32 */
+            amount_ml?: number | null;
+            ended_at?: components["schemas"]["Ts"] | null;
+            /** Format: int32 */
+            leftover_ml?: number | null;
+            milk_type?: components["schemas"]["MilkType"] | null;
+            note?: string | null;
+            /** @description Breast, once stopped: replaces the sides. */
+            segments?: components["schemas"]["Segment"][] | null;
+            started_at?: components["schemas"]["Ts"] | null;
+            updated_at: components["schemas"]["Ts"];
+        };
+        /**
+         * @description If any of the three amounts is present, all three are replaced (absent
+         *     ones become empty).
+         */
+        UpdatePump: {
+            ended_at?: components["schemas"]["Ts"] | null;
+            /** Format: int32 */
+            left_ml?: number | null;
+            note?: string | null;
+            /** Format: int32 */
+            right_ml?: number | null;
+            started_at?: components["schemas"]["Ts"] | null;
+            /** Format: int32 */
+            total_ml?: number | null;
+            updated_at: components["schemas"]["Ts"];
+        };
+        /** @description Only the fields present change. */
+        UpdateSettings: {
+            features?: components["schemas"]["Features"] | null;
+            night_end?: string | null;
+            /** @description `HH:MM`. */
+            night_start?: string | null;
+            side_suggestion?: components["schemas"]["SideRule"] | null;
+            time_zone?: string | null;
+            timer_limits_minutes?: components["schemas"]["TimerLimits"] | null;
+            units?: components["schemas"]["Units"] | null;
+        };
+        UpdateSleep: {
+            ended_at?: components["schemas"]["Ts"] | null;
+            kind?: components["schemas"]["SleepKind"] | null;
+            note?: string | null;
+            started_at?: components["schemas"]["Ts"] | null;
             updated_at: components["schemas"]["Ts"];
         };
         /** @description Only the fields present change. `email: null` clears it. */
@@ -545,6 +1302,10 @@ export interface components {
             /** @description Semantic version of the running build. */
             version: string;
         };
+        /** @enum {string} */
+        VolumeUnit: "ml" | "oz";
+        /** @enum {string} */
+        WeightUnit: "kg" | "g" | "lb_oz";
     };
     responses: never;
     parameters: never;
@@ -1120,6 +1881,1132 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": unknown;
+                };
+            };
+        };
+    };
+    feeds_list: {
+        parameters: {
+            query: {
+                child_id: string;
+                /** @description Only entries at or after this time. */
+                from?: components["schemas"]["Ts"] | null;
+                /** @description Only entries before this time. */
+                to?: components["schemas"]["Ts"] | null;
+                /** @description Up to 200; default 50. */
+                limit?: number | null;
+                /** @description `next_cursor` from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Feed"];
+                };
+            };
+        };
+    };
+    feeds_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFeed"];
+            };
+        };
+        responses: {
+            /** @description Already created with this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    feeds_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartFeed"];
+            };
+        };
+        responses: {
+            /** @description Already started with this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            /** @description timer_already_running, with details.running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    feeds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    feeds_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    feeds_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFeed"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description edit_conflict, with details.current */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    feeds_pause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedAt"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    feeds_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    feeds_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResumeFeed"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    feeds_stop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StopTimer"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    feeds_switch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedAt"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feed"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    pumps_list: {
+        parameters: {
+            query?: {
+                /** @description Only entries at or after this time. */
+                from?: components["schemas"]["Ts"] | null;
+                /** @description Only entries before this time. */
+                to?: components["schemas"]["Ts"] | null;
+                /** @description Up to 200; default 50. */
+                limit?: number | null;
+                /** @description `next_cursor` from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Pump"];
+                };
+            };
+        };
+    };
+    pumps_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePump"];
+            };
+        };
+        responses: {
+            /** @description Already created with this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pump"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pump"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    pumps_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartPump"];
+            };
+        };
+        responses: {
+            /** @description Already started with this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pump"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pump"];
+                };
+            };
+            /** @description timer_already_running, with details.running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    pumps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pump"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    pumps_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    pumps_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePump"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pump"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description edit_conflict, with details.current */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    pumps_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pump"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    pumps_stop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StopPump"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pump"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Settings"];
+                };
+            };
+        };
+    };
+    settings_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSettings"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Settings"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sleeps_list: {
+        parameters: {
+            query: {
+                child_id: string;
+                /** @description Only entries at or after this time. */
+                from?: components["schemas"]["Ts"] | null;
+                /** @description Only entries before this time. */
+                to?: components["schemas"]["Ts"] | null;
+                /** @description Up to 200; default 50. */
+                limit?: number | null;
+                /** @description `next_cursor` from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Sleep"];
+                };
+            };
+        };
+    };
+    sleeps_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSleep"];
+            };
+        };
+        responses: {
+            /** @description Already created with this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sleep"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sleep"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sleeps_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartSleep"];
+            };
+        };
+        responses: {
+            /** @description Already started with this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sleep"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sleep"];
+                };
+            };
+            /** @description timer_already_running, with details.running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sleeps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sleep"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sleeps_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sleeps_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSleep"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sleep"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description edit_conflict, with details.current */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sleeps_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sleep"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    sleeps_stop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StopTimer"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sleep"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
         };

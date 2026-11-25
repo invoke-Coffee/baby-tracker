@@ -3,7 +3,12 @@
 pub mod auth;
 pub mod children;
 pub mod diapers;
+pub mod feeds;
 pub mod page;
+pub mod pumps;
+pub mod record;
+pub mod settings;
+pub mod sleeps;
 pub mod timeline;
 pub mod users;
 
@@ -39,6 +44,11 @@ pub const PUBLIC: &[(&str, &str)] = &[
         users::list, users::create, users::update,
         children::list, children::create, children::get, children::update, children::status,
         diapers::list, diapers::create, diapers::update, diapers::delete, diapers::restore,
+        sleeps::list, sleeps::get, sleeps::create, sleeps::start, sleeps::stop, sleeps::update, sleeps::delete, sleeps::restore,
+        feeds::list, feeds::get, feeds::create, feeds::start, feeds::switch, feeds::pause, feeds::resume, feeds::stop,
+        feeds::update, feeds::delete, feeds::restore,
+        pumps::list, pumps::get, pumps::create, pumps::start, pumps::stop, pumps::update, pumps::delete, pumps::restore,
+        settings::get, settings::update,
         timeline::timeline, timeline::trash, crate::events::stream,
     ),
     components(schemas(Health, Version, crate::error::ErrorBody, crate::error::ErrorDetail))
@@ -130,6 +140,39 @@ pub fn api(state: AppState) -> Router {
             patch(diapers::update).delete(diapers::delete),
         )
         .route("/api/v1/diapers/{id}/restore", post(diapers::restore))
+        .route("/api/v1/sleeps", get(sleeps::list).post(sleeps::create))
+        .route("/api/v1/sleeps/start", post(sleeps::start))
+        .route(
+            "/api/v1/sleeps/{id}",
+            get(sleeps::get)
+                .patch(sleeps::update)
+                .delete(sleeps::delete),
+        )
+        .route("/api/v1/sleeps/{id}/stop", post(sleeps::stop))
+        .route("/api/v1/sleeps/{id}/restore", post(sleeps::restore))
+        .route("/api/v1/feeds", get(feeds::list).post(feeds::create))
+        .route("/api/v1/feeds/start", post(feeds::start))
+        .route(
+            "/api/v1/feeds/{id}",
+            get(feeds::get).patch(feeds::update).delete(feeds::delete),
+        )
+        .route("/api/v1/feeds/{id}/switch", post(feeds::switch))
+        .route("/api/v1/feeds/{id}/pause", post(feeds::pause))
+        .route("/api/v1/feeds/{id}/resume", post(feeds::resume))
+        .route("/api/v1/feeds/{id}/stop", post(feeds::stop))
+        .route("/api/v1/feeds/{id}/restore", post(feeds::restore))
+        .route("/api/v1/pumps", get(pumps::list).post(pumps::create))
+        .route("/api/v1/pumps/start", post(pumps::start))
+        .route(
+            "/api/v1/pumps/{id}",
+            get(pumps::get).patch(pumps::update).delete(pumps::delete),
+        )
+        .route("/api/v1/pumps/{id}/stop", post(pumps::stop))
+        .route("/api/v1/pumps/{id}/restore", post(pumps::restore))
+        .route(
+            "/api/v1/settings",
+            get(settings::get).patch(settings::update),
+        )
         .route("/api/v1/trash", get(timeline::trash))
         .route("/api/v1/events", get(crate::events::stream))
         .route_layer(middleware::from_fn_with_state(

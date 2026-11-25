@@ -3,8 +3,13 @@
 pub mod audit;
 pub mod children;
 pub mod diapers;
+pub mod feeds;
+pub mod generic;
+pub mod pumps;
 pub mod records;
 pub mod sessions;
+pub mod settings;
+pub mod sleeps;
 pub mod throttle;
 pub mod users;
 
@@ -16,14 +21,26 @@ use sqlx::{
     postgres::{PgArgumentBuffer, PgTypeInfo, PgValueRef},
 };
 
-/// A `timestamptz`: jiff in Rust, RFC 3339 in JSON.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+/// A `timestamptz`: jiff in Rust, RFC 3339 in JSON. Always whole
+/// microseconds, Postgres's precision, so a time read back from a column
+/// equals one kept in JSON (feed segments) or in memory.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
 #[serde(transparent)]
 pub struct Ts(pub jiff::Timestamp);
 
 impl Ts {
     pub fn now() -> Self {
-        Ts(jiff::Timestamp::now())
+        Self::micros(jiff::Timestamp::now())
+    }
+    /// Truncate to whole microseconds.
+    pub fn micros(t: jiff::Timestamp) -> Self {
+        Ts(jiff::Timestamp::from_microsecond(t.as_microsecond()).expect("in range"))
+    }
+}
+
+impl<'de> Deserialize<'de> for Ts {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        jiff::Timestamp::deserialize(d).map(Ts::micros)
     }
 }
 

@@ -1,7 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, type ReactNode } from 'react'
 import { NavLink } from 'react-router'
+import { useNightPalette } from '../night'
 import type { Queued } from '../outbox'
-import { useLiveUpdates, useOutbox, useOutboxWiring } from '../sync'
+import { invalidateRecords, useLiveUpdates, useOutbox, useOutboxWiring } from '../sync'
 import { useToast } from '../toast-context'
 
 const TABS = [
@@ -12,11 +14,21 @@ const TABS = [
 
 export function Layout({ children }: { children: ReactNode }) {
   const toast = useToast()
+  const qc = useQueryClient()
   const onDropped = useCallback(
-    (_: Queued, status: number) => toast({ message: `The server refused a queued entry (${status}). Please log it again.` }),
-    [toast],
+    (_: Queued, status: number, code?: string) => {
+      if (code === 'timer_already_running') {
+        // Someone else started one first: theirs is the timer now.
+        toast({ message: 'That timer was already running on another phone. Showing that one.' })
+        invalidateRecords(qc)
+        return
+      }
+      toast({ message: `The server refused a queued entry (${status}). Please log it again.` })
+    },
+    [toast, qc],
   )
   useOutboxWiring(onDropped)
+  useNightPalette()
   const live = useLiveUpdates()
   const box = useOutbox()
   const waiting = box.pending.length

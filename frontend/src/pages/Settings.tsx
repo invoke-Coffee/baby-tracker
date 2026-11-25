@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router'
 import { api, call, describe, type User } from '../api'
 import { deviceName } from '../device'
 import { ChildrenSettings } from '../components/ChildrenSettings'
+import { DeviceSettings } from '../components/DeviceSettings'
+import { HouseholdSettings } from '../components/HouseholdSettings'
 import { RecentlyDeleted } from '../components/RecentlyDeleted'
 import { meKey } from '../me'
 
@@ -12,6 +14,8 @@ export default function Settings({ me }: { me: User }) {
     <main className="page">
       <h1>Settings</h1>
       <ChildrenSettings me={me} />
+      <HouseholdSettings me={me} />
+      <DeviceSettings />
       <Account me={me} />
       <Password me={me} />
       <Sessions />

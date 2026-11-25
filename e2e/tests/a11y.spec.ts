@@ -1,0 +1,107 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { ensureChild, signedIn, stopTimers } from './helpers'
+
+async function axe(page: Page, what: string) {
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+  const found = r.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
+  expect(found, what).toEqual([])
+}
+
+test.beforeEach(async ({ request, baseURL }) => {
+  await stopTimers(request, baseURL!, await ensureChild(request, baseURL!))
+})
+
+for (const night of [false, true]) {
+  test(`every screen and sheet passes axe${night ? ' (night palette)' : ''}`, async ({ browser }) => {
+    const { ctx, page } = await signedIn(browser)
+    if (night) {
+      await page.evaluate(() => localStorage.setItem('night-palette', 'on'))
+      await page.reload()
+      await expect(page.locator('html[data-night]')).toHaveCount(1)
+    }
+    await expect(page.getByRole('button', { name: 'Feed' })).toBeVisible()
+    await axe(page, 'home')
+
+    const sheet = async (button: string, what: string, more?: () => Promise<void>) => {
+      await page.getByRole('button', { name: button, exact: true }).click()
+      await expect(page.locator('dialog[open]')).toBeVisible()
+      await more?.()
+      await axe(page, what)
+      await page.keyboard.press('Escape')
+      await expect(page.locator('dialog[open]')).toHaveCount(0)
+    }
+    await sheet('Diaper', 'diaper sheet', () => page.getByRole('button', { name: /Add details/ }).click())
+    await sheet('Feed', 'feed sheet')
+    await sheet('Feed', 'bottle', () => page.getByRole('tab', { name: 'Bottle' }).click())
+    await sheet('Feed', 'past feed', () => page.getByRole('button', { name: 'Log a past feed' }).click())
+    await sheet('Pump', 'pump sheet')
+
+    // With timers running: the banner and its controls.
+    await page.getByRole('button', { name: 'Sleep', exact: true }).click()
+    await page.getByRole('button', { name: 'Feed', exact: true }).click()
+    await page.getByRole('button', { name: /^Left/ }).click()
+    await expect(page.getByRole('region', { name: 'Running timers' }).getByText('Feeding · Left')).toBeVisible()
+    await axe(page, 'home with timers')
+
+    await page.getByRole('link', { name: 'Timeline' }).click()
+    await expect(page.locator('.entry').first()).toBeVisible()
+    await axe(page, 'timeline')
+    await page.locator('.entry:not([disabled])').first().click()
+    await expect(page.locator('dialog[open]')).toBeVisible()
+    await axe(page, 'edit sheet')
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('link', { name: 'Settings' }).click()
+    await expect(page.getByRole('heading', { name: 'Household settings' })).toBeVisible()
+    await axe(page, 'settings')
+    await ctx.close()
+  })
+}
+
+test('the sign-in page passes axe', async ({ browser }) => {
+  const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+  const page = await ctx.newPage()
+  await page.goto('/login')
+  await expect(page.getByRole('button', { name: /Sign in/ })).toBeVisible()
+  await axe(page, 'sign-in')
+  await ctx.close()
+})
+
+test('the back gesture closes a sheet and stays on the page', async ({ browser }) => {
+  const { ctx, page } = await signedIn(browser)
+  await page.getByRole('link', { name: 'Timeline' }).click()
+  await page.getByRole('link', { name: 'Home' }).click()
+  await page.getByRole('button', { name: 'Feed', exact: true }).click()
+  await expect(page.locator('dialog[open]')).toBeVisible()
+  await page.goBack()
+  await expect(page.locator('dialog[open]')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/$/)
+  // Closing with ✕ doesn't leave an extra history entry behind.
+  await page.getByRole('button', { name: 'Feed', exact: true }).click()
+  await page.getByRole('button', { name: 'Close' }).click()
+  await page.waitForTimeout(100)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/timeline$/)
+  await ctx.close()
+})
+
+test('opening a sheet responds within the INP budget (200 ms)', async ({ browser }) => {
+  const { ctx, page } = await signedIn(browser)
+  await page.evaluate(() => {
+    const w = window as unknown as { worst: number }
+    w.worst = 0
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) w.worst = Math.max(w.worst, e.duration)
+    }).observe({ type: 'event', durationThreshold: 16, buffered: true } as PerformanceObserverInit)
+  })
+  for (const b of ['Feed', 'Diaper', 'Pump']) {
+    await page.getByRole('button', { name: b, exact: true }).click()
+    await expect(page.locator('dialog[open]')).toBeVisible()
+    await page.keyboard.press('Escape')
+  }
+  await page.waitForTimeout(300)
+  const worst = await page.evaluate(() => (window as unknown as { worst: number }).worst)
+  expect(worst).toBeLessThan(200)
+  await ctx.close()
+})

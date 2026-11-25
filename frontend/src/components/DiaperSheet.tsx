@@ -89,7 +89,7 @@ export function DiaperForm({
         onSubmit(f)
       }}
     >
-      <fieldset className="chips" aria-label="Kind">
+      <fieldset className="chips caps" aria-label="Kind">
         {KINDS.map((k) => (
           <label key={k.kind} className={f.kind === k.kind ? 'chip on' : 'chip'}>
             <input type="radio" name="kind" checked={f.kind === k.kind} onChange={() => setF({ ...f, kind: k.kind })} />
@@ -116,7 +116,7 @@ export function DiaperForm({
           </fieldset>
           {f.color === 'pale' && <p className="notice">{PALE_NOTICE}</p>}
           {f.color === 'red' && <p className="notice">{RED_NOTICE}</p>}
-          <fieldset className="chips" aria-label="Consistency">
+          <fieldset className="chips caps" aria-label="Consistency">
             {CONSISTENCIES.map((c) => (
               <label key={c} className={f.consistency === c ? 'chip on' : 'chip'}>
                 <input

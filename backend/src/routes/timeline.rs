@@ -11,27 +11,42 @@ use super::{
 };
 use crate::{
     AppState,
-    db::{self, Ts, diapers::Diaper},
+    db::{
+        self, Ts,
+        diapers::Diaper,
+        feeds::Feed,
+        generic::{self as g, Record},
+        pumps::Pump,
+        sleeps::Sleep,
+    },
     domain::retention::TRASH_DAYS,
     error::{AppError, ErrorBody},
 };
 
-/// One timeline entry. `type` says which record `data` is.
+/// One timeline entry. `type` says which record `data` is; `at` is when it
+/// happened (a timer's start).
 #[derive(Serialize, utoipa::ToSchema)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Entry {
     Diaper { id: Uuid, at: Ts, data: Diaper },
+    Feed { id: Uuid, at: Ts, data: Feed },
+    Sleep { id: Uuid, at: Ts, data: Sleep },
+    Pump { id: Uuid, at: Ts, data: Pump },
 }
 
 impl Entry {
     fn key(&self) -> (Ts, Uuid) {
         match self {
-            Entry::Diaper { at, id, .. } => (*at, *id),
+            Entry::Diaper { at, id, .. }
+            | Entry::Feed { at, id, .. }
+            | Entry::Sleep { at, id, .. }
+            | Entry::Pump { at, id, .. } => (*at, *id),
         }
     }
 }
 
-/// Everything logged for a child, newest first. Diapers only, for now.
+/// Everything logged for a child, newest first, pumps included (they belong
+/// to the household).
 #[utoipa::path(operation_id = "timeline_timeline", get, path = "/api/v1/children/{id}/timeline", params(("id" = Uuid, Path), PageQuery),
     security(("session" = [])), responses((status = 200, body = Page<Entry>), (status = 404, body = ErrorBody)))]
 pub async fn timeline(
@@ -40,16 +55,41 @@ pub async fn timeline(
     Query(q): Query<PageQuery>,
 ) -> Result<Json<Page<Entry>>, AppError> {
     get_child(&state, id).await?;
-    let limit = q.limit();
-    let diapers = db::diapers::page(&state.pool, id, q.from, q.to, q.before()?, limit).await?;
-    let items: Vec<Entry> = diapers
+    let (p, limit, before) = (&state.pool, q.limit(), q.before()?);
+    // Each type's newest `limit` before the cursor; the merged top `limit` is
+    // then exactly the next page.
+    let c = Some(id);
+    let (diapers, feeds, sleeps, pumps) = tokio::try_join!(
+        db::diapers::page(p, id, q.from, q.to, before, limit),
+        g::page::<Feed>(p, c, q.from, q.to, before, limit),
+        g::page::<Sleep>(p, c, q.from, q.to, before, limit),
+        g::page::<Pump>(p, None, q.from, q.to, before, limit),
+    )?;
+    let mut items: Vec<Entry> = diapers
         .into_iter()
         .map(|d| Entry::Diaper {
             id: d.id,
             at: d.at,
             data: d,
         })
+        .chain(feeds.into_iter().map(|f| Entry::Feed {
+            id: f.id,
+            at: f.at(),
+            data: f,
+        }))
+        .chain(sleeps.into_iter().map(|s| Entry::Sleep {
+            id: s.id,
+            at: s.at(),
+            data: s,
+        }))
+        .chain(pumps.into_iter().map(|x| Entry::Pump {
+            id: x.id,
+            at: x.at(),
+            data: x,
+        }))
         .collect();
+    items.sort_by_key(|e| std::cmp::Reverse(e.key()));
+    items.truncate(limit as usize);
     let next_cursor = next_cursor(&items, limit, Entry::key);
     Ok(Json(Page { items, next_cursor }))
 }
@@ -63,20 +103,71 @@ pub enum Deleted {
         deleted_at: Ts,
         data: Diaper,
     },
+    Feed {
+        id: Uuid,
+        deleted_at: Ts,
+        data: Feed,
+    },
+    Sleep {
+        id: Uuid,
+        deleted_at: Ts,
+        data: Sleep,
+    },
+    Pump {
+        id: Uuid,
+        deleted_at: Ts,
+        data: Pump,
+    },
+}
+
+impl Deleted {
+    fn deleted_at(&self) -> Ts {
+        match self {
+            Deleted::Diaper { deleted_at, .. }
+            | Deleted::Feed { deleted_at, .. }
+            | Deleted::Sleep { deleted_at, .. }
+            | Deleted::Pump { deleted_at, .. } => *deleted_at,
+        }
+    }
+}
+
+fn gone<R: Record>(r: &R) -> Ts {
+    r.deleted_at().expect("trash rows are deleted")
 }
 
 /// Recently deleted: everything deleted in the last 30 days, newest first.
 #[utoipa::path(operation_id = "timeline_trash", get, path = "/api/v1/trash", security(("session" = [])), responses((status = 200, body = Vec<Deleted>)))]
 pub async fn trash(State(state): State<AppState>) -> Result<Json<Vec<Deleted>>, AppError> {
-    let diapers = db::diapers::trash(&state.pool, TRASH_DAYS).await?;
-    Ok(Json(
-        diapers
-            .into_iter()
-            .map(|d| Deleted::Diaper {
-                id: d.id,
-                deleted_at: d.deleted_at.expect("trash rows are deleted"),
-                data: d,
-            })
-            .collect(),
-    ))
+    let p = &state.pool;
+    let (diapers, feeds, sleeps, pumps) = tokio::try_join!(
+        db::diapers::trash(p, TRASH_DAYS),
+        g::trash::<Feed>(p, TRASH_DAYS),
+        g::trash::<Sleep>(p, TRASH_DAYS),
+        g::trash::<Pump>(p, TRASH_DAYS),
+    )?;
+    let mut items: Vec<Deleted> = diapers
+        .into_iter()
+        .map(|d| Deleted::Diaper {
+            id: d.id,
+            deleted_at: d.deleted_at.expect("deleted"),
+            data: d,
+        })
+        .chain(feeds.into_iter().map(|f| Deleted::Feed {
+            id: f.id,
+            deleted_at: gone(&f),
+            data: f,
+        }))
+        .chain(sleeps.into_iter().map(|s| Deleted::Sleep {
+            id: s.id,
+            deleted_at: gone(&s),
+            data: s,
+        }))
+        .chain(pumps.into_iter().map(|x| Deleted::Pump {
+            id: x.id,
+            deleted_at: gone(&x),
+            data: x,
+        }))
+        .collect();
+    items.sort_by_key(|d| std::cmp::Reverse(d.deleted_at()));
+    Ok(Json(items))
 }

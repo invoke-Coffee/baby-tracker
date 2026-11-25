@@ -55,3 +55,17 @@ export function describe(e: unknown): string {
       return e.message
   }
 }
+
+/** For paths built at run time (generic delete/restore across record types). */
+export async function send<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(path, {
+    method,
+    credentials: 'same-origin',
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  const text = await res.text()
+  const json = text ? JSON.parse(text) : undefined
+  if (!res.ok) throw new ApiError(res.status, json)
+  return json as T
+}
