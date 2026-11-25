@@ -182,6 +182,12 @@ const TABLES: &[Table] = &[
         order: "x.dated_at",
         cols: &[("date", "x.dated_at", T), ("title", "x.title", F), ("kind", "x.kind::text", F), ("link", "x.url", F), ("size_bytes", "x.size_bytes", F), ("note", "x.note", F)],
     },
+    Table {
+        name: "milestones",
+        from: "child_milestones cm JOIN milestones m ON m.id = cm.milestone_id WHERE cm.child_id = $CHILD",
+        order: "cm.achieved_on, m.typical_age_months, m.sort",
+        cols: &[("date", "cm.achieved_on::text", F), ("checklist_months", "m.typical_age_months", F), ("category", "m.category::text", F), ("milestone", "m.description", F), ("note", "cm.note", F)],
+    },
 ];
 
 /// The household zone, safe to put in SQL (it came from a valid IANA name).

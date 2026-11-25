@@ -1,7 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { api, call, describe } from '../api'
+import { api, call, describe, type User } from '../api'
+import { useAuthMethods } from '../auth-methods'
+import { assertionJson, passkeyProblem, passkeysSupported, requestOptions } from '../passkey'
 import { meKey } from '../me'
 import { Version } from '../Version'
 
@@ -12,13 +14,24 @@ export default function Login() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
 
+  const methods = useAuthMethods()
+  const signedIn = (user: User) => {
+    qc.setQueryData(meKey, user)
+    const from = (location.state as { from?: string } | null)?.from
+    navigate(from && from !== '/login' ? from : '/', { replace: true })
+  }
   const login = useMutation({
     mutationFn: () => call(api.POST('/api/v1/auth/login', { body: { username, password } })),
-    onSuccess: (user) => {
-      qc.setQueryData(meKey, user)
-      const from = (location.state as { from?: string } | null)?.from
-      navigate(from && from !== '/login' ? from : '/', { replace: true })
+    onSuccess: signedIn,
+  })
+  const passkey = useMutation({
+    mutationFn: async () => {
+      const ch = await call(api.POST('/api/v1/auth/passkeys/login/start'))
+      const cred = (await navigator.credentials.get({ publicKey: requestOptions(ch.options) })) as PublicKeyCredential | null
+      if (!cred) throw new DOMException('no credential', 'NotAllowedError')
+      return call(api.POST('/api/v1/auth/passkeys/login/finish', { body: { challenge_id: ch.challenge_id, credential: assertionJson(cred) } }))
     },
+    onSuccess: signedIn,
   })
 
   function submit(e: FormEvent) {
@@ -68,6 +81,18 @@ export default function Login() {
           {login.isPending ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
+      {methods.data?.passkeys && passkeysSupported() && (
+        <div className="stack passkey-login">
+          <button type="button" onClick={() => passkey.mutate()} disabled={passkey.isPending}>
+            {passkey.isPending ? 'Waiting for the passkey…' : 'Sign in with a passkey'}
+          </button>
+          {passkey.isError && (
+            <p role="alert" className="error">
+              {passkeyProblem(passkey.error) ?? describe(passkey.error)}
+            </p>
+          )}
+        </div>
+      )}
       <Version />
     </main>
   )

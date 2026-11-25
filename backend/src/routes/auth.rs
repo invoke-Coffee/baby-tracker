@@ -74,7 +74,27 @@ pub async fn login(
     };
 
     db::throttle::reset(&state.pool, &name).await?;
-    // Always a fresh session id at login.
+    sign_in(
+        &state,
+        user,
+        &headers,
+        ip,
+        jar,
+        json!({ "method": "password" }),
+    )
+    .await
+}
+
+/// Start a session for `user` (always a fresh id) and set its cookie. Every
+/// way of signing in ends here.
+pub(crate) async fn sign_in(
+    state: &AppState,
+    user: User,
+    headers: &HeaderMap,
+    ip: std::net::IpAddr,
+    jar: CookieJar,
+    details: serde_json::Value,
+) -> Result<(CookieJar, Json<User>), AppError> {
     let (token, id) = session::new_token();
     let mut tx = state.pool.begin().await?;
     db::sessions::create(
@@ -82,11 +102,11 @@ pub async fn login(
         &id,
         user.id,
         state.config.session_days,
-        user_agent(&headers).as_deref(),
+        user_agent(headers).as_deref(),
         ip,
     )
     .await?;
-    db::audit::log(&mut *tx, Some(user.id), Some(ip), "login", json!({})).await?;
+    db::audit::log(&mut *tx, Some(user.id), Some(ip), "login", details).await?;
     tx.commit().await?;
     Ok((
         jar.add(session::cookie(token, state.config.session_days)),

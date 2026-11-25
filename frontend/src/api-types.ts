@@ -112,6 +112,124 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["auth_methods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your passkeys. */
+        get: operations["passkeys_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/passkeys/login/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish signing in with a passkey. Sets the session cookie, as password sign-in does. */
+        post: operations["passkeys_login_finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/passkeys/login/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start signing in with a passkey. Counts towards the per-IP sign-in limit. */
+        post: operations["passkeys_login_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/passkeys/register/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish adding a passkey. */
+        post: operations["passkeys_register_finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/passkeys/register/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start adding a passkey for yourself. */
+        post: operations["passkeys_register_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/passkeys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove one of your passkeys. (Remove it from the phone's password manager too.) */
+        delete: operations["passkeys_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/sessions": {
         parameters: {
             query?: never;
@@ -235,6 +353,41 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/children/{id}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The child's milestones, age and checklists. */
+        get: operations["milestones_for_child"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/children/{id}/milestones/{milestone_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a milestone reached (or change its date or note). */
+        put: operations["milestones_mark"];
+        post?: never;
+        /** Remove a mark. The history keeps what it was. */
+        delete: operations["milestones_unmark"];
         options?: never;
         head?: never;
         patch?: never;
@@ -880,6 +1033,23 @@ export interface paths {
         patch: operations["medications_update"];
         trace?: never;
     };
+    "/api/v1/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The reference list. */
+        get: operations["milestones_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/milk-stash": {
         parameters: {
             query?: never;
@@ -1389,6 +1559,16 @@ export interface components {
         };
         /** @enum {string} */
         Bucket: "day" | "week";
+        /**
+         * @description A challenge for the browser: pass `options` to `navigator.credentials`
+         *     (`create` or `get`), then send the answer back with `challenge_id`.
+         */
+        Challenge: {
+            /** Format: uuid */
+            challenge_id: string;
+            /** @description WebAuthn options as JSON, binary fields in base64url. */
+            options: unknown;
+        };
         /** @description One change to the stash. */
         Change: {
             at: components["schemas"]["Ts"];
@@ -1422,6 +1602,50 @@ export interface components {
             name: string;
             sex: components["schemas"]["Sex"];
             updated_at: components["schemas"]["Ts"];
+        };
+        /** @description A milestone with this child's mark, if any. */
+        ChildMilestone: {
+            /** @description `YYYY-MM-DD`, when it's marked. */
+            achieved_on?: string | null;
+            category: components["schemas"]["MilestoneCategory"];
+            description: string;
+            /** Format: uuid */
+            id: string;
+            key: string;
+            note?: string | null;
+            /** Format: int32 */
+            typical_age_months: number;
+        };
+        /** @description The child's age and every milestone with its mark. */
+        ChildMilestones: {
+            /** Format: int64 */
+            age_days: number;
+            /**
+             * Format: int32
+             * @description Whole months, from the corrected age when there is one.
+             */
+            age_months: number;
+            /** @description Birth date in the household's time zone, `YYYY-MM-DD`. */
+            born_on: string;
+            /**
+             * Format: int64
+             * @description Only for a baby born before 37 weeks, until two years old.
+             */
+            corrected_age_days?: number | null;
+            /**
+             * Format: int32
+             * @description The checklist due by now (months), if any yet.
+             */
+            current?: number | null;
+            milestones: components["schemas"]["ChildMilestone"][];
+            /**
+             * Format: int32
+             * @description The next checklist (months), if any.
+             */
+            next?: number | null;
+            source?: string | null;
+            /** @description Today in the household's time zone, `YYYY-MM-DD`. */
+            today: string;
         };
         /**
          * @description `pale` covers pale, white and clay-coloured stool (see the stool colour card).
@@ -1975,9 +2199,20 @@ export interface components {
         Kind: "wet" | "dirty" | "both";
         /** @enum {string} */
         LengthUnit: "cm" | "in";
+        LoginFinish: {
+            /** Format: uuid */
+            challenge_id: string;
+            /** @description The `PublicKeyCredential` from `navigator.credentials.get`, binary fields in base64url. */
+            credential: unknown;
+        };
         LoginRequest: {
             password: string;
             username: string;
+        };
+        MarkBody: {
+            /** @description `YYYY-MM-DD`: not before the birth date, not after today. */
+            achieved_on: string;
+            note?: string | null;
         };
         Measurement: {
             /**
@@ -2049,6 +2284,23 @@ export interface components {
         };
         /** @enum {string} */
         Method: "rectal" | "armpit" | "ear" | "forehead";
+        /** @description The ways to sign in on this server. Public, for the sign-in screen. */
+        Methods: {
+            passkeys: boolean;
+            password: boolean;
+        };
+        /** @description A reference milestone: most children do it by `typical_age_months`. */
+        Milestone: {
+            category: components["schemas"]["MilestoneCategory"];
+            description: string;
+            /** Format: uuid */
+            id: string;
+            key: string;
+            /** Format: int32 */
+            typical_age_months: number;
+        };
+        /** @enum {string} */
+        MilestoneCategory: "social" | "language" | "cognitive" | "movement";
         /** @enum {string} */
         MilkType: "breast_milk" | "formula";
         Page_Appointment: {
@@ -2360,6 +2612,14 @@ export interface components {
             }[];
             next_cursor?: string | null;
         };
+        /** @description A passkey as the owner sees it in Settings. The key itself never leaves the server. */
+        PasskeyInfo: {
+            created_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id: string;
+            last_used_at?: components["schemas"]["Ts"] | null;
+            name: string;
+        };
         Percentiles: {
             /** @description Ages are corrected (born before 37 weeks and younger than 24 months now). */
             corrected: boolean;
@@ -2449,6 +2709,16 @@ export interface components {
             options?: Record<string, never> | null;
             result_kind: components["schemas"]["ResultKind"];
             unit?: string | null;
+        };
+        RegisterFinish: {
+            /** Format: uuid */
+            challenge_id: string;
+            /** @description The `PublicKeyCredential` from `navigator.credentials.create`, binary fields in base64url. */
+            credential: unknown;
+        };
+        RegisterStart: {
+            /** @description What to call it, e.g. "Sam's iPhone". 1 to 60 characters. */
+            name: string;
         };
         /** @enum {string} */
         ResultKind: "number" | "pass_fail" | "score";
@@ -3367,6 +3637,231 @@ export interface operations {
             };
         };
     };
+    auth_methods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Methods"];
+                };
+            };
+        };
+    };
+    passkeys_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyInfo"][];
+                };
+            };
+        };
+    };
+    passkeys_login_finish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginFinish"];
+            };
+        };
+        responses: {
+            /** @description Signed in; cookie set */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            /** @description passkey_failed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    passkeys_login_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Challenge"];
+                };
+            };
+            /** @description feature_disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description too_many_requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    passkeys_register_finish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterFinish"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyInfo"];
+                };
+            };
+            /** @description passkey_failed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description passkey_exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    passkeys_register_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterStart"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Challenge"];
+                };
+            };
+            /** @description feature_disabled: APP_ORIGIN can't be a relying party */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description too_many_passkeys */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    passkeys_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     auth_sessions: {
         parameters: {
             query?: {
@@ -3703,6 +4198,103 @@ export interface operations {
                     "application/json": unknown;
                     "application/zip": number[];
                 };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    milestones_for_child: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildMilestones"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    milestones_mark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                milestone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkBody"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    milestones_unmark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                milestone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             404: {
                 headers: {
@@ -5727,6 +6319,34 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    milestones_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Milestone"][];
+                };
+            };
+            /** @description feature_disabled */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

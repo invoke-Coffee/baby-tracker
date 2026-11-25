@@ -9,7 +9,9 @@ pub mod export;
 pub mod feeds;
 pub mod growth;
 pub mod meds;
+pub mod milestones;
 pub mod page;
+pub mod passkeys;
 pub mod pumps;
 pub mod record;
 pub mod settings;
@@ -26,7 +28,7 @@ use axum::{
     Json, Router,
     extract::State,
     middleware,
-    routing::{any, delete, get, patch, post},
+    routing::{any, delete, get, patch, post, put},
 };
 use serde::Serialize;
 use utoipa::{
@@ -42,6 +44,9 @@ pub const PUBLIC: &[(&str, &str)] = &[
     ("get", "/healthz"),
     ("get", "/api/v1/version"),
     ("post", "/api/v1/auth/login"),
+    ("get", "/api/v1/auth/methods"),
+    ("post", "/api/v1/auth/passkeys/login/start"),
+    ("post", "/api/v1/auth/passkeys/login/finish"),
 ];
 
 #[derive(OpenApi)]
@@ -51,6 +56,8 @@ pub const PUBLIC: &[(&str, &str)] = &[
     paths(
         healthz, version,
         auth::login, auth::logout, auth::me, auth::sessions, auth::delete_session, auth::revoke_others,
+        passkeys::methods, passkeys::list, passkeys::register_start, passkeys::register_finish, passkeys::delete,
+        passkeys::login_start, passkeys::login_finish,
         users::list, users::create, users::update,
         children::list, children::create, children::get, children::update, children::status,
         diapers::list, diapers::create, diapers::update, diapers::delete, diapers::restore,
@@ -63,6 +70,7 @@ pub const PUBLIC: &[(&str, &str)] = &[
         meds::list, meds::create, meds::update, meds::list_doses, meds::give, meds::get_dose, meds::update_dose, meds::delete_dose, meds::restore_dose,
         growth::list, growth::create, growth::get, growth::update, growth::delete, growth::restore, growth::percentiles,
         export::export,
+        milestones::list, milestones::for_child, milestones::mark, milestones::unmark,
         summary::summary,
         stash::get, stash::adjust, stash::delete, stash::restore,
         documents::list, documents::create, documents::file, documents::get, documents::update, documents::delete, documents::restore,
@@ -137,6 +145,16 @@ pub fn api(state: AppState) -> Router {
     let protected = Router::new()
         .route("/api/v1/auth/logout", post(auth::logout))
         .route("/api/v1/auth/me", get(auth::me))
+        .route("/api/v1/auth/passkeys", get(passkeys::list))
+        .route("/api/v1/auth/passkeys/{id}", delete(passkeys::delete))
+        .route(
+            "/api/v1/auth/passkeys/register/start",
+            post(passkeys::register_start),
+        )
+        .route(
+            "/api/v1/auth/passkeys/register/finish",
+            post(passkeys::register_finish),
+        )
         .route("/api/v1/auth/sessions", get(auth::sessions))
         .route("/api/v1/auth/sessions/{id}", delete(auth::delete_session))
         .route(
@@ -318,6 +336,15 @@ pub fn api(state: AppState) -> Router {
             get(settings::get).patch(settings::update),
         )
         .route("/api/v1/trash", get(timeline::trash))
+        .route("/api/v1/milestones", get(milestones::list))
+        .route(
+            "/api/v1/children/{id}/milestones",
+            get(milestones::for_child),
+        )
+        .route(
+            "/api/v1/children/{id}/milestones/{milestone_id}",
+            put(milestones::mark).delete(milestones::unmark),
+        )
         .route("/api/v1/events", get(crate::events::stream))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),
@@ -328,6 +355,15 @@ pub fn api(state: AppState) -> Router {
         .route("/healthz", get(healthz))
         .route("/api/v1/version", get(version))
         .route("/api/v1/auth/login", post(auth::login))
+        .route("/api/v1/auth/methods", get(passkeys::methods))
+        .route(
+            "/api/v1/auth/passkeys/login/start",
+            post(passkeys::login_start),
+        )
+        .route(
+            "/api/v1/auth/passkeys/login/finish",
+            post(passkeys::login_finish),
+        )
         .merge(protected)
         .route("/api/{*rest}", any(api_not_found))
         .layer(middleware::from_fn_with_state(

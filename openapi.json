@@ -6,7 +6,7 @@
     "license": {
       "name": ""
     },
-    "version": "0.11.0"
+    "version": "0.14.0"
   },
   "paths": {
     "/api/v1/appointments": {
@@ -443,6 +443,290 @@
             }
           },
           "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/methods": {
+      "get": {
+        "tags": [
+          "passkeys"
+        ],
+        "operationId": "auth_methods",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Methods"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/passkeys": {
+      "get": {
+        "tags": [
+          "passkeys"
+        ],
+        "summary": "Your passkeys.",
+        "operationId": "passkeys_list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PasskeyInfo"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/passkeys/login/finish": {
+      "post": {
+        "tags": [
+          "passkeys"
+        ],
+        "summary": "Finish signing in with a passkey. Sets the session cookie, as password sign-in does.",
+        "operationId": "passkeys_login_finish",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginFinish"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in; cookie set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "passkey_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/passkeys/login/start": {
+      "post": {
+        "tags": [
+          "passkeys"
+        ],
+        "summary": "Start signing in with a passkey. Counts towards the per-IP sign-in limit.",
+        "operationId": "passkeys_login_start",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Challenge"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "feature_disabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "too_many_requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/passkeys/register/finish": {
+      "post": {
+        "tags": [
+          "passkeys"
+        ],
+        "summary": "Finish adding a passkey.",
+        "operationId": "passkeys_register_finish",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterFinish"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyInfo"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "passkey_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "passkey_exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/passkeys/register/start": {
+      "post": {
+        "tags": [
+          "passkeys"
+        ],
+        "summary": "Start adding a passkey for yourself.",
+        "operationId": "passkeys_register_start",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Challenge"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "feature_disabled: APP_ORIGIN can't be a relying party",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "too_many_passkeys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/passkeys/{id}": {
+      "delete": {
+        "tags": [
+          "passkeys"
+        ],
+        "summary": "Remove one of your passkeys. (Remove it from the phone's password manager too.)",
+        "operationId": "passkeys_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1030,6 +1314,160 @@
               }
             }
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/milestones": {
+      "get": {
+        "tags": [
+          "milestones"
+        ],
+        "summary": "The child's milestones, age and checklists.",
+        "operationId": "milestones_for_child",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildMilestones"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/milestones/{milestone_id}": {
+      "put": {
+        "tags": [
+          "milestones"
+        ],
+        "summary": "Mark a milestone reached (or change its date or note).",
+        "operationId": "milestones_mark",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "milestone_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "milestones"
+        ],
+        "summary": "Remove a mark. The history keeps what it was.",
+        "operationId": "milestones_unmark",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "milestone_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
           "404": {
             "content": {
               "application/json": {
@@ -4529,6 +4967,44 @@
         ]
       }
     },
+    "/api/v1/milestones": {
+      "get": {
+        "tags": [
+          "milestones"
+        ],
+        "summary": "The reference list.",
+        "operationId": "milestones_list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Milestone"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "feature_disabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/api/v1/milk-stash": {
       "get": {
         "tags": [
@@ -6740,6 +7216,23 @@
           "week"
         ]
       },
+      "Challenge": {
+        "type": "object",
+        "description": "A challenge for the browser: pass `options` to `navigator.credentials`\n(`create` or `get`), then send the answer back with `challenge_id`.",
+        "required": [
+          "challenge_id",
+          "options"
+        ],
+        "properties": {
+          "challenge_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "options": {
+            "description": "WebAuthn options as JSON, binary fields in base64url."
+          }
+        }
+      },
       "Change": {
         "type": "object",
         "description": "One change to the stash.",
@@ -6820,6 +7313,115 @@
           },
           "updated_at": {
             "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
+      "ChildMilestone": {
+        "type": "object",
+        "description": "A milestone with this child's mark, if any.",
+        "required": [
+          "id",
+          "key",
+          "category",
+          "description",
+          "typical_age_months"
+        ],
+        "properties": {
+          "achieved_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`YYYY-MM-DD`, when it's marked."
+          },
+          "category": {
+            "$ref": "#/components/schemas/MilestoneCategory"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "typical_age_months": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ChildMilestones": {
+        "type": "object",
+        "description": "The child's age and every milestone with its mark.",
+        "required": [
+          "born_on",
+          "today",
+          "age_days",
+          "age_months",
+          "milestones"
+        ],
+        "properties": {
+          "age_days": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "age_months": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Whole months, from the corrected age when there is one."
+          },
+          "born_on": {
+            "type": "string",
+            "description": "Birth date in the household's time zone, `YYYY-MM-DD`."
+          },
+          "corrected_age_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Only for a baby born before 37 weeks, until two years old."
+          },
+          "current": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The checklist due by now (months), if any yet."
+          },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChildMilestone"
+            }
+          },
+          "next": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The next checklist (months), if any."
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "today": {
+            "type": "string",
+            "description": "Today in the household's time zone, `YYYY-MM-DD`."
           }
         }
       },
@@ -8761,6 +9363,22 @@
           "in"
         ]
       },
+      "LoginFinish": {
+        "type": "object",
+        "required": [
+          "challenge_id",
+          "credential"
+        ],
+        "properties": {
+          "challenge_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "credential": {
+            "description": "The `PublicKeyCredential` from `navigator.credentials.get`, binary fields in base64url."
+          }
+        }
+      },
       "LoginRequest": {
         "type": "object",
         "required": [
@@ -8773,6 +9391,24 @@
           },
           "username": {
             "type": "string"
+          }
+        }
+      },
+      "MarkBody": {
+        "type": "object",
+        "required": [
+          "achieved_on"
+        ],
+        "properties": {
+          "achieved_on": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`: not before the birth date, not after today."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -9006,6 +9642,61 @@
           "armpit",
           "ear",
           "forehead"
+        ]
+      },
+      "Methods": {
+        "type": "object",
+        "description": "The ways to sign in on this server. Public, for the sign-in screen.",
+        "required": [
+          "password",
+          "passkeys"
+        ],
+        "properties": {
+          "passkeys": {
+            "type": "boolean"
+          },
+          "password": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Milestone": {
+        "type": "object",
+        "description": "A reference milestone: most children do it by `typical_age_months`.",
+        "required": [
+          "id",
+          "key",
+          "category",
+          "description",
+          "typical_age_months"
+        ],
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/MilestoneCategory"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string"
+          },
+          "typical_age_months": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "MilestoneCategory": {
+        "type": "string",
+        "enum": [
+          "social",
+          "language",
+          "cognitive",
+          "movement"
         ]
       },
       "MilkType": {
@@ -10254,6 +10945,37 @@
           }
         }
       },
+      "PasskeyInfo": {
+        "type": "object",
+        "description": "A passkey as the owner sees it in Settings. The key itself never leaves the server.",
+        "required": [
+          "id",
+          "name",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_used_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "Percentiles": {
         "type": "object",
         "required": [
@@ -10518,6 +11240,34 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "RegisterFinish": {
+        "type": "object",
+        "required": [
+          "challenge_id",
+          "credential"
+        ],
+        "properties": {
+          "challenge_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "credential": {
+            "description": "The `PublicKeyCredential` from `navigator.credentials.create`, binary fields in base64url."
+          }
+        }
+      },
+      "RegisterStart": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What to call it, e.g. \"Sam's iPhone\". 1 to 60 characters."
           }
         }
       },

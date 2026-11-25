@@ -43,6 +43,9 @@ pub enum AppError {
     },
     #[error("this feature is turned off in Settings")]
     FeatureDisabled,
+    /// 401: the passkey's answer didn't check out (or its challenge expired).
+    #[error("the passkey wasn't accepted; try again")]
+    PasskeyFailed,
     #[error("the file is larger than {max_mb} MB")]
     TooLarge { max_mb: usize },
     #[error("uploads can't be saved right now")]
@@ -79,6 +82,7 @@ impl AppError {
             OriginMismatch => (StatusCode::FORBIDDEN, "origin_mismatch", json!({})),
             NotFound => (StatusCode::NOT_FOUND, "not_found", json!({})),
             FeatureDisabled => (StatusCode::NOT_FOUND, "feature_disabled", json!({})),
+            PasskeyFailed => (StatusCode::UNAUTHORIZED, "passkey_failed", json!({})),
             InvalidBody(_) => (StatusCode::BAD_REQUEST, "invalid_body", json!({})),
             Validation(fields) => (
                 StatusCode::UNPROCESSABLE_ENTITY,

@@ -16,6 +16,7 @@ const Health = lazy(() => import('./pages/Health'))
 const Visit = lazy(() => import('./pages/Visit'))
 const Summary = lazy(() => import('./pages/Summary'))
 const Stash = lazy(() => import('./pages/Stash'))
+const Milestones = lazy(() => import('./pages/Milestones'))
 const TestTypePage = lazy(() => import('./pages/TestTypePage'))
 
 const queryClient = new QueryClient({
@@ -53,6 +54,14 @@ export default function App() {
               element={signedIn(() => (
                 <Suspense fallback={<p className="center muted">Loading…</p>}>
                   <Summary />
+                </Suspense>
+              ))}
+            />
+            <Route
+              path="/health/milestones"
+              element={signedIn(() => (
+                <Suspense fallback={<p className="center muted">Loading…</p>}>
+                  <Milestones />
                 </Suspense>
               ))}
             />

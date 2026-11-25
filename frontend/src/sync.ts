@@ -9,7 +9,7 @@ let dropped: (q: Queued, status: number, code?: string) => void = () => {}
 
 /** Everything a care-record change can affect. */
 export function invalidateRecords(qc: QueryClient) {
-  for (const key of ['status', 'timeline', 'trash', 'percentiles', 'visit', 'visits', 'test-results', 'documents', 'stash', 'summary']) qc.invalidateQueries({ queryKey: [key] })
+  for (const key of ['status', 'timeline', 'trash', 'percentiles', 'visit', 'visits', 'test-results', 'documents', 'stash', 'summary', 'milestones']) qc.invalidateQueries({ queryKey: [key] })
 }
 
 export const outbox = new Outbox(

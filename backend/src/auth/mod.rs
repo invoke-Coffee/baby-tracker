@@ -1,5 +1,6 @@
 //! Authentication: the session middleware, the Origin check, and the current user.
 
+pub mod passkeys;
 pub mod password;
 pub mod session;
 pub mod throttle;

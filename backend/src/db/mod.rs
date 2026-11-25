@@ -9,6 +9,8 @@ pub mod feeds;
 pub mod generic;
 pub mod measurements;
 pub mod medications;
+pub mod milestones;
+pub mod passkeys;
 pub mod pumps;
 pub mod records;
 pub mod sessions;
