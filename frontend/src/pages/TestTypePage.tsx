@@ -107,7 +107,7 @@ function ReadingChart({ r, items, byAge }: { r: Reading; items: TestResult[]; by
             <XAxis
               type="number"
               dataKey="x"
-              domain={byAge ? [0, 'dataMax + 12'] : ['dataMin', 'dataMax']}
+              domain={byAge ? [(min: number) => Math.max(0, min - 6), 'dataMax + 6'] : ['dataMin', 'dataMax']}
               tickFormatter={(x) => (byAge ? `${x} h` : day(new Date(Number(x)).toISOString()))}
               {...AXIS}
             />

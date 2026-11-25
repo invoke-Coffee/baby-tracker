@@ -22,11 +22,25 @@ export function ageLabel(days: number, span: number): string {
   return `${Math.round(days / 30.4375)} mo`
 }
 
-/** Evenly spaced ticks: every week, two weeks, month or two months. */
-export function ageTicks(max: number): number[] {
-  const step = max <= 70 ? 7 : max <= 130 ? 14 : max <= 400 ? 30.4375 : 60.875
+/**
+ * The age range a growth chart shows: the measurements, padded a little on
+ * each side (a week, or a tenth of the span), within the WHO curves. With no
+ * measurements, all of the curves.
+ */
+export function ageWindow(ages: number[], max: number): [number, number] {
+  if (ages.length === 0) return [0, max]
+  const lo = Math.min(...ages)
+  const hi = Math.max(...ages)
+  const pad = Math.max(7, (hi - lo) / 10)
+  return [Math.max(0, Math.floor(lo - pad)), Math.min(max, Math.ceil(hi + pad))]
+}
+
+/** Evenly spaced ticks inside the window: every week, two weeks, month or two months. */
+export function ageTicks(lo: number, hi: number): number[] {
+  const span = hi - lo
+  const step = span <= 70 ? 7 : span <= 130 ? 14 : span <= 400 ? 30.4375 : 60.875
   const out: number[] = []
-  for (let a = 0; a <= max; a += step) out.push(Math.round(a))
+  for (let a = Math.ceil(lo / step) * step; a <= hi; a += step) out.push(Math.round(a))
   return out
 }
 

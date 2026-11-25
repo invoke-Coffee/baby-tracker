@@ -10,7 +10,7 @@ import { Sheet } from '../components/Sheet'
 import { AppointmentForm, TestResultForm } from '../components/VisitForms'
 import { DocumentForm, DocumentList } from '../components/Documents'
 import { EditRecord } from '../components/EditRecord'
-import { ageLabel, ageTicks, chartUnit, percentileText } from '../growth'
+import { ageLabel, ageTicks, ageWindow, chartUnit, percentileText } from '../growth'
 import { describeTestResult, MEASURES, measureValue, type Entry, type Percentiles, type TestResult } from '../records'
 import { useFmt, useSettings, useTestTypes } from '../settings'
 import { useResultActions } from '../visits'
@@ -228,8 +228,15 @@ function GrowthChart({ s, corrected, fmt }: { s: Percentiles['series'][number]; 
   const label = MEASURES.find((m) => m.type === s.type)!.label
   const u = chartUnit(s.type, fmt.weight, fmt.length)
   const max = s.bands.at(-1)?.age_days ?? 183
-  const bands = s.bands.map((b) => ({ age: b.age_days, p3: u.from(b.p3), p15: u.from(b.p15), p50: u.from(b.p50), p85: u.from(b.p85), p97: u.from(b.p97) }))
   const pts = s.points.filter((x) => x.reading_age_days >= 0 && x.reading_age_days <= max)
+  // Zoomed to the measurements. The curves keep one point either side of the
+  // window so their lines reach its edges; the axis clips them there.
+  const [lo, hi] = ageWindow(pts.map((x) => x.reading_age_days), max)
+  const first = Math.max(0, s.bands.findLastIndex((b) => b.age_days <= lo))
+  const last = s.bands.findIndex((b) => b.age_days >= hi)
+  const bands = s.bands
+    .slice(first, last < 0 ? undefined : last + 1)
+    .map((b) => ({ age: b.age_days, p3: u.from(b.p3), p15: u.from(b.p15), p50: u.from(b.p50), p85: u.from(b.p85), p97: u.from(b.p97) }))
   const dot = (src: 'doctor' | 'home') => pts.filter((x) => x.source === src).map((x) => ({ age: x.reading_age_days, y: u.from(x.value), raw: x.value, pct: x.percentile }))
   const latest = s.points.at(-1)
   const summary = latest
@@ -248,16 +255,17 @@ function GrowthChart({ s, corrected, fmt }: { s: Percentiles['series'][number]; 
             <XAxis
               type="number"
               dataKey="age"
-              domain={[0, max]}
-              ticks={ageTicks(max)}
-              tickFormatter={(d) => ageLabel(d, max)}
+              domain={[lo, hi]}
+              allowDataOverflow
+              ticks={ageTicks(lo, hi)}
+              tickFormatter={(d) => ageLabel(d, hi - lo)}
               {...AXIS}
               label={corrected ? { value: 'corrected age', position: 'insideBottomRight', offset: -2, fill: 'var(--muted)', fontSize: 11 } : undefined}
             />
             <YAxis type="number" domain={['auto', 'auto']} unit={` ${u.unit}`} width={60} {...AXIS} />
             <Tooltip
               {...TIP}
-              labelFormatter={(d) => `${corrected ? 'Corrected age' : 'Age'} ${ageLabel(Number(d), max)}`}
+              labelFormatter={(d) => `${corrected ? 'Corrected age' : 'Age'} ${ageLabel(Number(d), hi - lo)}`}
               formatter={(v, n, item) => {
                 const raw = (item?.payload as { raw?: number } | undefined)?.raw
                 return raw != null ? [`${measureValue(s.type, raw, fmt)} (${percentileText((item!.payload as { pct: number | null }).pct)})`, n] : [`${Number(v).toFixed(1)} ${u.unit}`, n]

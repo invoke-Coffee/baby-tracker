@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { ageLabel, ageTicks, chartUnit, ordinal, percentileText } from './growth'
+import { ageLabel, ageTicks, ageWindow, chartUnit, ordinal, percentileText } from './growth'
 
 it('writes percentiles plainly', () => {
   expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 50, 97].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '23rd', '50th', '97th'])
@@ -12,8 +12,19 @@ it('writes percentiles plainly', () => {
 it('labels ages in weeks, then months', () => {
   expect(ageLabel(28, 100)).toBe('4 wk')
   expect(ageLabel(183, 300)).toBe('6 mo')
-  expect(ageTicks(63)).toEqual([0, 7, 14, 21, 28, 35, 42, 49, 56, 63])
-  expect(ageTicks(365).slice(0, 3)).toEqual([0, 30, 61])
+  expect(ageTicks(0, 63)).toEqual([0, 7, 14, 21, 28, 35, 42, 49, 56, 63])
+  expect(ageTicks(0, 365).slice(0, 3)).toEqual([0, 30, 61])
+  expect(ageTicks(10, 40)).toEqual([14, 21, 28, 35])
+})
+
+it('fits the chart to the measurements', () => {
+  expect(ageWindow([], 183)).toEqual([0, 183])
+  // One reading: a week either side.
+  expect(ageWindow([30], 183)).toEqual([23, 37])
+  // Birth to two months: a week before birth is cut at 0.
+  expect(ageWindow([0, 14, 60], 183)).toEqual([0, 67])
+  // A year of readings: a tenth of the span either side, within the curves.
+  expect(ageWindow([100, 465], 500)).toEqual([63, 500])
 })
 
 it('draws weight in kg or lb, length in cm or in', () => {
