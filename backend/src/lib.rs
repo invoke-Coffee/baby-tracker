@@ -31,11 +31,17 @@ pub struct AppState {
     pub events: events::Bus,
     /// `None` when `APP_ORIGIN` can't be a passkey relying party.
     pub passkeys: Option<Arc<auth::passkeys::Passkeys>>,
+    /// `None` unless `OIDC_ISSUER_URL` is set.
+    pub oidc: Option<Arc<auth::oidc::Oidc>>,
 }
 
 impl AppState {
     pub fn new(pool: PgPool, config: Config) -> Self {
         let passkeys = auth::passkeys::Passkeys::new(&config.app_origin).map(Arc::new);
+        let oidc = config
+            .oidc
+            .clone()
+            .map(|c| Arc::new(auth::oidc::Oidc::new(c)));
         Self {
             pool,
             config: Arc::new(config),
@@ -43,6 +49,7 @@ impl AppState {
             login_limiter: Arc::new(IpLimiter::new(20, Duration::from_secs(300))),
             events: events::bus(),
             passkeys,
+            oidc,
         }
     }
 }

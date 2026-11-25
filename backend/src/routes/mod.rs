@@ -10,6 +10,7 @@ pub mod feeds;
 pub mod growth;
 pub mod meds;
 pub mod milestones;
+pub mod oidc;
 pub mod page;
 pub mod passkeys;
 pub mod pumps;
@@ -47,6 +48,8 @@ pub const PUBLIC: &[(&str, &str)] = &[
     ("get", "/api/v1/auth/methods"),
     ("post", "/api/v1/auth/passkeys/login/start"),
     ("post", "/api/v1/auth/passkeys/login/finish"),
+    ("get", "/api/v1/auth/oidc/start"),
+    ("get", "/api/v1/auth/oidc/callback"),
 ];
 
 #[derive(OpenApi)]
@@ -58,6 +61,7 @@ pub const PUBLIC: &[(&str, &str)] = &[
         auth::login, auth::logout, auth::me, auth::sessions, auth::delete_session, auth::revoke_others,
         passkeys::methods, passkeys::list, passkeys::register_start, passkeys::register_finish, passkeys::delete,
         passkeys::login_start, passkeys::login_finish,
+        oidc::start, oidc::callback, oidc::link, oidc::identities, oidc::unlink,
         users::list, users::create, users::update,
         children::list, children::create, children::get, children::update, children::status,
         diapers::list, diapers::create, diapers::update, diapers::delete, diapers::restore,
@@ -146,6 +150,9 @@ pub fn api(state: AppState) -> Router {
         .route("/api/v1/auth/logout", post(auth::logout))
         .route("/api/v1/auth/me", get(auth::me))
         .route("/api/v1/auth/passkeys", get(passkeys::list))
+        .route("/api/v1/auth/oidc/link", post(oidc::link))
+        .route("/api/v1/auth/oidc/identities", get(oidc::identities))
+        .route("/api/v1/auth/oidc/identities/{id}", delete(oidc::unlink))
         .route("/api/v1/auth/passkeys/{id}", delete(passkeys::delete))
         .route(
             "/api/v1/auth/passkeys/register/start",
@@ -356,6 +363,8 @@ pub fn api(state: AppState) -> Router {
         .route("/api/v1/version", get(version))
         .route("/api/v1/auth/login", post(auth::login))
         .route("/api/v1/auth/methods", get(passkeys::methods))
+        .route("/api/v1/auth/oidc/start", get(oidc::start))
+        .route("/api/v1/auth/oidc/callback", get(oidc::callback))
         .route(
             "/api/v1/auth/passkeys/login/start",
             post(passkeys::login_start),

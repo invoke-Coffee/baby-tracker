@@ -50,6 +50,12 @@ export function describe(e: unknown): string {
       return 'That passkey wasn’t accepted. Try again, or sign in with your password.'
     case 'passkey_exists':
       return 'That passkey is added already.'
+    case 'password_disabled':
+      return 'Password sign-in is turned off here. Use the sign-in button below.'
+    case 'oidc_unavailable':
+      return 'The sign-in provider can’t be reached right now.'
+    case 'last_sign_in_method':
+      return 'This is your only way to sign in. Add a password or a passkey first.'
     case 'login_throttled':
     case 'too_many_requests':
       return `Too many tries. Wait ${e.retryAfter ?? 'a few'} seconds and try again.`

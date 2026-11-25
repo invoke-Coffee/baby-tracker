@@ -7,6 +7,7 @@ pub mod diapers;
 pub mod documents;
 pub mod feeds;
 pub mod generic;
+pub mod identities;
 pub mod measurements;
 pub mod medications;
 pub mod milestones;

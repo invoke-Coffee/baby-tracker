@@ -180,7 +180,13 @@ async fn finish_login(t: &T, ch: &Value, cred: Value) -> (u16, Value, Option<Str
 async fn register_then_sign_in_with_a_passkey() {
     let Some(t) = setup().await else { return };
     let (s, m, _) = req("GET", "/api/v1/auth/methods").send(&t).await;
-    assert_eq!((s, m), (200, json!({"password": true, "passkeys": true})));
+    assert_eq!(
+        (s, m),
+        (
+            200,
+            json!({"password": true, "passkeys": true, "oidc": null})
+        )
+    );
     let admin = login(&t, "admin", ADMIN_PW).await;
 
     // Signed-in only, and a name is needed.

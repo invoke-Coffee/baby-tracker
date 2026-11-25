@@ -74,6 +74,14 @@ pub async fn login(
     };
 
     db::throttle::reset(&state.pool, &name).await?;
+    if state
+        .oidc
+        .as_ref()
+        .is_some_and(|o| o.config.disable_password)
+        && !db::identities::is_first_admin(&state.pool, user.id).await?
+    {
+        return Err(AppError::PasswordDisabled);
+    }
     sign_in(
         &state,
         user,

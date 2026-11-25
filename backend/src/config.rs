@@ -23,6 +23,80 @@ pub struct Config {
     pub admin: Option<(String, String)>,
     /// Peers whose `X-Forwarded-For` is believed (the reverse proxy).
     pub trusted_proxies: Vec<IpNetwork>,
+    /// OpenID Connect sign-in; `None` (hidden) unless `OIDC_ISSUER_URL` is set.
+    pub oidc: Option<OidcConfig>,
+}
+
+/// OpenID Connect: any standard provider, authorization code flow with PKCE.
+#[derive(Clone)]
+pub struct OidcConfig {
+    pub issuer_url: String,
+    pub client_id: String,
+    /// Absent for a public client (PKCE only).
+    pub client_secret: Option<String>,
+    /// Defaults to `APP_ORIGIN` + `/api/v1/auth/oidc/callback`.
+    pub redirect_url: String,
+    /// The button says "Sign in with …".
+    pub display_name: String,
+    /// Give an identity that matches no user a new account.
+    pub auto_create_users: bool,
+    /// A `groups` claim value that makes the user an admin.
+    pub admin_group: Option<String>,
+    /// Hide password sign-in; the first admin can still use a password.
+    pub disable_password: bool,
+}
+
+impl std::fmt::Debug for OidcConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("OidcConfig")
+            .field("issuer_url", &self.issuer_url)
+            .field("client_id", &self.client_id)
+            .field("client_secret", &self.client_secret.as_ref().map(|_| "…"))
+            .field("redirect_url", &self.redirect_url)
+            .finish_non_exhaustive()
+    }
+}
+
+fn flag(name: &'static str) -> Result<bool, ConfigError> {
+    match env::var(name)
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "" | "false" | "0" | "no" => Ok(false),
+        "true" | "1" | "yes" => Ok(true),
+        other => Err(ConfigError::Invalid(
+            name,
+            format!("{other:?} is not true or false"),
+        )),
+    }
+}
+
+fn optional(name: &str) -> Option<String> {
+    env::var(name)
+        .ok()
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty())
+}
+
+impl OidcConfig {
+    fn from_env(app_origin: &str) -> Result<Option<Self>, ConfigError> {
+        let Some(issuer_url) = optional("OIDC_ISSUER_URL") else {
+            return Ok(None);
+        };
+        Ok(Some(Self {
+            issuer_url,
+            client_id: optional("OIDC_CLIENT_ID").ok_or(ConfigError::Missing("OIDC_CLIENT_ID"))?,
+            client_secret: optional("OIDC_CLIENT_SECRET"),
+            redirect_url: optional("OIDC_REDIRECT_URL")
+                .unwrap_or_else(|| format!("{app_origin}/api/v1/auth/oidc/callback")),
+            display_name: optional("OIDC_DISPLAY_NAME").unwrap_or_else(|| "single sign-on".into()),
+            auto_create_users: flag("OIDC_AUTO_CREATE_USERS")?,
+            admin_group: optional("OIDC_ADMIN_GROUP"),
+            disable_password: flag("OIDC_DISABLE_PASSWORD")?,
+        }))
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -65,6 +139,7 @@ impl Config {
             })
             .collect::<Result<_, _>>()?;
         let app_origin = required("APP_ORIGIN")?.trim_end_matches('/').to_owned();
+        let oidc = OidcConfig::from_env(&app_origin)?;
         Ok(Self {
             database_url: required("DATABASE_URL")?,
             migration_database_url: required("MIGRATION_DATABASE_URL")?,
@@ -80,6 +155,7 @@ impl Config {
             session_days: parse("SESSION_DAYS", "30")?,
             admin,
             trusted_proxies,
+            oidc,
         })
     }
 
@@ -96,6 +172,7 @@ impl Config {
             session_days: 30,
             admin: None,
             trusted_proxies: vec!["127.0.0.1/32".parse().unwrap()],
+            oidc: None,
         }
     }
 }
