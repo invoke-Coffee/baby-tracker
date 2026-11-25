@@ -12,14 +12,16 @@ test.beforeEach(async ({ request, baseURL }) => {
   await stopTimers(request, baseURL!, await ensureChild(request, baseURL!))
 })
 
-for (const night of [false, true]) {
-  test(`every screen and sheet passes axe${night ? ' (night palette)' : ''}`, async ({ browser }) => {
+// Sage follows the phone's light or dark setting; the night palette (Moss) overrides both.
+for (const palette of ['light', 'dark', 'night'] as const) {
+  const night = palette === 'night'
+  test(`every screen and sheet passes axe (${palette} palette)`, async ({ browser }) => {
     const { ctx, page } = await signedIn(browser)
-    if (night) {
-      await page.evaluate(() => localStorage.setItem('night-palette', 'on'))
-      await page.reload()
-      await expect(page.locator('html[data-night]')).toHaveCount(1)
-    }
+    await page.emulateMedia({ colorScheme: palette === 'light' ? 'light' : 'dark' })
+    // Pin the palette: left on auto, the night window would decide by the clock.
+    await page.evaluate((v) => localStorage.setItem('night-palette', v), night ? 'on' : 'off')
+    await page.reload()
+    await expect(page.locator('html[data-night]')).toHaveCount(night ? 1 : 0)
     await expect(page.getByRole('button', { name: 'Feed' })).toBeVisible()
     await axe(page, 'home')
 

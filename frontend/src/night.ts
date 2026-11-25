@@ -36,7 +36,8 @@ export function writePref(p: NightPref) {
   window.dispatchEvent(new Event('night-pref'))
 }
 
-const THEME = { day: '#11151f', night: '#0b0705' }
+/** The browser bar at night (Moss); by day each theme-color meta keeps its own (dark or light). */
+const NIGHT_BAR = '#0a0b06'
 
 /** Applies the night palette (`<html data-night>`) and keeps it current. */
 export function useNightPalette() {
@@ -59,7 +60,10 @@ export function useNightPalette() {
     const root = document.documentElement
     if (night) root.dataset.night = ''
     else delete root.dataset.night
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', night ? THEME.night : THEME.day)
+    for (const m of Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'))) {
+      m.dataset.day ??= m.content
+      m.content = night ? NIGHT_BAR : m.dataset.day
+    }
   }, [night])
   return night
 }

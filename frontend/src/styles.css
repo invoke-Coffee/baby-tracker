@@ -1,21 +1,23 @@
+/* Sage: grey-green neutrals, eucalyptus accent. Dark by default; light when the
+   phone is set to light. The night window (below) overrides both. */
 :root {
   color-scheme: dark;
-  --bg: #11151f;
-  --card: #1a2030;
-  --line: #2a3246;
-  --fg: #e6e9f0;
-  --muted: #9aa3b5;
-  --accent: #7aa2f7;
-  --danger: #f7768e;
-  --ok: #9ece6a;
-  --on-accent: #0b0e15;
-  --warn-bg: #4a3520;
-  --warn-fg: #f5d7a8;
-  --overdue: #d9a62e;
-  --toast: #2a3246;
-  --chart-1: #7aa2f7;
-  --chart-2: #bb9af7;
-  --chart-3: #e0af68;
+  --bg: #111714;
+  --card: #18201c;
+  --line: #29342e;
+  --fg: #e3ebe6;
+  --muted: #97a69d;
+  --accent: #8fc5a5;
+  --danger: #f08a7e;
+  --ok: #b5d67f;
+  --on-accent: #0b140f;
+  --warn-bg: #3d3320;
+  --warn-fg: #ecd9a8;
+  --overdue: #d4a63a;
+  --toast: #29342e;
+  --chart-1: #8fc5a5;
+  --chart-2: #b7a6e0;
+  --chart-3: #e0b368;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   /* 17px at the default size, scaling with the browser's text-size setting. */
   font-size: 106.25%;
@@ -195,24 +197,48 @@ button.big span.small { font-size: 0.8rem; font-weight: 400; }
   :root { font: -apple-system-body; font-family: system-ui, -apple-system, sans-serif; line-height: 1.4; }
 }
 
-/* During the night window: dim and warm, nothing bright or blue. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-night]) {
+    color-scheme: light;
+    --bg: #f1f5f2;
+    --card: #ffffff;
+    --line: #d8e1db;
+    --fg: #17211c;
+    --muted: #55645b;
+    --accent: #2c7451;
+    --danger: #b33f37;
+    --ok: #2f6f86;
+    --on-accent: #ffffff;
+    --warn-bg: #f8ecd3;
+    --warn-fg: #674310;
+    --overdue: #946708;
+    --toast: #e2eae5;
+    --chart-1: #2c7451;
+    --chart-2: #6b5bb0;
+    --chart-3: #a8700f;
+  }
+}
+
+/* During the night window, Moss: dim and warm, nothing bright or blue, still
+   recognisably Sage. Always dark, whatever the phone's setting. */
 :root[data-night] {
-  --bg: #0b0705;
-  --card: #150e0a;
-  --line: #2e2018;
-  --fg: #d8b08a;
-  --muted: #a0805f;
-  --accent: #d98a4e;
-  --danger: #e27a62;
-  --ok: #b9a55a;
-  --on-accent: #120a05;
-  --warn-bg: #33200f;
-  --warn-fg: #e6b98a;
+  color-scheme: dark;
+  --bg: #0a0b06;
+  --card: #12140c;
+  --line: #262818;
+  --fg: #cdbf92;
+  --muted: #958a62;
+  --accent: #a9a45e;
+  --danger: #d98a5e;
+  --ok: #c2a95a;
+  --on-accent: #0d0c05;
+  --warn-bg: #2b210f;
+  --warn-fg: #dfbb8a;
   --overdue: #c98a3a;
-  --toast: #23170f;
-  --chart-1: #c98a4e;
-  --chart-2: #8a6a4a;
-  --chart-3: #b9a55a;
+  --toast: #1d1f13;
+  --chart-1: #a9a45e;
+  --chart-2: #7f7a52;
+  --chart-3: #c2a95a;
 }
 :root[data-night] img, :root[data-night] .swatch span { filter: brightness(0.75); }
 :root[data-night] .quick-btn span, :root[data-night] .timer-icon { filter: saturate(0.4) brightness(0.8); }
