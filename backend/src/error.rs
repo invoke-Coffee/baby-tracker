@@ -46,6 +46,12 @@ pub enum AppError {
     /// 401: the passkey's answer didn't check out (or its challenge expired).
     #[error("the passkey wasn't accepted; try again")]
     PasskeyFailed,
+    /// 503: the OpenID Connect provider can't be reached.
+    #[error("the sign-in provider can't be reached")]
+    OidcUnavailable,
+    /// 403: password sign-in is turned off (OIDC_DISABLE_PASSWORD), except for the first admin.
+    #[error("password sign-in is turned off; use the sign-in provider")]
+    PasswordDisabled,
     #[error("the file is larger than {max_mb} MB")]
     TooLarge { max_mb: usize },
     #[error("uploads can't be saved right now")]
@@ -83,6 +89,12 @@ impl AppError {
             NotFound => (StatusCode::NOT_FOUND, "not_found", json!({})),
             FeatureDisabled => (StatusCode::NOT_FOUND, "feature_disabled", json!({})),
             PasskeyFailed => (StatusCode::UNAUTHORIZED, "passkey_failed", json!({})),
+            OidcUnavailable => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "oidc_unavailable",
+                json!({}),
+            ),
+            PasswordDisabled => (StatusCode::FORBIDDEN, "password_disabled", json!({})),
             InvalidBody(_) => (StatusCode::BAD_REQUEST, "invalid_body", json!({})),
             Validation(fields) => (
                 StatusCode::UNPROCESSABLE_ENTITY,

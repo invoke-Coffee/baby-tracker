@@ -91,7 +91,7 @@ button, .button {
   justify-content: center;
 }
 button:disabled { opacity: 0.6; cursor: default; }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.primary, .button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 button.danger { color: var(--danger); }
 
 .list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }

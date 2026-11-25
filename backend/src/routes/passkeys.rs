@@ -34,15 +34,22 @@ const MAX_PER_USER: usize = 20;
 /// The ways to sign in on this server. Public, for the sign-in screen.
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct Methods {
+    /// False when OIDC_DISABLE_PASSWORD is on (the first admin can still use one).
     pub password: bool,
     pub passkeys: bool,
+    /// The OpenID Connect provider's name for the button, when it's configured.
+    pub oidc: Option<String>,
 }
 
 #[utoipa::path(operation_id = "auth_methods", get, path = "/api/v1/auth/methods", responses((status = 200, body = Methods)))]
 pub async fn methods(State(state): State<AppState>) -> Json<Methods> {
     Json(Methods {
-        password: true,
+        password: !state
+            .oidc
+            .as_ref()
+            .is_some_and(|o| o.config.disable_password),
         passkeys: state.passkeys.is_some(),
+        oidc: state.oidc.as_ref().map(|o| o.config.display_name.clone()),
     })
 }
 

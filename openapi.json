@@ -6,7 +6,7 @@
     "license": {
       "name": ""
     },
-    "version": "0.14.0"
+    "version": "0.15.0"
   },
   "paths": {
     "/api/v1/appointments": {
@@ -471,6 +471,200 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Methods"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/oidc/callback": {
+      "get": {
+        "tags": [
+          "oidc"
+        ],
+        "summary": "Where the provider sends the browser back.",
+        "operationId": "oidc_callback",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "description": "Set by the provider when the person cancelled or it refused.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Signed in (to /), linked (to /settings), or refused (to /login?oidc_error=…)"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/oidc/identities": {
+      "get": {
+        "tags": [
+          "oidc"
+        ],
+        "summary": "Your linked identities.",
+        "operationId": "oidc_identities",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Identity"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/oidc/identities/{id}": {
+      "delete": {
+        "tags": [
+          "oidc"
+        ],
+        "summary": "Unlink one of your identities. Refused when it's your only way to sign in.",
+        "operationId": "oidc_unlink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "last_sign_in_method",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/oidc/link": {
+      "post": {
+        "tags": [
+          "oidc"
+        ],
+        "summary": "Start linking an identity to yourself (from Settings). A POST, so the\n`Origin` check applies; the page then sends the browser to `url`.",
+        "operationId": "oidc_link",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkStart"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "feature_disabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "oidc_unavailable: the provider can't be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/oidc/start": {
+      "get": {
+        "tags": [
+          "oidc"
+        ],
+        "summary": "Go to the provider to sign in. Counts towards the per-IP sign-in limit.",
+        "operationId": "oidc_start",
+        "responses": {
+          "303": {
+            "description": "To the provider"
+          },
+          "404": {
+            "description": "feature_disabled: OIDC isn't configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -9321,6 +9515,43 @@
           }
         }
       },
+      "Identity": {
+        "type": "object",
+        "description": "An identity as its owner sees it in Settings.",
+        "required": [
+          "id",
+          "issuer",
+          "linked_at"
+        ],
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "last_used_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "linked_at": {
+            "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
       "Intake": {
         "type": "object",
         "description": "What was drunk: bottle millilitres (prepared minus left over) by milk\ntype, and minutes at the breast (pauses not counted), by start day.",
@@ -9362,6 +9593,18 @@
           "cm",
           "in"
         ]
+      },
+      "LinkStart": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Send the browser here."
+          }
+        }
       },
       "LoginFinish": {
         "type": "object",
@@ -9652,11 +9895,19 @@
           "passkeys"
         ],
         "properties": {
+          "oidc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The OpenID Connect provider's name for the button, when it's configured."
+          },
           "passkeys": {
             "type": "boolean"
           },
           "password": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "False when OIDC_DISABLE_PASSWORD is on (the first admin can still use one)."
           }
         }
       },
