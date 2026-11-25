@@ -159,7 +159,7 @@ pub async fn feed_times(db: impl PgExecutor<'_>, q: &Query<'_>) -> sqlx::Result<
 }
 
 /// What was drunk: bottle millilitres (prepared minus left over) by milk
-/// type, and minutes at the breast (pauses not counted), by start day.
+/// type, a mixed bottle's leftover split in proportion, and minutes at the breast (pauses not counted), by start day.
 #[derive(Serialize, FromRow, utoipa::ToSchema, Debug, PartialEq)]
 pub struct Intake {
     pub bucket: String,
@@ -171,8 +171,8 @@ pub struct Intake {
 pub async fn intake(db: impl PgExecutor<'_>, q: &Query<'_>) -> sqlx::Result<Vec<Intake>> {
     run!(db, q, "bottles AS (
         SELECT days.b,
-               coalesce(sum(f.amount_ml - coalesce(f.leftover_ml, 0)) FILTER (WHERE f.milk_type = 'breast_milk'), 0) AS bm,
-               coalesce(sum(f.amount_ml - coalesce(f.leftover_ml, 0)) FILTER (WHERE f.milk_type = 'formula'), 0) AS fm
+               coalesce(sum(f.breast_milk_ml - coalesce(f.leftover_ml, 0)::numeric * f.breast_milk_ml / f.amount_ml), 0) AS bm,
+               coalesce(sum(f.formula_ml - coalesce(f.leftover_ml, 0)::numeric * f.formula_ml / f.amount_ml), 0) AS fm
         FROM days LEFT JOIN feeds f
           ON f.child_id = $1 AND f.deleted_at IS NULL AND f.kind = 'bottle'
          AND f.started_at >= days.ds AND f.started_at < days.de

@@ -96,12 +96,12 @@ export function useActions(childId: string | undefined, unit: VolumeUnit = 'ml',
       switchFeed: (id: string) => online(`/api/v1/feeds/${id}/switch`),
       pauseFeed: (id: string) => online(`/api/v1/feeds/${id}/pause`),
       resumeFeed: (id: string, side: Side) => online(`/api/v1/feeds/${id}/resume`, { side }),
-      bottle: (b: { amount_ml: number; leftover_ml: number | null; milk_type: 'breast_milk' | 'formula'; started_at: string; note: string }) =>
+      bottle: (b: { breast_milk_ml: number; formula_ml: number; leftover_ml: number | null; started_at: string; note: string }) =>
         childId &&
         create(
           'feed',
           { child_id: childId, kind: 'bottle', ...b, note: b.note.trim() || null },
-          `Bottle of ${volume(b.amount_ml, unit)} logged`,
+          `Bottle of ${volume(b.breast_milk_ml + b.formula_ml, unit)} logged`,
         ),
       pastFeed: (f: { started_at: string; ended_at: string; side: Side | null; note: string }) =>
         childId && create('feed', { child_id: childId, kind: 'breast', ...f, side: f.side ?? undefined, note: f.note.trim() || null }, 'Feed logged'),

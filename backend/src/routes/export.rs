@@ -68,6 +68,8 @@ const TABLES: &[Table] = &[
             ("breast_minutes", "CASE WHEN f.kind = 'breast' THEN (SELECT round(sum(extract(epoch FROM (s->>'ended_at')::timestamptz - (s->>'started_at')::timestamptz)) / 60)::int FROM jsonb_array_elements(f.segments) s) END", F),
             ("sides", "CASE WHEN f.kind = 'breast' THEN (SELECT string_agg(s->>'side', ' ' ORDER BY (s->>'started_at')::timestamptz) FROM jsonb_array_elements(f.segments) s) END", F),
             ("prepared_ml", "f.amount_ml", F),
+            ("breast_milk_ml", "f.breast_milk_ml", F),
+            ("formula_ml", "f.formula_ml", F),
             ("leftover_ml", "f.leftover_ml", F),
             ("drunk_ml", "f.amount_ml - coalesce(f.leftover_ml, 0)", F),
             ("milk", "f.milk_type::text", F),

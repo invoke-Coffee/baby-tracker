@@ -111,8 +111,8 @@ const CHANGES: &str = "
     FROM pumps WHERE deleted_at IS NULL AND ended_at IS NOT NULL
      AND (total_ml IS NOT NULL OR left_ml IS NOT NULL OR right_ml IS NOT NULL)
   UNION ALL
-  SELECT 'bottle', id, started_at, -amount_ml, child_id, NULL
-    FROM feeds WHERE kind = 'bottle' AND milk_type = 'breast_milk' AND deleted_at IS NULL AND amount_ml IS NOT NULL
+  SELECT 'bottle', id, started_at, -breast_milk_ml, child_id, NULL
+    FROM feeds WHERE kind = 'bottle' AND breast_milk_ml > 0 AND deleted_at IS NULL
   UNION ALL
   SELECT 'adjustment', id, at, delta_ml, NULL, reason
     FROM milk_stash_adjustments WHERE deleted_at IS NULL";

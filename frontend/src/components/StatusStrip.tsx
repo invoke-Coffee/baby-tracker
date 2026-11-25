@@ -1,6 +1,7 @@
 import { medView, nextText } from '../meds'
 import { useNow } from '../now'
 import { describeDiaper, type Kind } from '../diapers'
+import { bottleTotal } from '../bottle'
 import { sideLabel, type Side, type Status } from '../records'
 import { useOutbox } from '../sync'
 import { dayKey, since } from '../time'
@@ -50,7 +51,7 @@ export function StatusStrip({
     const b = qFeed.body
     feed = {
       at: String(b.started_at),
-      text: b.kind === 'bottle' ? `Bottle ${volume(Number(b.amount_ml), unit)}` : b.side ? `${sideLabel(b.side as 'left' | 'right')} side` : 'Breast',
+      text: b.kind === 'bottle' ? `Bottle ${volume(bottleTotal(b), unit)}` : b.side ? `${sideLabel(b.side as 'left' | 'right')} side` : 'Breast',
       pending: true,
     }
   } else if (server) {

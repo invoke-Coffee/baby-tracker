@@ -38,11 +38,17 @@ pub struct CreateFeed {
     /// Breast: the sides fed, in order. Or give `side` for one side throughout.
     pub segments: Option<Vec<Segment>>,
     pub side: Option<Side>,
-    /// Bottle: the amount prepared.
+    /// Bottle: breast milk prepared. Give it and/or `formula_ml`, or else
+    /// `amount_ml` with `milk_type` for a bottle of one kind.
+    pub breast_milk_ml: Option<i32>,
+    /// Bottle: formula prepared.
+    pub formula_ml: Option<i32>,
+    /// Bottle of one kind: the amount prepared.
     pub amount_ml: Option<i32>,
-    /// Bottle: what wasn't drunk.
-    pub leftover_ml: Option<i32>,
+    /// Bottle of one kind: `breast_milk` or `formula`.
     pub milk_type: Option<MilkType>,
+    /// Bottle: what wasn't drunk, of both kinds together.
+    pub leftover_ml: Option<i32>,
     pub note: Option<String>,
 }
 
@@ -73,11 +79,16 @@ pub struct UpdateFeed {
     pub ended_at: Option<Ts>,
     /// Breast, once stopped: replaces the sides.
     pub segments: Option<Vec<Segment>>,
+    /// Bottle: the breast milk and formula prepared; either alone keeps the other.
+    pub breast_milk_ml: Option<i32>,
+    pub formula_ml: Option<i32>,
+    /// Bottle of one kind: the total, or switch it all to `milk_type`. A mixed
+    /// bottle takes `breast_milk_ml` and `formula_ml` instead.
     pub amount_ml: Option<i32>,
+    pub milk_type: Option<MilkType>,
     #[serde(default, deserialize_with = "present")]
     #[schema(value_type = Option<i32>)]
     pub leftover_ml: Option<Option<i32>>,
-    pub milk_type: Option<MilkType>,
     #[serde(default, deserialize_with = "present")]
     #[schema(value_type = Option<String>)]
     pub note: Option<Option<String>>,
@@ -141,10 +152,10 @@ pub async fn create(
             if b.segments.as_ref().is_some_and(|s| !s.is_empty()) || b.side.is_some() {
                 return Err(invalid("segments", "a bottle has no sides"));
             }
-            db::feeds::check_bottle(b.amount_ml, b.leftover_ml).map_err(|(f, m)| invalid(f, m))?;
-            let milk_type = b
-                .milk_type
-                .ok_or_else(|| invalid("milk_type", "required for a bottle"))?;
+            let parts =
+                db::feeds::bottle_parts(b.amount_ml, b.milk_type, b.breast_milk_ml, b.formula_ml)
+                    .map_err(|(f, m)| invalid(f, m))?;
+            db::feeds::check_bottle(parts, b.leftover_ml).map_err(|(f, m)| invalid(f, m))?;
             let started_at = not_future("started_at", b.started_at.unwrap_or_else(Ts::now))?;
             let ended_at = not_future("ended_at", b.ended_at.unwrap_or(started_at))?;
             if ended_at < started_at {
@@ -157,14 +168,18 @@ pub async fn create(
                 started_at,
                 ended_at: Some(ended_at),
                 segments: vec![],
-                amount_ml: b.amount_ml,
+                parts: Some(parts),
                 leftover_ml: b.leftover_ml,
-                milk_type: Some(milk_type),
                 note,
             }
         }
         FeedKind::Breast => {
-            if b.amount_ml.is_some() || b.leftover_ml.is_some() || b.milk_type.is_some() {
+            if b.amount_ml.is_some()
+                || b.leftover_ml.is_some()
+                || b.milk_type.is_some()
+                || b.breast_milk_ml.is_some()
+                || b.formula_ml.is_some()
+            {
                 return Err(invalid("amount_ml", "only bottles have amounts"));
             }
             let started_at = not_future(
@@ -205,9 +220,8 @@ pub async fn create(
                 started_at,
                 ended_at: Some(ended_at),
                 segments,
-                amount_ml: None,
+                parts: None,
                 leftover_ml: None,
-                milk_type: None,
                 note,
             }
         }
@@ -237,9 +251,8 @@ pub async fn start(
             started_at,
             ended_at: None,
         }],
-        amount_ml: None,
+        parts: None,
         leftover_ml: None,
-        milk_type: None,
         note: None,
     };
     insert(&state, &me, n).await
@@ -332,8 +345,10 @@ pub async fn update(
         ended_at: b.ended_at.map(|t| not_future("ended_at", t)).transpose()?,
         segments: b.segments,
         amount_ml: b.amount_ml,
-        leftover_ml: b.leftover_ml,
         milk_type: b.milk_type,
+        breast_milk_ml: b.breast_milk_ml,
+        formula_ml: b.formula_ml,
+        leftover_ml: b.leftover_ml,
         note: clean_note_change(b.note)?,
     };
     let mut tx = state.pool.begin().await?;

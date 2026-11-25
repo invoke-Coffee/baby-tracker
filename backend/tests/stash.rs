@@ -1,4 +1,4 @@
-//! Iteration 11: the milk stash is pumps minus breast-milk bottles plus
+//! Iteration 11: the milk stash is pumps minus the breast milk in bottles plus
 //! adjustments, after any edit, delete or restore.
 
 mod common;
@@ -57,8 +57,8 @@ async fn by_hand(t: &T, c: &str, kid: &str) -> i64 {
         .as_array()
         .unwrap()
         .iter()
-        .filter(|f| f["kind"] == "bottle" && f["milk_type"] == "breast_milk")
-        .map(|f| n(&f["amount_ml"]))
+        .filter(|f| f["kind"] == "bottle")
+        .map(|f| n(&f["breast_milk_ml"]))
         .sum();
     let adjusted: i64 = st["changes"]
         .as_array()
@@ -268,4 +268,143 @@ async fn the_stash_is_pumps_minus_bottles_after_edits_and_deletes() {
     )
     .await;
     assert!(status.get("milk_stash_ml").is_none());
+}
+
+#[tokio::test]
+async fn a_bottle_can_mix_breast_milk_and_formula() {
+    let Some(t) = setup().await else { return };
+    let (c, kid) = with_child(&t).await;
+    let (s, b) = call(
+        &t,
+        &c,
+        "POST",
+        "/api/v1/feeds",
+        Some(
+            json!({"child_id": kid, "kind": "bottle", "started_at": "2026-11-02T14:00:00Z",
+            "breast_milk_ml": 60, "formula_ml": 30, "leftover_ml": 30}),
+        ),
+    )
+    .await;
+    assert_eq!(s, 201, "{b}");
+    assert_eq!(
+        (
+            &b["amount_ml"],
+            &b["breast_milk_ml"],
+            &b["formula_ml"],
+            &b["milk_type"]
+        ),
+        (&json!(90), &json!(60), &json!(30), &json!("mixed"))
+    );
+    assert_eq!(stash(&t, &c).await, -60, "only the breast milk comes off");
+    assert_eq!(stash(&t, &c).await, by_hand(&t, &c, &kid).await);
+
+    // What was drunk: the 30 ml left over is two parts breast milk, one formula.
+    let (_, v) = call(
+        &t,
+        &c,
+        "GET",
+        format!("/api/v1/children/{kid}/stats/intake?from=2026-11-02&to=2026-11-02"),
+        None,
+    )
+    .await;
+    let day = &v["items"][0];
+    assert_eq!(
+        (&day["breast_milk_ml"], &day["formula_ml"]),
+        (&json!(40), &json!(20)),
+        "{v}"
+    );
+
+    // Older clients still send one amount and a type.
+    let (s, old) = call(
+        &t,
+        &c,
+        "POST",
+        "/api/v1/feeds",
+        Some(json!({"child_id": kid, "kind": "bottle", "started_at": "2026-11-02T16:00:00Z", "amount_ml": 50, "milk_type": "breast_milk"})),
+    )
+    .await;
+    assert_eq!(
+        (s, &old["breast_milk_ml"], &old["formula_ml"]),
+        (201, &json!(50), &json!(0)),
+        "{old}"
+    );
+    assert_eq!(stash(&t, &c).await, -110);
+
+    // Bad mixes.
+    for (bad, field) in [
+        (json!({"breast_milk_ml": 0, "formula_ml": 0}), "amount_ml"),
+        (
+            json!({"breast_milk_ml": -5, "formula_ml": 50}),
+            "breast_milk_ml",
+        ),
+        (
+            json!({"breast_milk_ml": 600, "formula_ml": 500}),
+            "amount_ml",
+        ),
+        (
+            json!({"breast_milk_ml": 60, "amount_ml": 60, "milk_type": "breast_milk"}),
+            "amount_ml",
+        ),
+        (json!({"amount_ml": 60, "milk_type": "mixed"}), "milk_type"),
+    ] {
+        let mut body = json!({"child_id": kid, "kind": "bottle"});
+        body.as_object_mut()
+            .unwrap()
+            .extend(bad.as_object().unwrap().clone());
+        let (s, e) = call(&t, &c, "POST", "/api/v1/feeds", Some(body)).await;
+        assert_eq!(
+            (s, e["error"]["details"]["fields"][field].is_string()),
+            (422, true),
+            "{e}"
+        );
+    }
+
+    // Edits: one part keeps the other; a mixed bottle's total alone is refused.
+    let path = format!("/api/v1/feeds/{}", b["id"].as_str().unwrap());
+    let (s, e) = call(
+        &t,
+        &c,
+        "PATCH",
+        &path,
+        Some(json!({"updated_at": b["updated_at"], "formula_ml": 45})),
+    )
+    .await;
+    assert_eq!(
+        (s, &e["amount_ml"], &e["milk_type"]),
+        (200, &json!(105), &json!("mixed")),
+        "{e}"
+    );
+    let (s, _) = call(
+        &t,
+        &c,
+        "PATCH",
+        &path,
+        Some(json!({"updated_at": e["updated_at"], "amount_ml": 120})),
+    )
+    .await;
+    assert_eq!(s, 422);
+    let (s, e) = call(
+        &t,
+        &c,
+        "PATCH",
+        &path,
+        Some(json!({"updated_at": e["updated_at"], "breast_milk_ml": 0})),
+    )
+    .await;
+    assert_eq!(
+        (s, &e["milk_type"], &e["amount_ml"]),
+        (200, &json!("formula"), &json!(45)),
+        "{e}"
+    );
+    assert_eq!(stash(&t, &c).await, -50);
+    // A leftover now bigger than the bottle is refused.
+    let (s, _) = call(
+        &t,
+        &c,
+        "PATCH",
+        &path,
+        Some(json!({"updated_at": e["updated_at"], "formula_ml": 20})),
+    )
+    .await;
+    assert_eq!(s, 422);
 }

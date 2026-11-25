@@ -29,11 +29,25 @@ pub enum FeedKind {
 pub enum MilkType {
     BreastMilk,
     Formula,
+    /// Breast milk and formula in one bottle.
+    Mixed,
+}
+
+impl MilkType {
+    /// What a bottle of these parts holds.
+    pub fn of(breast_milk_ml: i32, formula_ml: i32) -> MilkType {
+        match (breast_milk_ml, formula_ml) {
+            (_, 0) => MilkType::BreastMilk,
+            (0, _) => MilkType::Formula,
+            _ => MilkType::Mixed,
+        }
+    }
 }
 
 /// A breast feed has `segments` and no bottle fields. A bottle has
-/// `amount_ml` (prepared), `milk_type`, optional `leftover_ml`, no segments,
-/// and is always finished.
+/// `breast_milk_ml` and `formula_ml` (prepared), their total `amount_ml`, the
+/// `milk_type` they make, optional `leftover_ml`, no segments, and is always
+/// finished.
 #[derive(Clone, Debug, Serialize, FromRow, utoipa::ToSchema)]
 pub struct Feed {
     pub id: Uuid,
@@ -44,8 +58,13 @@ pub struct Feed {
     pub ended_at: Option<Ts>,
     #[sqlx(json)]
     pub segments: Vec<Segment>,
+    /// Bottle: the total prepared, `breast_milk_ml + formula_ml`.
     pub amount_ml: Option<i32>,
+    pub breast_milk_ml: Option<i32>,
+    pub formula_ml: Option<i32>,
+    /// Bottle: what wasn't drunk, of both kinds together.
     pub leftover_ml: Option<i32>,
+    /// Bottle: derived from the two amounts.
     pub milk_type: Option<MilkType>,
     pub note: Option<String>,
     pub created_by: Uuid,
@@ -57,7 +76,7 @@ pub struct Feed {
 impl Record for Feed {
     const TABLE: &'static str = "feeds";
     const KIND: &'static str = "feed";
-    const COLS: &'static str = "id, child_id, kind, started_at, ended_at, segments, amount_ml, leftover_ml, milk_type, note, created_by, created_at, updated_at, deleted_at";
+    const COLS: &'static str = "id, child_id, kind, started_at, ended_at, segments, amount_ml, breast_milk_ml, formula_ml, leftover_ml, milk_type, note, created_by, created_at, updated_at, deleted_at";
     const AT: &'static str = "started_at";
     const CHILD: Option<&'static str> = Some("child_id");
     fn id(&self) -> Uuid {
@@ -84,9 +103,9 @@ pub struct New {
     pub started_at: Ts,
     pub ended_at: Option<Ts>,
     pub segments: Vec<Segment>,
-    pub amount_ml: Option<i32>,
+    /// Bottle: breast milk and formula prepared (checked by `check_bottle`).
+    pub parts: Option<(i32, i32)>,
     pub leftover_ml: Option<i32>,
-    pub milk_type: Option<MilkType>,
     pub note: Option<String>,
 }
 
@@ -141,8 +160,8 @@ pub async fn bottle_presets(db: impl PgExecutor<'_>, child: Uuid) -> sqlx::Resul
 
 pub async fn create(tx: &mut PgConnection, by: Uuid, n: New) -> sqlx::Result<Created<Feed>> {
     let res = sqlx::query_as::<_, Feed>(sqlx::AssertSqlSafe(format!(
-        "INSERT INTO feeds (id, child_id, kind, started_at, ended_at, segments, amount_ml, leftover_ml, milk_type, note, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+        "INSERT INTO feeds (id, child_id, kind, started_at, ended_at, segments, amount_ml, breast_milk_ml, formula_ml, leftover_ml, note, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          ON CONFLICT (id) DO NOTHING RETURNING {}",
         Feed::COLS
     )))
@@ -152,9 +171,10 @@ pub async fn create(tx: &mut PgConnection, by: Uuid, n: New) -> sqlx::Result<Cre
     .bind(n.started_at)
     .bind(n.ended_at)
     .bind(Json(&n.segments))
-    .bind(n.amount_ml)
+    .bind(n.parts.map(|(b, f)| b + f))
+    .bind(n.parts.map(|(b, _)| b))
+    .bind(n.parts.map(|(_, f)| f))
     .bind(n.leftover_ml)
-    .bind(n.milk_type)
     .bind(&n.note)
     .bind(by)
     .fetch_optional(&mut *tx)
@@ -237,10 +257,23 @@ pub struct Changes {
     pub started_at: Option<Ts>,
     pub ended_at: Option<Ts>,
     pub segments: Option<Vec<Segment>>,
+    /// Older clients: the total, all of one `milk_type`.
     pub amount_ml: Option<i32>,
-    pub leftover_ml: Option<Option<i32>>,
     pub milk_type: Option<MilkType>,
+    pub breast_milk_ml: Option<i32>,
+    pub formula_ml: Option<i32>,
+    pub leftover_ml: Option<Option<i32>>,
     pub note: Option<Option<String>>,
+}
+
+impl Changes {
+    fn has_bottle_fields(&self) -> bool {
+        self.amount_ml.is_some()
+            || self.milk_type.is_some()
+            || self.breast_milk_ml.is_some()
+            || self.formula_ml.is_some()
+            || self.leftover_ml.is_some()
+    }
 }
 
 pub async fn update(
@@ -270,33 +303,35 @@ pub async fn update(
         }
         p.ended_at = Some(v);
     }
-    if let Some(v) = c.note {
-        p.note = v;
+    if let Some(v) = &c.note {
+        p.note.clone_from(v);
     }
     match p.kind {
         FeedKind::Bottle => {
             if c.segments.is_some() {
                 return Ok(Edit::Invalid("segments", "a bottle has no sides"));
             }
-            if let Some(v) = c.amount_ml {
-                p.amount_ml = Some(v);
-            }
+            let parts = (p.breast_milk_ml.unwrap_or(0), p.formula_ml.unwrap_or(0));
+            let parts = match edit_parts(parts, &c) {
+                Ok(v) => v,
+                Err((f, m)) => return Ok(Edit::Invalid(f, m)),
+            };
             if let Some(v) = c.leftover_ml {
                 p.leftover_ml = v;
             }
-            if let Some(v) = c.milk_type {
-                p.milk_type = Some(v);
+            if let Err((f, m)) = check_bottle(parts, p.leftover_ml) {
+                return Ok(Edit::Invalid(f, m));
             }
+            (p.breast_milk_ml, p.formula_ml) = (Some(parts.0), Some(parts.1));
+            p.amount_ml = Some(parts.0 + parts.1);
+            p.milk_type = Some(MilkType::of(parts.0, parts.1));
             // Moving a bottle's start past its end moves the end with it.
             if c.ended_at.is_none() && p.ended_at.is_some_and(|e| e < p.started_at) {
                 p.ended_at = Some(p.started_at);
             }
-            if let Err((f, m)) = check_bottle(p.amount_ml, p.leftover_ml) {
-                return Ok(Edit::Invalid(f, m));
-            }
         }
         FeedKind::Breast => {
-            if c.amount_ml.is_some() || c.leftover_ml.is_some() || c.milk_type.is_some() {
+            if c.has_bottle_fields() {
                 return Ok(Edit::Invalid("amount_ml", "only bottles have amounts"));
             }
             if let Some(v) = c.segments {
@@ -321,7 +356,7 @@ pub async fn update(
     }
     let after: Feed = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "UPDATE feeds SET started_at = $2, ended_at = $3, segments = $4, amount_ml = $5,
-           leftover_ml = $6, milk_type = $7, note = $8, updated_at = now()
+           breast_milk_ml = $6, formula_ml = $7, leftover_ml = $8, note = $9, updated_at = now()
          WHERE id = $1 RETURNING {}",
         Feed::COLS
     )))
@@ -330,8 +365,9 @@ pub async fn update(
     .bind(p.ended_at)
     .bind(Json(&p.segments))
     .bind(p.amount_ml)
+    .bind(p.breast_milk_ml)
+    .bind(p.formula_ml)
     .bind(p.leftover_ml)
-    .bind(p.milk_type)
     .bind(&p.note)
     .fetch_one(&mut *tx)
     .await?;
@@ -339,18 +375,133 @@ pub async fn update(
     Ok(Edit::Done(after))
 }
 
-pub fn check_bottle(
-    amount: Option<i32>,
-    leftover: Option<i32>,
-) -> Result<(), (&'static str, &'static str)> {
-    let Some(a) = amount else {
-        return Err(("amount_ml", "required for a bottle"));
-    };
+type Invalid = (&'static str, &'static str);
+
+const EITHER: Invalid = (
+    "amount_ml",
+    "give amount_ml and milk_type, or breast_milk_ml and formula_ml, not both",
+);
+
+/// A new bottle's breast milk and formula, from either form of the request:
+/// the two amounts, or (older clients) a total that is all one `milk_type`.
+pub fn bottle_parts(
+    amount_ml: Option<i32>,
+    milk_type: Option<MilkType>,
+    breast_milk_ml: Option<i32>,
+    formula_ml: Option<i32>,
+) -> Result<(i32, i32), Invalid> {
+    if breast_milk_ml.is_some() || formula_ml.is_some() {
+        if amount_ml.is_some() || milk_type.is_some() {
+            return Err(EITHER);
+        }
+        return Ok((breast_milk_ml.unwrap_or(0), formula_ml.unwrap_or(0)));
+    }
+    let a = amount_ml.ok_or(("amount_ml", "required for a bottle"))?;
+    match milk_type {
+        Some(MilkType::BreastMilk) => Ok((a, 0)),
+        Some(MilkType::Formula) => Ok((0, a)),
+        Some(MilkType::Mixed) => Err((
+            "milk_type",
+            "give breast_milk_ml and formula_ml for a mixed bottle",
+        )),
+        None => Err(("milk_type", "required for a bottle")),
+    }
+}
+
+/// An edited bottle's parts. A total or a milk type alone keeps the rest of
+/// the bottle as it was; a mixed bottle's total can only change by its parts.
+fn edit_parts((b, f): (i32, i32), c: &Changes) -> Result<(i32, i32), Invalid> {
+    if c.breast_milk_ml.is_some() || c.formula_ml.is_some() {
+        if c.amount_ml.is_some() || c.milk_type.is_some() {
+            return Err(EITHER);
+        }
+        return Ok((c.breast_milk_ml.unwrap_or(b), c.formula_ml.unwrap_or(f)));
+    }
+    if c.amount_ml.is_none() && c.milk_type.is_none() {
+        return Ok((b, f));
+    }
+    let kind = c.milk_type.unwrap_or(MilkType::of(b, f));
+    if kind == MilkType::Mixed {
+        return Err((
+            "amount_ml",
+            "this bottle is mixed: give breast_milk_ml and formula_ml",
+        ));
+    }
+    bottle_parts(c.amount_ml.or(Some(b + f)), Some(kind), None, None)
+}
+
+pub fn check_bottle((b, f): (i32, i32), leftover: Option<i32>) -> Result<(), Invalid> {
+    if b < 0 {
+        return Err(("breast_milk_ml", "can't be negative"));
+    }
+    if f < 0 {
+        return Err(("formula_ml", "can't be negative"));
+    }
+    let a = b + f;
     if !(1..=1000).contains(&a) {
-        return Err(("amount_ml", "between 1 and 1000 ml"));
+        return Err(("amount_ml", "between 1 and 1000 ml in all"));
     }
     if leftover.is_some_and(|l| l < 0 || l > a) {
         return Err(("leftover_ml", "between 0 and the amount prepared"));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parts_from_either_form() {
+        assert_eq!(
+            bottle_parts(Some(90), Some(MilkType::Formula), None, None),
+            Ok((0, 90))
+        );
+        assert_eq!(bottle_parts(None, None, Some(60), Some(30)), Ok((60, 30)));
+        assert_eq!(bottle_parts(None, None, Some(60), None), Ok((60, 0)));
+        assert_eq!(
+            bottle_parts(Some(90), None, Some(60), Some(30)),
+            Err(EITHER)
+        );
+        assert!(bottle_parts(Some(90), Some(MilkType::Mixed), None, None).is_err());
+        assert!(bottle_parts(Some(90), None, None, None).is_err());
+        assert_eq!(MilkType::of(60, 30), MilkType::Mixed);
+        assert_eq!(MilkType::of(0, 30), MilkType::Formula);
+    }
+
+    #[test]
+    fn edits_keep_what_is_not_given() {
+        let c = |amount, milk, b, f| Changes {
+            amount_ml: amount,
+            milk_type: milk,
+            breast_milk_ml: b,
+            formula_ml: f,
+            ..Default::default()
+        };
+        assert_eq!(
+            edit_parts((90, 0), &c(Some(120), None, None, None)),
+            Ok((120, 0))
+        );
+        assert_eq!(
+            edit_parts((90, 0), &c(None, Some(MilkType::Formula), None, None)),
+            Ok((0, 90))
+        );
+        assert_eq!(
+            edit_parts((60, 30), &c(None, None, None, Some(45))),
+            Ok((60, 45))
+        );
+        assert!(edit_parts((60, 30), &c(Some(120), None, None, None)).is_err());
+        assert_eq!(
+            edit_parts(
+                (60, 30),
+                &c(Some(120), Some(MilkType::BreastMilk), None, None)
+            ),
+            Ok((120, 0))
+        );
+        assert_eq!(
+            check_bottle((0, 0), None),
+            Err(("amount_ml", "between 1 and 1000 ml in all"))
+        );
+        assert!(check_bottle((60, 30), Some(91)).is_err());
+    }
 }

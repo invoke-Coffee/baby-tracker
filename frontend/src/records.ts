@@ -1,4 +1,5 @@
 import type { components } from './api-types'
+import { milkText } from './bottle'
 import { describeDiaper } from './diapers'
 import { length, temperature, volume, weight, type LengthUnit, type TempUnit, type VolumeUnit, type WeightUnit } from './units'
 
@@ -161,9 +162,9 @@ export function sideMinutes(segs: Segment[], now = Date.now()): { left: number; 
 
 export function describeFeed(f: Feed, unit: VolumeUnit = 'ml'): string {
   if (f.kind === 'bottle') {
-    const milk = f.milk_type === 'formula' ? 'formula' : 'breast milk'
+    const milk = milkText(f.breast_milk_ml ?? 0, f.formula_ml ?? 0, unit)
     const drunk = f.leftover_ml ? ` (${volume((f.amount_ml ?? 0) - f.leftover_ml, unit)} drunk)` : ''
-    return `Bottle · ${volume(f.amount_ml ?? 0, unit)} ${milk}${drunk}`
+    return `Bottle · ${milk}${drunk}`
   }
   const m = sideMinutes(f.segments)
   const sides = [m.left || f.segments.some((s) => s.side === 'left') ? `L ${m.left} min` : '', m.right || f.segments.some((s) => s.side === 'right') ? `R ${m.right} min` : '']

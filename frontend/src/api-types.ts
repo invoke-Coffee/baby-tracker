@@ -1778,18 +1778,29 @@ export interface components {
         CreateFeed: {
             /**
              * Format: int32
-             * @description Bottle: the amount prepared.
+             * @description Bottle of one kind: the amount prepared.
              */
             amount_ml?: number | null;
+            /**
+             * Format: int32
+             * @description Bottle: breast milk prepared. Give it and/or `formula_ml`, or else
+             *     `amount_ml` with `milk_type` for a bottle of one kind.
+             */
+            breast_milk_ml?: number | null;
             /** Format: uuid */
             child_id: string;
             ended_at?: components["schemas"]["Ts"] | null;
+            /**
+             * Format: int32
+             * @description Bottle: formula prepared.
+             */
+            formula_ml?: number | null;
             /** Format: uuid */
             id?: string | null;
             kind: components["schemas"]["FeedKind"];
             /**
              * Format: int32
-             * @description Bottle: what wasn't drunk.
+             * @description Bottle: what wasn't drunk, of both kinds together.
              */
             leftover_ml?: number | null;
             milk_type?: components["schemas"]["MilkType"] | null;
@@ -2176,12 +2187,18 @@ export interface components {
         };
         /**
          * @description A breast feed has `segments` and no bottle fields. A bottle has
-         *     `amount_ml` (prepared), `milk_type`, optional `leftover_ml`, no segments,
-         *     and is always finished.
+         *     `breast_milk_ml` and `formula_ml` (prepared), their total `amount_ml`, the
+         *     `milk_type` they make, optional `leftover_ml`, no segments, and is always
+         *     finished.
          */
         Feed: {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Bottle: the total prepared, `breast_milk_ml + formula_ml`.
+             */
             amount_ml?: number | null;
+            /** Format: int32 */
+            breast_milk_ml?: number | null;
             /** Format: uuid */
             child_id: string;
             created_at: components["schemas"]["Ts"];
@@ -2189,10 +2206,15 @@ export interface components {
             created_by: string;
             deleted_at?: components["schemas"]["Ts"] | null;
             ended_at?: components["schemas"]["Ts"] | null;
+            /** Format: int32 */
+            formula_ml?: number | null;
             /** Format: uuid */
             id: string;
             kind: components["schemas"]["FeedKind"];
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Bottle: what wasn't drunk, of both kinds together.
+             */
             leftover_ml?: number | null;
             milk_type?: components["schemas"]["MilkType"] | null;
             note?: string | null;
@@ -2281,7 +2303,7 @@ export interface components {
         };
         /**
          * @description What was drunk: bottle millilitres (prepared minus left over) by milk
-         *     type, and minutes at the breast (pauses not counted), by start day.
+         *     type, a mixed bottle's leftover split in proportion, and minutes at the breast (pauses not counted), by start day.
          */
         Intake: {
             /** Format: int32 */
@@ -2406,7 +2428,7 @@ export interface components {
         /** @enum {string} */
         MilestoneCategory: "social" | "language" | "cognitive" | "movement";
         /** @enum {string} */
-        MilkType: "breast_milk" | "formula";
+        MilkType: "breast_milk" | "formula" | "mixed";
         Page_Appointment: {
             items: {
                 /** Format: uuid */
@@ -2573,8 +2595,13 @@ export interface components {
         };
         Page_Feed: {
             items: {
-                /** Format: int32 */
+                /**
+                 * Format: int32
+                 * @description Bottle: the total prepared, `breast_milk_ml + formula_ml`.
+                 */
                 amount_ml?: number | null;
+                /** Format: int32 */
+                breast_milk_ml?: number | null;
                 /** Format: uuid */
                 child_id: string;
                 created_at: components["schemas"]["Ts"];
@@ -2582,10 +2609,15 @@ export interface components {
                 created_by: string;
                 deleted_at?: components["schemas"]["Ts"] | null;
                 ended_at?: components["schemas"]["Ts"] | null;
+                /** Format: int32 */
+                formula_ml?: number | null;
                 /** Format: uuid */
                 id: string;
                 kind: components["schemas"]["FeedKind"];
-                /** Format: int32 */
+                /**
+                 * Format: int32
+                 * @description Bottle: what wasn't drunk, of both kinds together.
+                 */
                 leftover_ml?: number | null;
                 milk_type?: components["schemas"]["MilkType"] | null;
                 note?: string | null;
@@ -3264,9 +3296,20 @@ export interface components {
             updated_at: components["schemas"]["Ts"];
         };
         UpdateFeed: {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description Bottle of one kind: the total, or switch it all to `milk_type`. A mixed
+             *     bottle takes `breast_milk_ml` and `formula_ml` instead.
+             */
             amount_ml?: number | null;
+            /**
+             * Format: int32
+             * @description Bottle: the breast milk and formula prepared; either alone keeps the other.
+             */
+            breast_milk_ml?: number | null;
             ended_at?: components["schemas"]["Ts"] | null;
+            /** Format: int32 */
+            formula_ml?: number | null;
             /** Format: int32 */
             leftover_ml?: number | null;
             milk_type?: components["schemas"]["MilkType"] | null;

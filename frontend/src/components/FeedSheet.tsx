@@ -3,7 +3,9 @@ import type { useActions } from '../actions'
 import { sideLabel, type Side } from '../records'
 import { since } from '../time'
 import type { Timer } from '../timers'
-import { volume, type VolumeUnit } from '../units'
+import { bottleParts, type BottleMilk } from '../bottle'
+import type { VolumeUnit } from '../units'
+import { BottleMilkFields } from './BottleMilkFields'
 import { Note, Volume, When } from './Fields'
 import { Sheet } from './Sheet'
 import { TimePicks } from './TimePicks'
@@ -107,47 +109,29 @@ function BottleForm({
 }: {
   presets: number[]
   unit: VolumeUnit
-  onSave: (b: { amount_ml: number; leftover_ml: number | null; milk_type: 'breast_milk' | 'formula'; started_at: string; note: string }) => void
+  onSave: (b: { breast_milk_ml: number; formula_ml: number; leftover_ml: number | null; started_at: string; note: string }) => void
 }) {
-  const [amount, setAmount] = useState<number | null>(presets[0] ?? null)
+  const [milk, setMilk] = useState<BottleMilk>({ milk: 'breast_milk', amount: presets[0] ?? null, breast: null, formula: null })
   const [leftover, setLeftover] = useState<number | null>(null)
-  const [milk, setMilk] = useState<'breast_milk' | 'formula'>('breast_milk')
   const [at, setAt] = useState<string | undefined>()
   const [note, setNote] = useState('')
-  const bad = leftover != null && amount != null && leftover > amount
+  const parts = bottleParts(milk)
+  const bad = leftover != null && parts != null && leftover > parts.breast_milk_ml + parts.formula_ml
   return (
     <form
       className="stack"
       onSubmit={(e) => {
         e.preventDefault()
-        if (!amount || bad) return
-        onSave({ amount_ml: amount, leftover_ml: leftover, milk_type: milk, started_at: at ?? new Date().toISOString(), note })
+        if (!parts || bad) return
+        onSave({ ...parts, leftover_ml: leftover, started_at: at ?? new Date().toISOString(), note })
       }}
     >
-      {presets.length > 0 && (
-        <fieldset className="chips" aria-label="Recent amounts">
-          {presets.map((p) => (
-            <label key={p} className={amount === p ? 'chip on' : 'chip'}>
-              <input type="radio" name="preset" checked={amount === p} onChange={() => setAmount(p)} />
-              {volume(p, unit)}
-            </label>
-          ))}
-        </fieldset>
-      )}
-      <Volume label="Amount prepared" ml={amount} unit={unit} onChange={setAmount} required />
-      <fieldset className="chips" aria-label="Milk">
-        {(['breast_milk', 'formula'] as const).map((m) => (
-          <label key={m} className={milk === m ? 'chip on' : 'chip'}>
-            <input type="radio" name="milk" checked={milk === m} onChange={() => setMilk(m)} />
-            {m === 'formula' ? 'Formula' : 'Breast milk'}
-          </label>
-        ))}
-      </fieldset>
+      <BottleMilkFields value={milk} onChange={setMilk} unit={unit} name="milk" presets={presets} />
       <TimePicks label="When" value={at} onChange={setAt} />
       <Volume label="Left over" ml={leftover} unit={unit} onChange={setLeftover} />
       {bad && <p className="error">Left over can’t be more than was prepared.</p>}
       <Note value={note} onChange={setNote} />
-      <button type="submit" className="primary" disabled={!amount || bad}>
+      <button type="submit" className="primary" disabled={!parts || bad}>
         Save bottle
       </button>
     </form>

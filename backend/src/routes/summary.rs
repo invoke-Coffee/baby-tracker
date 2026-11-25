@@ -109,8 +109,8 @@ pub async fn summary(
                           FROM f, jsonb_array_elements(f.segments) s WHERE f.kind = 'breast'), 0) AS breast_minutes,
                 count(*) FILTER (WHERE kind = 'bottle') AS bottle_count,
                 coalesce(sum(amount_ml - coalesce(leftover_ml, 0)) FILTER (WHERE kind = 'bottle'), 0)::int8 AS bottle_drunk_ml,
-                coalesce(sum(amount_ml - coalesce(leftover_ml, 0)) FILTER (WHERE milk_type = 'breast_milk'), 0)::int8 AS breast_milk_drunk_ml,
-                coalesce(sum(amount_ml - coalesce(leftover_ml, 0)) FILTER (WHERE milk_type = 'formula'), 0)::int8 AS formula_drunk_ml,
+                round(coalesce(sum(breast_milk_ml - coalesce(leftover_ml, 0)::numeric * breast_milk_ml / amount_ml), 0))::int8 AS breast_milk_drunk_ml,
+                round(coalesce(sum(formula_ml - coalesce(leftover_ml, 0)::numeric * formula_ml / amount_ml), 0))::int8 AS formula_drunk_ml,
                 (SELECT round(max(extract(epoch FROM started_at - prev)) / 60)::int8 FROM starts) AS longest_gap_minutes
          FROM f",
     )

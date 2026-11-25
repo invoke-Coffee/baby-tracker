@@ -106,8 +106,8 @@ async fn a_bottle_is_always_finished() {
     // The schema refuses a bottle without ended_at, whatever the API does.
     let mut own = sqlx::PgConnection::connect(&t.owner).await.unwrap();
     let r = sqlx::query(
-        "INSERT INTO feeds (child_id, kind, started_at, amount_ml, milk_type, created_by)
-         SELECT $1, 'bottle', now(), 90, 'formula', id FROM users LIMIT 1",
+        "INSERT INTO feeds (child_id, kind, started_at, amount_ml, breast_milk_ml, formula_ml, created_by)
+         SELECT $1, 'bottle', now(), 90, 0, 90, id FROM users LIMIT 1",
     )
     .bind(Uuid::parse_str(&child).unwrap())
     .execute(&mut own)
