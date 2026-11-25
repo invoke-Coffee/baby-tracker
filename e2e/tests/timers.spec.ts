@@ -57,6 +57,31 @@ test('a bottle remembers its amount as a preset', async ({ browser }) => {
   await ctx.close()
 })
 
+test('a bottle can hold breast milk and formula together', async ({ browser }) => {
+  const { ctx, page } = await signedIn(browser)
+  await page.getByRole('button', { name: 'Feed' }).click()
+  await page.getByRole('tab', { name: 'Bottle' }).click()
+  await page.getByRole('group', { name: 'Milk' }).getByText('Both', { exact: true }).click()
+  await page.getByLabel('Breast milk (ml)').fill('60')
+  await page.getByLabel('Formula (ml)').fill('30')
+  await expect(page.getByText('Prepared in all: 90 ml')).toBeVisible()
+  await page.getByLabel('Left over (ml)').fill('15')
+  await page.getByRole('button', { name: 'Save bottle' }).click()
+  await expect(page.getByText('Bottle of 90 ml logged')).toBeVisible()
+  await page.getByRole('link', { name: 'Timeline' }).click()
+  const row = page.getByRole('button', { name: 'Bottle · 60 ml breast milk + 30 ml formula (75 ml drunk)' }).first()
+  await expect(row).toBeVisible({ timeout: 5000 })
+  // Edit it back to formula only.
+  await row.click()
+  const sheet = page.locator('dialog[open]')
+  await expect(sheet.getByLabel('Breast milk (ml)')).toHaveValue('60')
+  await sheet.getByRole('group', { name: 'Milk' }).getByText('Formula', { exact: true }).click()
+  await sheet.getByLabel('Amount prepared (ml)').fill('90')
+  await sheet.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByRole('button', { name: 'Bottle · 90 ml formula (75 ml drunk)' }).first()).toBeVisible({ timeout: 5000 })
+  await ctx.close()
+})
+
 test('a pump stops with amounts', async ({ browser, request }) => {
   const { ctx, page } = await signedIn(browser)
   await page.getByRole('button', { name: 'Pump', exact: true }).click()

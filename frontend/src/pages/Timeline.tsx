@@ -6,6 +6,7 @@ import { EditRecord } from '../components/EditRecord'
 import { PastSleepSheet } from '../components/PastSleepSheet'
 import { useActions } from '../actions'
 import { describeDiaper, type Kind } from '../diapers'
+import { bottleTotal } from '../bottle'
 import { describeEntry, doseAmount, entryNote, MEASURES, measureValue, sideLabel, type Entry, type Fmt, type MeasurementType, type Side } from '../records'
 import { useFmt } from '../settings'
 import { useOutbox } from '../sync'
@@ -34,7 +35,7 @@ function queuedRow(q: Queued, childId: string, fmt: Fmt): Row | null {
       text = describeDiaper({ kind: b.kind as Kind, color: null, consistency: null })
       break
     case 'feeds':
-      text = b.kind === 'bottle' ? `Bottle · ${volume(Number(b.amount_ml), unit)}` : `Breast feed${b.side ? ` · ${sideLabel(b.side as Side)}` : ''}`
+      text = b.kind === 'bottle' ? `Bottle · ${volume(bottleTotal(b), unit)}` : `Breast feed${b.side ? ` · ${sideLabel(b.side as Side)}` : ''}`
       break
     case 'sleeps':
       text = m[2] ? 'Sleep · asleep now' : 'Sleep'

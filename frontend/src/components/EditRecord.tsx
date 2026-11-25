@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ApiError, describe, send } from '../api'
+import { bottleMilk, bottleParts } from '../bottle'
+import { BottleMilkFields } from './BottleMilkFields'
 import { DiaperForm, type DiaperFields } from './DiaperSheet'
 import type { Diaper } from '../diapers'
 import { basePath, MEASURES, sideMinutes, type Appointment, type Dose, type Entry, type Feed, type Fmt, type Measurement, type Pump, type Sleep, type Temperature, type TestResult, type Document } from '../records'
@@ -121,9 +123,10 @@ function Times({ start, end, setStart, setEnd, running }: { start: string; end: 
 function FeedForm({ feed, unit, busy, onSave }: { feed: Feed; unit: VolumeUnit; busy: boolean; onSave: Save }) {
   const [start, setStart] = useState(feed.started_at)
   const [end, setEnd] = useState(feed.ended_at ?? null)
-  const [amount, setAmount] = useState<number | null>(feed.amount_ml ?? null)
+  const [milk, setMilk] = useState(() => bottleMilk(feed))
   const [leftover, setLeftover] = useState<number | null>(feed.leftover_ml ?? null)
-  const [milk, setMilk] = useState(feed.milk_type ?? 'breast_milk')
+  const parts = bottleParts(milk)
+  const amount = parts ? parts.breast_milk_ml + parts.formula_ml : null
   const [note, setNote] = useState(feed.note ?? '')
   const bottle = feed.kind === 'bottle'
   const bad = (!!end && end < start) || (bottle && (!amount || (leftover != null && leftover > amount)))
@@ -136,7 +139,7 @@ function FeedForm({ feed, unit, busy, onSave }: { feed: Feed; unit: VolumeUnit; 
         if (bad) return
         const c: Record<string, unknown> = { note: note.trim() || null }
         if (start !== feed.started_at) c.started_at = start
-        if (bottle) Object.assign(c, { amount_ml: amount, leftover_ml: leftover, milk_type: milk })
+        if (bottle) Object.assign(c, { ...parts, leftover_ml: leftover })
         else if (end && end !== feed.ended_at) c.ended_at = end
         onSave(c)
       }}
@@ -144,17 +147,9 @@ function FeedForm({ feed, unit, busy, onSave }: { feed: Feed; unit: VolumeUnit; 
       {bottle ? (
         <>
           <When label="When" value={start} onChange={setStart} />
-          <Volume label="Amount prepared" ml={amount} unit={unit} onChange={setAmount} required />
+          <BottleMilkFields value={milk} onChange={setMilk} unit={unit} name="edit-milk" />
           <Volume label="Left over" ml={leftover} unit={unit} onChange={setLeftover} />
           {leftover != null && amount != null && leftover > amount && <p className="error">Left over can’t be more than was prepared.</p>}
-          <fieldset className="chips" aria-label="Milk">
-            {(['breast_milk', 'formula'] as const).map((k) => (
-              <label key={k} className={milk === k ? 'chip on' : 'chip'}>
-                <input type="radio" name="edit-milk" checked={milk === k} onChange={() => setMilk(k)} />
-                {k === 'formula' ? 'Formula' : 'Breast milk'}
-              </label>
-            ))}
-          </fieldset>
         </>
       ) : (
         <>
