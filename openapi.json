@@ -6,7 +6,7 @@
     "license": {
       "name": ""
     },
-    "version": "0.9.0"
+    "version": "0.11.0"
   },
   "paths": {
     "/api/v1/appointments": {
@@ -766,6 +766,287 @@
         ]
       }
     },
+    "/api/v1/children/{id}/documents": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "A child's documents, newest first; or those attached to a visit or result.",
+        "operationId": "documents_list",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "appointment_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "test_result_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Only entries at or after this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Only entries before this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Up to 200; default 50.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "`next_cursor` from the previous page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Document"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Upload a file (`multipart/form-data`, see `UploadForm`) or add a link (JSON, `CreateLink`).\nImages are re-encoded to JPEG, which removes location and camera data.",
+        "operationId": "documents_create",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLink"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadForm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Already added with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
+                }
+              }
+            }
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not an accepted file, or a bad link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "storage_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/export": {
+      "get": {
+        "tags": [
+          "export"
+        ],
+        "summary": "Everything recorded for the child (deleted records left out), plus the\nhousehold's pumps and stash adjustments. CSV comes as a zip, one file per table.\nEach export is written to the audit log.",
+        "operationId": "export_child",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The export as a download",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "application/zip": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/api/v1/children/{id}/stats/diapers": {
       "get": {
         "tags": [
@@ -1445,6 +1726,72 @@
             }
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/summary": {
+      "get": {
+        "tags": [
+          "summary"
+        ],
+        "operationId": "summary_child",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "hours",
+            "in": "query",
+            "description": "24 to 72; defaults to 48.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Summary"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
             "content": {
               "application/json": {
                 "schema": {
@@ -2266,6 +2613,261 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Diaper"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/documents/{id}": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "documents_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Delete a document. The file stays until the record is purged (30 days), so it can be restored.",
+        "operationId": "documents_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "documents_update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDocument"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "edit_conflict, with details.current",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/documents/{id}/file": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "The stored file. Images are shown inline; PDFs always download. Every file\nis sandboxed and never sniffed.",
+        "operationId": "documents_file",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/documents/{id}/restore": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "operationId": "documents_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
                 }
               }
             }
@@ -3911,6 +4513,184 @@
             }
           },
           "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/milk-stash": {
+      "get": {
+        "tags": [
+          "stash"
+        ],
+        "operationId": "stash_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stash"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "feature_disabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/milk-stash/adjust": {
+      "post": {
+        "tags": [
+          "stash"
+        ],
+        "summary": "Add or subtract milk by hand.",
+        "operationId": "stash_adjust",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Adjust"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Already made with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Adjustment"
+                }
+              }
+            }
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Adjustment"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "feature_disabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/milk-stash/adjustments/{id}": {
+      "delete": {
+        "tags": [
+          "stash"
+        ],
+        "operationId": "stash_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/milk-stash/adjustments/{id}/restore": {
+      "post": {
+        "tags": [
+          "stash"
+        ],
+        "operationId": "stash_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Adjustment"
+                }
+              }
+            }
+          },
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -5769,6 +6549,90 @@
           }
         }
       },
+      "Adjust": {
+        "type": "object",
+        "required": [
+          "delta_ml",
+          "reason"
+        ],
+        "properties": {
+          "at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts",
+                "description": "Defaults to now."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delta_ml": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Negative for milk thrown out; positive for milk found or a correction."
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "Adjustment": {
+        "type": "object",
+        "description": "A manual change: milk thrown out, or a correction to what's really there.",
+        "required": [
+          "id",
+          "at",
+          "delta_ml",
+          "reason",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deleted_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delta_ml": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
       "Appointment": {
         "type": "object",
         "required": [
@@ -5875,6 +6739,48 @@
           "day",
           "week"
         ]
+      },
+      "Change": {
+        "type": "object",
+        "description": "One change to the stash.",
+        "required": [
+          "source",
+          "id",
+          "at",
+          "delta_ml"
+        ],
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "child_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The bottle's child."
+          },
+          "delta_ml": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The pump, bottle feed or adjustment."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "An adjustment's reason."
+          },
+          "source": {
+            "$ref": "#/components/schemas/StashSource"
+          }
+        }
       },
       "Child": {
         "type": "object",
@@ -6162,6 +7068,59 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "CreateLink": {
+        "type": "object",
+        "required": [
+          "title",
+          "url"
+        ],
+        "properties": {
+          "appointment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "dated_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "test_result_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "`http` or `https` only. The server never fetches it."
           }
         }
       },
@@ -6736,6 +7695,60 @@
                 ]
               }
             }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "deleted_at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/Document"
+              },
+              "deleted_at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "document"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "deleted_at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/Adjustment"
+              },
+              "deleted_at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "stash_adjustment"
+                ]
+              }
+            }
           }
         ],
         "description": "A deleted record that can still be restored."
@@ -6814,6 +7827,38 @@
           }
         }
       },
+      "DiaperSummary": {
+        "type": "object",
+        "required": [
+          "wet",
+          "dirty",
+          "total",
+          "warning_colors"
+        ],
+        "properties": {
+          "dirty": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Dirty or both."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "warning_colors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Stool colours that need a call to the doctor (pale, red, black), as logged."
+          },
+          "wet": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Wet or both."
+          }
+        }
+      },
       "Diapers": {
         "type": "object",
         "description": "Diapers per bucket. \"Both\" counts as wet and as dirty.",
@@ -6840,6 +7885,105 @@
             "format": "int32"
           }
         }
+      },
+      "Document": {
+        "type": "object",
+        "required": [
+          "id",
+          "child_id",
+          "title",
+          "kind",
+          "dated_at",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "appointment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "child_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dated_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "deleted_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DocumentKind"
+          },
+          "mime_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "size_bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "test_result_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DocumentKind": {
+        "type": "string",
+        "enum": [
+          "pdf",
+          "image",
+          "link"
+        ]
       },
       "Dose": {
         "type": "object",
@@ -6922,6 +8066,30 @@
           }
         ],
         "description": "A dose, with the warnings that apply to it (it's saved either way)."
+      },
+      "DoseLine": {
+        "type": "object",
+        "required": [
+          "given_at",
+          "medication",
+          "dose",
+          "dose_unit"
+        ],
+        "properties": {
+          "dose": {
+            "type": "number",
+            "format": "double"
+          },
+          "dose_unit": {
+            "type": "string"
+          },
+          "given_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "medication": {
+            "type": "string"
+          }
+        }
       },
       "Entry": {
         "oneOf": [
@@ -7167,6 +8335,60 @@
                 ]
               }
             }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "data": {
+                "$ref": "#/components/schemas/Document"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "document"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "data": {
+                "$ref": "#/components/schemas/Adjustment"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "stash_adjustment"
+                ]
+              }
+            }
           }
         ],
         "description": "One timeline entry. `type` says which record `data` is; `at` is when it\nhappened (a timer's start)."
@@ -7371,6 +8593,52 @@
           "breast",
           "bottle"
         ]
+      },
+      "FeedSummary": {
+        "type": "object",
+        "required": [
+          "breast_count",
+          "breast_minutes",
+          "bottle_count",
+          "bottle_drunk_ml",
+          "breast_milk_drunk_ml",
+          "formula_drunk_ml"
+        ],
+        "properties": {
+          "bottle_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "bottle_drunk_ml": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Drunk: prepared minus left over."
+          },
+          "breast_count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "breast_milk_drunk_ml": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "breast_minutes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "formula_drunk_ml": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "longest_gap_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The longest gap between the starts of two feeds, in minutes."
+          }
+        }
       },
       "FeedTime": {
         "type": "object",
@@ -7917,6 +9185,114 @@
           }
         }
       },
+      "Page_Document": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "child_id",
+                "title",
+                "kind",
+                "dated_at",
+                "created_by",
+                "created_at",
+                "updated_at"
+              ],
+              "properties": {
+                "appointment_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "child_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "created_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "created_by": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "dated_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "deleted_at": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "kind": {
+                  "$ref": "#/components/schemas/DocumentKind"
+                },
+                "mime_type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "size_bytes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int64"
+                },
+                "test_result_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "updated_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "Page_Dose": {
         "type": "object",
         "required": [
@@ -8243,6 +9619,60 @@
                       "type": "string",
                       "enum": [
                         "test_result"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "at",
+                    "data",
+                    "type"
+                  ],
+                  "properties": {
+                    "at": {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Document"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "document"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "at",
+                    "data",
+                    "type"
+                  ],
+                  "properties": {
+                    "at": {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Adjustment"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "stash_adjustment"
                       ]
                     }
                   }
@@ -9800,6 +11230,31 @@
           }
         }
       },
+      "SleepSummary": {
+        "type": "object",
+        "required": [
+          "total_minutes",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "longest_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "total_minutes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Minutes asleep inside the window (a sleep that crosses its edge counts in part)."
+          }
+        }
+      },
       "SleepTotal": {
         "type": "object",
         "description": "Sleep per bucket, in minutes, split into nap and night. A sleep is cut\nat local midnight; a running one counts up to now.",
@@ -9915,6 +11370,35 @@
           }
         }
       },
+      "Stash": {
+        "type": "object",
+        "required": [
+          "total_ml",
+          "changes"
+        ],
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            },
+            "description": "The newest 50 changes, newest first."
+          },
+          "total_ml": {
+            "type": "integer",
+            "format": "int64",
+            "description": "What should be in the fridge and freezer, in ml."
+          }
+        }
+      },
+      "StashSource": {
+        "type": "string",
+        "enum": [
+          "pump",
+          "bottle",
+          "adjustment"
+        ]
+      },
       "Status": {
         "type": "object",
         "description": "The home status strip and timer banner.",
@@ -9977,6 +11461,14 @@
               "$ref": "#/components/schemas/MedStatus"
             },
             "description": "The child's current medicines (empty when the feature is off)."
+          },
+          "milk_stash_ml": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "The household's milk stash in ml; left out when the feature is off."
           },
           "sleep": {
             "$ref": "#/components/schemas/SleepStatus"
@@ -10046,6 +11538,68 @@
           }
         }
       },
+      "Summary": {
+        "type": "object",
+        "required": [
+          "child_name",
+          "born_at",
+          "from",
+          "to",
+          "hours",
+          "feeds",
+          "diapers",
+          "sleep",
+          "doses",
+          "temperatures",
+          "latest_measurements"
+        ],
+        "properties": {
+          "born_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "child_name": {
+            "type": "string"
+          },
+          "diapers": {
+            "$ref": "#/components/schemas/DiaperSummary"
+          },
+          "doses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DoseLine"
+            }
+          },
+          "feeds": {
+            "$ref": "#/components/schemas/FeedSummary"
+          },
+          "from": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "hours": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "latest_measurements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Measurement"
+            },
+            "description": "The newest weight, length and head, whenever they were taken."
+          },
+          "sleep": {
+            "$ref": "#/components/schemas/SleepSummary"
+          },
+          "temperatures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemperatureLine"
+            }
+          },
+          "to": {
+            "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
       "TempUnit": {
         "type": "string",
         "enum": [
@@ -10110,6 +11664,27 @@
           },
           "updated_at": {
             "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
+      "TemperatureLine": {
+        "type": "object",
+        "required": [
+          "taken_at",
+          "temp_cc",
+          "method"
+        ],
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "taken_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "temp_cc": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Hundredths of a degree Celsius."
           }
         }
       },
@@ -10471,6 +12046,53 @@
           "updated_at": {
             "$ref": "#/components/schemas/Ts",
             "description": "The `updated_at` you last saw. If the record changed since, the answer\nis `409 edit_conflict` with the current record in `details.current`."
+          }
+        }
+      },
+      "UpdateDocument": {
+        "type": "object",
+        "required": [
+          "updated_at"
+        ],
+        "properties": {
+          "appointment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "dated_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "test_result_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
           }
         }
       },
@@ -11005,6 +12627,63 @@
           }
         }
       },
+      "UploadForm": {
+        "type": "object",
+        "description": "The multipart form for an upload (for the API docs; sent as `multipart/form-data`).",
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "appointment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "dated_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "PDF, JPEG, PNG or HEIC, up to `MAX_UPLOAD_MB`. The type is read from the content."
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "test_result_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "User": {
         "type": "object",
         "required": [
@@ -11084,11 +12763,18 @@
         "required": [
           "appointment",
           "measurements",
-          "test_results"
+          "test_results",
+          "documents"
         ],
         "properties": {
           "appointment": {
             "$ref": "#/components/schemas/Appointment"
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Document"
+            }
           },
           "measurements": {
             "type": "array",

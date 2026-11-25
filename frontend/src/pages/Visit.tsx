@@ -8,6 +8,7 @@ import { EditRecord } from '../components/EditRecord'
 import { MeasurementSheet } from '../components/MeasurementSheet'
 import { Sheet } from '../components/Sheet'
 import { TestResultForm } from '../components/VisitForms'
+import { DocumentForm, DocumentList } from '../components/Documents'
 import { useResultActions } from '../visits'
 import { describeMeasurement, describeTestResult, type Entry } from '../records'
 import { useFmt, useTestTypes } from '../settings'
@@ -22,7 +23,7 @@ export default function Visit() {
   const types = useTestTypes().current.data ?? []
   const actions = useActions(child?.id, fmt.unit, fmt.temp)
   const results = useResultActions(child?.id)
-  const [sheet, setSheet] = useState<null | 'measure' | 'test'>(null)
+  const [sheet, setSheet] = useState<null | 'measure' | 'test' | 'doc'>(null)
   const [editing, setEditing] = useState<Entry | null>(null)
   const visit = useQuery({ queryKey: ['visit', id], enabled: !!id, queryFn: () => call(api.GET('/api/v1/appointments/{id}', { params: { path: { id: id! } } })) })
   const v = visit.data
@@ -88,6 +89,21 @@ export default function Visit() {
         )}
       </section>
 
+      <section className="card">
+        <div className="row-between">
+          <h2>Documents</h2>
+          <button onClick={() => setSheet('doc')}>Add</button>
+        </div>
+        {v.documents.length === 0 ? (
+          <p className="muted">None from this visit.</p>
+        ) : (
+          <DocumentList docs={v.documents} onEdit={(d) => setEditing({ type: 'document', id: d.id, at: d.dated_at, data: d })} />
+        )}
+      </section>
+
+      <Sheet open={sheet === 'doc'} onClose={() => setSheet(null)} title="Add document">
+        {sheet === 'doc' && <DocumentForm childId={child.id} appointmentId={a.id} onDone={() => setSheet(null)} />}
+      </Sheet>
       <MeasurementSheet
         open={sheet === 'measure'}
         onClose={() => setSheet(null)}

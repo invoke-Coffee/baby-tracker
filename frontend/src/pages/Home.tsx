@@ -108,6 +108,7 @@ export default function Home({ me }: { me: User }) {
         actions={actions}
         unit={unit}
         stopping={stoppingPump}
+        stashMl={status.data?.milk_stash_ml == null ? undefined : Number(status.data.milk_stash_ml)}
       />
     </main>
   )

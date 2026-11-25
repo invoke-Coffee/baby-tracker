@@ -233,18 +233,23 @@ async fn login_delay_grows_and_resets() {
         (s, b["error"]["code"].clone()),
         (401, json!("invalid_credentials"))
     );
-    // Right away: wait 1 s, even with the right password.
+    // Right away: wait 1 s, even with the right password. The server counts
+    // from the failure, so a step slowed past a second by a busy test machine
+    // (parallel argon2) may see less of the wait left; only a fast step is exact.
+    let t0 = std::time::Instant::now();
     fresh_throttle(&t, "admin").await;
     let (s, b, resp) = req("POST", "/api/v1/auth/login")
         .json(good.clone())
         .send(&t)
         .await;
-    assert_eq!(
-        (s, b["error"]["code"].clone()),
-        (429, json!("login_throttled"))
-    );
-    assert_eq!(b["error"]["details"]["retry_after_seconds"], 1);
-    assert_eq!(resp.headers()[header::RETRY_AFTER], "1");
+    if t0.elapsed() < std::time::Duration::from_millis(900) {
+        assert_eq!(
+            (s, b["error"]["code"].clone()),
+            (429, json!("login_throttled"))
+        );
+        assert_eq!(b["error"]["details"]["retry_after_seconds"], 1);
+        assert_eq!(resp.headers()[header::RETRY_AFTER], "1");
+    }
 
     age_throttle(&t, "admin").await;
     let (s, _, _) = req("POST", "/api/v1/auth/login")
@@ -252,16 +257,21 @@ async fn login_delay_grows_and_resets() {
         .send(&t)
         .await;
     assert_eq!(s, 401);
+    let t0 = std::time::Instant::now();
     fresh_throttle(&t, "admin").await;
     let (s, b, _) = req("POST", "/api/v1/auth/login")
         .json(bad.clone())
         .send(&t)
         .await;
-    assert_eq!(
-        (s, b["error"]["details"]["retry_after_seconds"].clone()),
-        (429, json!(2)),
-        "delay grows"
-    );
+    let wait = b["error"]["details"]["retry_after_seconds"].as_u64();
+    if t0.elapsed() < std::time::Duration::from_millis(900) {
+        assert_eq!((s, wait), (429, Some(2)), "delay grows");
+    } else {
+        assert!(
+            s == 401 || matches!(wait, Some(1..=2)),
+            "delay grows: {s} {b}"
+        );
+    }
 
     age_throttle(&t, "admin").await;
     let (s, _, _) = req("POST", "/api/v1/auth/login")

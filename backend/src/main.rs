@@ -66,7 +66,14 @@ async fn serve() -> Result<()> {
     if ensure_admin(&pool, config.admin.as_ref()).await? {
         tracing::info!("created the first admin from ADMIN_USERNAME");
     }
-    spawn_cleanup(pool.clone());
+    // Uploads need a writable directory; without one the rest of the app still works.
+    match baby_tracker::routes::documents::check_storage(&config.upload_dir).await {
+        Ok(()) => tracing::info!(dir = %config.upload_dir.display(), "upload storage ready"),
+        Err(e) => {
+            tracing::error!(error = %e, "upload storage is not writable: uploads will fail until it's fixed")
+        }
+    }
+    spawn_cleanup(pool.clone(), config.upload_dir.clone());
     let state = AppState::new(pool.clone(), config.clone());
     baby_tracker::events::spawn_listener(pool, state.events.clone());
     let bind = config.bind;

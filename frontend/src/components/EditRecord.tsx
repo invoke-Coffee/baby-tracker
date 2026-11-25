@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ApiError, describe, send } from '../api'
 import { DiaperForm, type DiaperFields } from './DiaperSheet'
 import type { Diaper } from '../diapers'
-import { basePath, MEASURES, sideMinutes, type Appointment, type Dose, type Entry, type Feed, type Fmt, type Measurement, type Pump, type Sleep, type Temperature, type TestResult } from '../records'
+import { basePath, MEASURES, sideMinutes, type Appointment, type Dose, type Entry, type Feed, type Fmt, type Measurement, type Pump, type Sleep, type Temperature, type TestResult, type Document } from '../records'
 import { invalidateRecords } from '../sync'
 import { useToast } from '../toast-context'
 import type { VolumeUnit } from '../units'
@@ -12,10 +12,11 @@ import { inRange } from '../growth'
 import { LengthInput, SourcePick, WeightInput } from './MeasurementSheet'
 import { TemperatureForm } from './MedsSheet'
 import { AppointmentForm, TestResultForm } from './VisitForms'
+import { DocumentEditForm } from './Documents'
 import { Sheet } from './Sheet'
 
-const TITLE = { diaper: 'Edit diaper', feed: 'Edit feed', sleep: 'Edit sleep', pump: 'Edit pump', dose: 'Edit dose', temperature: 'Edit temperature', measurement: 'Edit measurement', appointment: 'Edit visit', test_result: 'Edit test result' } as const
-const NAME = { diaper: 'Diaper', feed: 'Feed', sleep: 'Sleep', pump: 'Pump', dose: 'Dose', temperature: 'Temperature', measurement: 'Measurement', appointment: 'Visit', test_result: 'Test result' } as const
+const TITLE = { diaper: 'Edit diaper', feed: 'Edit feed', sleep: 'Edit sleep', pump: 'Edit pump', dose: 'Edit dose', temperature: 'Edit temperature', measurement: 'Edit measurement', appointment: 'Edit visit', test_result: 'Edit test result', document: 'Edit document' } as const
+const NAME = { diaper: 'Diaper', feed: 'Feed', sleep: 'Sleep', pump: 'Pump', dose: 'Dose', temperature: 'Temperature', measurement: 'Measurement', appointment: 'Visit', test_result: 'Test result', document: 'Document' } as const
 
 /** Edit or delete any timeline entry, with conflict handling and undo. */
 export function EditRecord({ entry, onClose, fmt }: { entry: Entry; onClose: () => void; fmt: Fmt }) {
@@ -68,6 +69,7 @@ export function EditRecord({ entry, onClose, fmt }: { entry: Entry; onClose: () 
         {entry.type === 'sleep' && <SleepForm sleep={current as Sleep} busy={busy} onSave={save.mutate} />}
         {entry.type === 'pump' && <PumpForm pump={current as Pump} unit={unit} busy={busy} onSave={save.mutate} />}
         {entry.type === 'measurement' && <MeasurementForm m={current as Measurement} fmt={fmt} busy={busy} onSave={save.mutate} />}
+        {entry.type === 'document' && <DocumentEditForm initial={current as Document} busy={busy} onSubmit={(f) => save.mutate(f)} />}
         {entry.type === 'appointment' && (
           <AppointmentForm
             initial={current as Appointment}

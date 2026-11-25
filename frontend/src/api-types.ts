@@ -198,6 +198,48 @@ export interface paths {
         patch: operations["children_update"];
         trace?: never;
     };
+    "/api/v1/children/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A child's documents, newest first; or those attached to a visit or result. */
+        get: operations["documents_list"];
+        put?: never;
+        /**
+         * Upload a file (`multipart/form-data`, see `UploadForm`) or add a link (JSON, `CreateLink`).
+         *     Images are re-encoded to JPEG, which removes location and camera data.
+         */
+        post: operations["documents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/children/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Everything recorded for the child (deleted records left out), plus the
+         *     household's pumps and stash adjustments. CSV comes as a zip, one file per table.
+         *     Each export is written to the audit log.
+         */
+        get: operations["export_child"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/children/{id}/stats/diapers": {
         parameters: {
             query?: never;
@@ -333,6 +375,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/children/{id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary_child"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/children/{id}/test-results": {
         parameters: {
             query?: never;
@@ -449,6 +507,59 @@ export interface paths {
         put?: never;
         /** Bring back a deleted diaper change. */
         post: operations["diapers_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["documents_get"];
+        put?: never;
+        post?: never;
+        /** Delete a document. The file stays until the record is purged (30 days), so it can be restored. */
+        delete: operations["documents_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["documents_update"];
+        trace?: never;
+    };
+    "/api/v1/documents/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The stored file. Images are shown inline; PDFs always download. Every file
+         *     is sandboxed and never sniffed.
+         */
+        get: operations["documents_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["documents_restore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -767,6 +878,71 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["medications_update"];
+        trace?: never;
+    };
+    "/api/v1/milk-stash": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stash_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/milk-stash/adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add or subtract milk by hand. */
+        post: operations["stash_adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/milk-stash/adjustments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["stash_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/milk-stash/adjustments/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["stash_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/pumps": {
@@ -1156,6 +1332,31 @@ export interface components {
             started_by: string;
             type: components["schemas"]["TimerType"];
         };
+        Adjust: {
+            at?: components["schemas"]["Ts"] | null;
+            /**
+             * Format: int32
+             * @description Negative for milk thrown out; positive for milk found or a correction.
+             */
+            delta_ml: number;
+            /** Format: uuid */
+            id?: string | null;
+            reason: string;
+        };
+        /** @description A manual change: milk thrown out, or a correction to what's really there. */
+        Adjustment: {
+            at: components["schemas"]["Ts"];
+            created_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            created_by: string;
+            deleted_at?: components["schemas"]["Ts"] | null;
+            /** Format: int32 */
+            delta_ml: number;
+            /** Format: uuid */
+            id: string;
+            reason: string;
+            updated_at: components["schemas"]["Ts"];
+        };
         Appointment: {
             /** Format: uuid */
             child_id: string;
@@ -1188,6 +1389,25 @@ export interface components {
         };
         /** @enum {string} */
         Bucket: "day" | "week";
+        /** @description One change to the stash. */
+        Change: {
+            at: components["schemas"]["Ts"];
+            /**
+             * Format: uuid
+             * @description The bottle's child.
+             */
+            child_id?: string | null;
+            /** Format: int32 */
+            delta_ml: number;
+            /**
+             * Format: uuid
+             * @description The pump, bottle feed or adjustment.
+             */
+            id: string;
+            /** @description An adjustment's reason. */
+            reason?: string | null;
+            source: components["schemas"]["StashSource"];
+        };
         Child: {
             /** @description Birth time, not just the date. */
             born_at: components["schemas"]["Ts"];
@@ -1266,6 +1486,19 @@ export interface components {
             segments?: components["schemas"]["Segment"][] | null;
             side?: components["schemas"]["Side"] | null;
             started_at?: components["schemas"]["Ts"] | null;
+        };
+        CreateLink: {
+            /** Format: uuid */
+            appointment_id?: string | null;
+            dated_at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            id?: string | null;
+            note?: string | null;
+            /** Format: uuid */
+            test_result_id?: string | null;
+            title: string;
+            /** @description `http` or `https` only. The server never fetches it. */
+            url: string;
         };
         CreateMeasurement: {
             /**
@@ -1423,6 +1656,20 @@ export interface components {
             id: string;
             /** @enum {string} */
             type: "test_result";
+        } | {
+            data: components["schemas"]["Document"];
+            deleted_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "document";
+        } | {
+            data: components["schemas"]["Adjustment"];
+            deleted_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "stash_adjustment";
         };
         Diaper: {
             at: components["schemas"]["Ts"];
@@ -1440,6 +1687,22 @@ export interface components {
             note?: string | null;
             updated_at: components["schemas"]["Ts"];
         };
+        DiaperSummary: {
+            /**
+             * Format: int64
+             * @description Dirty or both.
+             */
+            dirty: number;
+            /** Format: int64 */
+            total: number;
+            /** @description Stool colours that need a call to the doctor (pale, red, black), as logged. */
+            warning_colors: string[];
+            /**
+             * Format: int64
+             * @description Wet or both.
+             */
+            wet: number;
+        };
         /** @description Diapers per bucket. "Both" counts as wet and as dirty. */
         Diapers: {
             bucket: string;
@@ -1450,6 +1713,31 @@ export interface components {
             /** Format: int32 */
             wet: number;
         };
+        Document: {
+            /** Format: uuid */
+            appointment_id?: string | null;
+            /** Format: uuid */
+            child_id: string;
+            created_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            created_by: string;
+            dated_at: components["schemas"]["Ts"];
+            deleted_at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["DocumentKind"];
+            mime_type?: string | null;
+            note?: string | null;
+            /** Format: int64 */
+            size_bytes?: number | null;
+            /** Format: uuid */
+            test_result_id?: string | null;
+            title: string;
+            updated_at: components["schemas"]["Ts"];
+            url?: string | null;
+        };
+        /** @enum {string} */
+        DocumentKind: "pdf" | "image" | "link";
         Dose: {
             /** Format: uuid */
             child_id: string;
@@ -1470,6 +1758,13 @@ export interface components {
         /** @description A dose, with the warnings that apply to it (it's saved either way). */
         DoseGiven: components["schemas"]["Dose"] & {
             warnings: components["schemas"]["Warning"][];
+        };
+        DoseLine: {
+            /** Format: double */
+            dose: number;
+            dose_unit: string;
+            given_at: components["schemas"]["Ts"];
+            medication: string;
         };
         /**
          * @description One timeline entry. `type` says which record `data` is; `at` is when it
@@ -1538,6 +1833,20 @@ export interface components {
             id: string;
             /** @enum {string} */
             type: "test_result";
+        } | {
+            at: components["schemas"]["Ts"];
+            data: components["schemas"]["Document"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "document";
+        } | {
+            at: components["schemas"]["Ts"];
+            data: components["schemas"]["Adjustment"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "stash_adjustment";
         };
         ErrorBody: {
             error: components["schemas"]["ErrorDetail"];
@@ -1597,6 +1906,28 @@ export interface components {
         };
         /** @enum {string} */
         FeedKind: "breast" | "bottle";
+        FeedSummary: {
+            /** Format: int64 */
+            bottle_count: number;
+            /**
+             * Format: int64
+             * @description Drunk: prepared minus left over.
+             */
+            bottle_drunk_ml: number;
+            /** Format: int64 */
+            breast_count: number;
+            /** Format: int64 */
+            breast_milk_drunk_ml: number;
+            /** Format: int64 */
+            breast_minutes: number;
+            /** Format: int64 */
+            formula_drunk_ml: number;
+            /**
+             * Format: int64
+             * @description The longest gap between the starts of two feeds, in minutes.
+             */
+            longest_gap_minutes?: number | null;
+        };
         /** @description Every feed's local start, for a time-of-day chart (not bucketed). */
         FeedTime: {
             /** @description Local date, `YYYY-MM-DD`. */
@@ -1757,6 +2088,32 @@ export interface components {
             }[];
             next_cursor?: string | null;
         };
+        Page_Document: {
+            items: {
+                /** Format: uuid */
+                appointment_id?: string | null;
+                /** Format: uuid */
+                child_id: string;
+                created_at: components["schemas"]["Ts"];
+                /** Format: uuid */
+                created_by: string;
+                dated_at: components["schemas"]["Ts"];
+                deleted_at?: components["schemas"]["Ts"] | null;
+                /** Format: uuid */
+                id: string;
+                kind: components["schemas"]["DocumentKind"];
+                mime_type?: string | null;
+                note?: string | null;
+                /** Format: int64 */
+                size_bytes?: number | null;
+                /** Format: uuid */
+                test_result_id?: string | null;
+                title: string;
+                updated_at: components["schemas"]["Ts"];
+                url?: string | null;
+            }[];
+            next_cursor?: string | null;
+        };
         Page_Dose: {
             items: {
                 /** Format: uuid */
@@ -1841,6 +2198,20 @@ export interface components {
                 id: string;
                 /** @enum {string} */
                 type: "test_result";
+            } | {
+                at: components["schemas"]["Ts"];
+                data: components["schemas"]["Document"];
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "document";
+            } | {
+                at: components["schemas"]["Ts"];
+                data: components["schemas"]["Adjustment"];
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "stash_adjustment";
             })[];
             next_cursor?: string | null;
         };
@@ -2271,6 +2642,17 @@ export interface components {
             since?: components["schemas"]["Ts"] | null;
             state: components["schemas"]["SleepState"];
         };
+        SleepSummary: {
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            longest_minutes?: number | null;
+            /**
+             * Format: int64
+             * @description Minutes asleep inside the window (a sleep that crosses its edge counts in part).
+             */
+            total_minutes: number;
+        };
         /**
          * @description Sleep per bucket, in minutes, split into nap and night. A sleep is cut
          *     at local midnight; a running one counts up to now.
@@ -2307,6 +2689,17 @@ export interface components {
             id?: string | null;
             started_at?: components["schemas"]["Ts"] | null;
         };
+        Stash: {
+            /** @description The newest 50 changes, newest first. */
+            changes: components["schemas"]["Change"][];
+            /**
+             * Format: int64
+             * @description What should be in the fridge and freezer, in ml.
+             */
+            total_ml: number;
+        };
+        /** @enum {string} */
+        StashSource: "pump" | "bottle" | "adjustment";
         /** @description The home status strip and timer banner. */
         Status: {
             /** @description Running timers: this child's sleep and feed, and everyone's pumps. */
@@ -2318,6 +2711,11 @@ export interface components {
             last_temperature?: components["schemas"]["Temperature"] | null;
             /** @description The child's current medicines (empty when the feature is off). */
             medications: components["schemas"]["MedStatus"][];
+            /**
+             * Format: int64
+             * @description The household's milk stash in ml; left out when the feature is off.
+             */
+            milk_stash_ml?: number | null;
             sleep: components["schemas"]["SleepStatus"];
             suggested_side?: components["schemas"]["Side"] | null;
         };
@@ -2332,6 +2730,21 @@ export interface components {
         };
         StopTimer: {
             ended_at?: components["schemas"]["Ts"] | null;
+        };
+        Summary: {
+            born_at: components["schemas"]["Ts"];
+            child_name: string;
+            diapers: components["schemas"]["DiaperSummary"];
+            doses: components["schemas"]["DoseLine"][];
+            feeds: components["schemas"]["FeedSummary"];
+            from: components["schemas"]["Ts"];
+            /** Format: int64 */
+            hours: number;
+            /** @description The newest weight, length and head, whenever they were taken. */
+            latest_measurements: components["schemas"]["Measurement"][];
+            sleep: components["schemas"]["SleepSummary"];
+            temperatures: components["schemas"]["TemperatureLine"][];
+            to: components["schemas"]["Ts"];
         };
         /** @enum {string} */
         TempUnit: "c" | "f";
@@ -2353,6 +2766,15 @@ export interface components {
              */
             temp_cc: number;
             updated_at: components["schemas"]["Ts"];
+        };
+        TemperatureLine: {
+            method: string;
+            taken_at: components["schemas"]["Ts"];
+            /**
+             * Format: int32
+             * @description Hundredths of a degree Celsius.
+             */
+            temp_cc: number;
         };
         /** @description Every temperature in the range (not bucketed). */
         TemperaturePoint: {
@@ -2448,6 +2870,16 @@ export interface components {
              * @description The `updated_at` you last saw. If the record changed since, the answer
              *     is `409 edit_conflict` with the current record in `details.current`.
              */
+            updated_at: components["schemas"]["Ts"];
+        };
+        UpdateDocument: {
+            /** Format: uuid */
+            appointment_id?: string | null;
+            dated_at?: components["schemas"]["Ts"] | null;
+            note?: string | null;
+            /** Format: uuid */
+            test_result_id?: string | null;
+            title?: string | null;
             updated_at: components["schemas"]["Ts"];
         };
         UpdateDose: {
@@ -2558,6 +2990,23 @@ export interface components {
             is_admin?: boolean | null;
             password?: string | null;
         };
+        /** @description The multipart form for an upload (for the API docs; sent as `multipart/form-data`). */
+        UploadForm: {
+            /** Format: uuid */
+            appointment_id?: string | null;
+            dated_at?: components["schemas"]["Ts"] | null;
+            /**
+             * Format: binary
+             * @description PDF, JPEG, PNG or HEIC, up to `MAX_UPLOAD_MB`. The type is read from the content.
+             */
+            file: string;
+            /** Format: uuid */
+            id?: string | null;
+            note?: string | null;
+            /** Format: uuid */
+            test_result_id?: string | null;
+            title?: string | null;
+        };
         User: {
             display_name: string;
             email?: string | null;
@@ -2585,6 +3034,7 @@ export interface components {
         /** @description A visit and everything recorded at it. */
         Visit: {
             appointment: components["schemas"]["Appointment"];
+            documents: components["schemas"]["Document"][];
             measurements: components["schemas"]["Measurement"][];
             test_results: components["schemas"]["TestResult"][];
         };
@@ -3129,6 +3579,141 @@ export interface operations {
             };
         };
     };
+    documents_list: {
+        parameters: {
+            query?: {
+                appointment_id?: string | null;
+                test_result_id?: string | null;
+                /** @description Only entries at or after this time. */
+                from?: components["schemas"]["Ts"] | null;
+                /** @description Only entries before this time. */
+                to?: components["schemas"]["Ts"] | null;
+                /** @description Up to 200; default 50. */
+                limit?: number | null;
+                /** @description `next_cursor` from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Document"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    documents_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLink"];
+                "multipart/form-data": components["schemas"]["UploadForm"];
+            };
+        };
+        responses: {
+            /** @description Already added with this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            /** @description too_large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not an accepted file, or a bad link */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description storage_unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    export_child: {
+        parameters: {
+            query: {
+                format: "json" | "csv";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The export as a download */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "application/zip": number[];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     stats_diapers: {
         parameters: {
             query?: {
@@ -3450,6 +4035,46 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    summary_child: {
+        parameters: {
+            query?: {
+                /** @description 24 to 72; defaults to 48. */
+                hours?: number | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3898,6 +4523,172 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Diaper"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    documents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    documents_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    documents_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateDocument"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description edit_conflict, with details.current */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    documents_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": number[];
+                    "application/pdf": number[];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    documents_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
                 };
             };
             404: {
@@ -4936,6 +5727,139 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stash_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stash"];
+                };
+            };
+            /** @description feature_disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stash_adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Adjust"];
+            };
+        };
+        responses: {
+            /** @description Already made with this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Adjustment"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Adjustment"];
+                };
+            };
+            /** @description feature_disabled */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stash_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stash_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Adjustment"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

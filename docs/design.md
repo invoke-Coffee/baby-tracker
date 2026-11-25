@@ -284,7 +284,8 @@ Test types are shared across children, so they sit outside the child path. A res
 | POST | /children/{id}/documents | Multipart upload of a PDF or image, or JSON `{ url, title }` for a link. Optional `appointment_id` or `test_result_id`. |
 | GET | /children/{id}/documents | List. |
 | GET | /documents/{d\_id}/file | The stored file. Images are shown inline; PDFs download. |
-| DELETE | /documents/{d\_id} | Delete. |
+| PATCH | /documents/{d\_id} | Edit the title, date, note or links. |
+| DELETE | /documents/{d\_id} | Delete (restorable for 30 days; the file goes when the record is purged). |
 
 Files are stored on a Docker volume. Postgres holds only the metadata. Images (JPEG, PNG, HEIC) are re-encoded to JPEG on upload, which also removes location and camera metadata. PDFs are stored as uploaded.
 
@@ -621,17 +622,19 @@ CREATE TABLE temperatures (
 );
 
 CREATE TABLE documents (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  id uuid PRIMARY KEY,
   child_id uuid NOT NULL REFERENCES children(id),
   title text NOT NULL,
-  file_path text,                       -- on the Docker volume
+  kind document_kind NOT NULL,          -- pdf, image (stored as JPEG) or link
+  file_name text,                       -- random name in UPLOAD_DIR
   mime_type text,
   size_bytes bigint,
   url text,                             -- for a linked document
-  appointment_id uuid REFERENCES appointments(id),
-  test_result_id uuid REFERENCES test_results(id),
-  CHECK ((file_path IS NULL) <> (url IS NULL))
-  -- plus created_by, created_at, deleted_at
+  appointment_id uuid REFERENCES appointments(id) ON DELETE SET NULL,
+  test_result_id uuid REFERENCES test_results(id) ON DELETE SET NULL,
+  dated_at timestamptz NOT NULL,        -- the report's date; defaults to the upload
+  note text
+  -- plus created_by, created_at, updated_at, deleted_at; a file or a link, never both
 );
 ```
 

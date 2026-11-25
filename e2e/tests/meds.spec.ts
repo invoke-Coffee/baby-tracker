@@ -40,11 +40,11 @@ test('a dose inside the minimum gap warns, and is saved anyway', async ({ browse
   await page.getByRole('link', { name: 'Home' }).click()
   await page.getByRole('button', { name: 'Meds & temperature' }).click()
   await page.getByRole('button', { name: `Give 2.5 ml of ${name}` }).click()
-  await expect(strip(page).getByText(new RegExp(`^${name} .* · next dose after \\d\\d:\\d\\d`))).toBeVisible({ timeout: 5000 })
+  await expect(strip(page).getByText(new RegExp(`^${name} .* · next dose after \\d{1,2}:\\d\\d`))).toBeVisible({ timeout: 5000 })
 
   // The second dose: a warning, not a block.
   await page.getByRole('button', { name: 'Meds & temperature' }).click()
-  await expect(page.getByText(/Next dose after \d\d:\d\d.*warning only/)).toBeVisible()
+  await expect(page.locator('li.med').filter({ hasText: name }).getByText(/Next dose after \d{1,2}:\d\d.*warning only/)).toBeVisible()
   await page.getByRole('button', { name: `Give anyway 2.5 ml of ${name}` }).click()
   await expect
     .poll(async () => {

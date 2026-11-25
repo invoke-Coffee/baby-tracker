@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import type { useActions } from '../actions'
-import type { VolumeUnit } from '../units'
+import { volume, type VolumeUnit } from '../units'
 import { Note, Volume, When } from './Fields'
 import { Sheet } from './Sheet'
 import { TimePicks } from './TimePicks'
@@ -14,12 +15,15 @@ export function PumpSheet({
   actions,
   unit,
   stopping,
+  stashMl,
 }: {
   open: boolean
   onClose: () => void
   actions: ReturnType<typeof useActions>
   unit: VolumeUnit
   stopping: string | null
+  /** The milk stash, when the feature is on. */
+  stashMl?: number
 }) {
   const [past, setPast] = useState(false)
   const [startedAt, setStartedAt] = useState<string | undefined>()
@@ -56,6 +60,11 @@ export function PumpSheet({
           <button className="link" onClick={() => setPast(true)}>
             Log a past pump
           </button>
+          {stashMl != null && (
+            <Link to="/stash" className="stash-link" onClick={close}>
+              Milk stash: {volume(stashMl, unit)}
+            </Link>
+          )}
         </>
       )}
     </Sheet>

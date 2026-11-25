@@ -27,6 +27,10 @@ export type Visit = S['Visit']
 export type TestType = S['TestType']
 export type TestResult = S['TestResult']
 export type Reading = S['Reading']
+export type Document = S['Document']
+export type StashAdjustment = S['Adjustment']
+export type Stash = S['Stash']
+export type Summary = S['Summary']
 export type RecordType = Entry['type']
 
 export const PATHS: Record<RecordType, string> = {
@@ -40,6 +44,9 @@ export const PATHS: Record<RecordType, string> = {
   appointment: '/api/v1/appointments',
   // Child-scoped: see `basePath`.
   test_result: '/api/v1/test-results',
+  // Created under the child; edited, deleted and restored here.
+  document: '/api/v1/documents',
+  stash_adjustment: '/api/v1/milk-stash/adjustments',
 }
 
 /** Where a record lives (test results sit under their child). */
@@ -49,7 +56,7 @@ export function basePath(e: Entry | Deleted): string {
 
 /** The free text shown under an entry: a note, or a visit's reason. */
 export function entryNote(e: Entry | Deleted): string | null | undefined {
-  return e.type === 'appointment' ? e.data.reason : e.data.note
+  return e.type === 'appointment' || e.type === 'stash_adjustment' ? e.data.reason : e.data.note
 }
 
 /** How entries are written out: the household units, and medicine names for doses. */
@@ -105,6 +112,17 @@ export function describeTestResult(t: TestResult, fmt: Pick<Fmt, 'tests'>): stri
     return t.values.length === 1 ? value : `${r?.label ?? v.reading_key} ${value}`
   })
   return `${type?.name ?? 'Test'} · ${vals.join(', ')}${type?.key === 'bilirubin' ? ` · at ${t.age_hours} h` : ''}`
+}
+
+const DOC_KIND = { pdf: 'PDF', image: 'Photo', link: 'Link' } as const
+
+export function describeDocument(d: Document): string {
+  return `${DOC_KIND[d.kind]} · ${d.title}`
+}
+
+/** Where a document opens: its file, or its link. */
+export function documentHref(d: Document): string {
+  return d.kind === 'link' ? (d.url ?? '#') : `/api/v1/documents/${d.id}/file`
 }
 
 export function describeAppointment(a: Appointment): string {
@@ -192,6 +210,10 @@ export function describeEntry(e: Entry | Deleted, fmt: Fmt): string {
       return describeAppointment(e.data)
     case 'test_result':
       return describeTestResult(e.data, fmt)
+    case 'document':
+      return describeDocument(e.data)
+    case 'stash_adjustment':
+      return `Milk stash ${e.data.delta_ml > 0 ? '+' : '−'}${volume(Math.abs(e.data.delta_ml), fmt.unit)}`
   }
 }
 
@@ -210,6 +232,10 @@ export function entryAt(e: Entry | Deleted): string {
       return e.data.visited_at
     case 'test_result':
       return e.data.taken_at
+    case 'document':
+      return e.data.dated_at
+    case 'stash_adjustment':
+      return e.data.at
     default:
       return e.data.started_at
   }

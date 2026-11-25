@@ -222,6 +222,9 @@ pub struct Status {
     /// The child's current medicines (empty when the feature is off).
     pub medications: Vec<MedStatus>,
     pub last_temperature: Option<Temperature>,
+    /// The household's milk stash in ml; left out when the feature is off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub milk_stash_ml: Option<i64>,
 }
 
 /// A medicine on the status strip and in the Meds sheet.
@@ -319,6 +322,11 @@ pub async fn status(
             vec![]
         },
         last_temperature: db::temperatures::latest(p, id).await?,
+        milk_stash_ml: if settings.features.milk_stash {
+            Some(db::stash::total(p).await?)
+        } else {
+            None
+        },
     }))
 }
 

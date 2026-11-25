@@ -113,6 +113,15 @@ function Form({ settings, admin }: { settings: Settings; admin: boolean }) {
           />
           Medicines (the Meds quick-log and doses on the status strip)
         </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            disabled={!admin}
+            checked={f.features.milk_stash}
+            onChange={(e) => set('features', { ...f.features, milk_stash: e.target.checked })}
+          />
+          Milk stash (pumped milk minus breast-milk bottles)
+        </label>
         <label>
           Suggested side for the next feed
           <select

@@ -20,6 +20,7 @@ use crate::{
     db::{
         self, Ts,
         appointments::{Appointment, Changes, Fields},
+        documents::Document,
         generic::Record,
         measurements::Measurement,
         present,
@@ -131,6 +132,7 @@ pub struct Visit {
     pub appointment: Appointment,
     pub measurements: Vec<Measurement>,
     pub test_results: Vec<TestResult>,
+    pub documents: Vec<Document>,
 }
 
 #[utoipa::path(operation_id = "appointments_get", get, path = "/api/v1/appointments/{id}", params(("id" = Uuid, Path)), security(("session" = [])),
@@ -150,7 +152,9 @@ pub async fn get(
     .bind(id)
     .fetch_all(&state.pool)
     .await?;
+    let documents = db::documents::attached(&state.pool, Some(id), None).await?;
     Ok(Json(Visit {
+        documents,
         appointment,
         measurements,
         test_results,
