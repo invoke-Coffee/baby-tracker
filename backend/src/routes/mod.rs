@@ -1,5 +1,6 @@
 //! HTTP routes. Handlers stay thin: parse, call `db`/`auth`, return.
 
+pub mod appointments;
 pub mod auth;
 pub mod children;
 pub mod diapers;
@@ -13,6 +14,7 @@ pub mod settings;
 pub mod sleeps;
 pub mod stats;
 pub mod temperatures;
+pub mod tests;
 pub mod timeline;
 pub mod users;
 
@@ -56,6 +58,9 @@ pub const PUBLIC: &[(&str, &str)] = &[
         timeline::timeline, timeline::trash, crate::events::stream,
         meds::list, meds::create, meds::update, meds::list_doses, meds::give, meds::get_dose, meds::update_dose, meds::delete_dose, meds::restore_dose,
         growth::list, growth::create, growth::get, growth::update, growth::delete, growth::restore, growth::percentiles,
+        appointments::list, appointments::create, appointments::get, appointments::update, appointments::delete, appointments::restore,
+        tests::list_types, tests::create_type, tests::update_type,
+        tests::list_results, tests::create_result, tests::get_result, tests::update_result, tests::delete_result, tests::restore_result,
         temperatures::list, temperatures::create, temperatures::get, temperatures::update, temperatures::delete, temperatures::restore,
         stats::sleep_total, stats::sleep_longest, stats::feed_intervals, stats::feed_times, stats::intake, stats::diapers, stats::temperature,
     ),
@@ -198,6 +203,39 @@ pub fn api(state: AppState) -> Router {
                 .delete(growth::delete),
         )
         .route("/api/v1/measurements/{id}/restore", post(growth::restore))
+        .route(
+            "/api/v1/appointments",
+            get(appointments::list).post(appointments::create),
+        )
+        .route(
+            "/api/v1/appointments/{id}",
+            get(appointments::get)
+                .patch(appointments::update)
+                .delete(appointments::delete),
+        )
+        .route(
+            "/api/v1/appointments/{id}/restore",
+            post(appointments::restore),
+        )
+        .route(
+            "/api/v1/test-types",
+            get(tests::list_types).post(tests::create_type),
+        )
+        .route("/api/v1/test-types/{id}", patch(tests::update_type))
+        .route(
+            "/api/v1/children/{id}/test-results",
+            get(tests::list_results).post(tests::create_result),
+        )
+        .route(
+            "/api/v1/children/{id}/test-results/{result_id}",
+            get(tests::get_result)
+                .patch(tests::update_result)
+                .delete(tests::delete_result),
+        )
+        .route(
+            "/api/v1/children/{id}/test-results/{result_id}/restore",
+            post(tests::restore_result),
+        )
         .route(
             "/api/v1/temperatures",
             get(temperatures::list).post(temperatures::create),

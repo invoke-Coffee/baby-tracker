@@ -7,6 +7,7 @@ import { ChildrenSettings } from '../components/ChildrenSettings'
 import { DeviceSettings } from '../components/DeviceSettings'
 import { HouseholdSettings } from '../components/HouseholdSettings'
 import { MedicationsSettings } from '../components/MedicationsSettings'
+import { TestTypesSettings } from '../components/TestTypesSettings'
 import { RecentlyDeleted } from '../components/RecentlyDeleted'
 import { meKey } from '../me'
 
@@ -16,6 +17,7 @@ export default function Settings({ me }: { me: User }) {
       <h1>Settings</h1>
       <ChildrenSettings me={me} />
       <MedicationsSettings />
+      <TestTypesSettings />
       <HouseholdSettings me={me} />
       <DeviceSettings />
       <Account me={me} />

@@ -44,7 +44,10 @@ pub struct CreateMeasurement {
     pub kind: MeasurementType,
     /// Grams for weight, millimetres for length and head.
     pub value: i32,
-    pub source: Source,
+    /// Required unless `appointment_id` is given (then it's `doctor`).
+    pub source: Option<Source>,
+    /// The visit it was taken at; sets the source to `doctor`.
+    pub appointment_id: Option<Uuid>,
     pub note: Option<String>,
 }
 
@@ -54,6 +57,9 @@ pub struct UpdateMeasurement {
     pub measured_at: Option<Ts>,
     pub value: Option<i32>,
     pub source: Option<Source>,
+    #[serde(default, deserialize_with = "present")]
+    #[schema(value_type = Option<Uuid>)]
+    pub appointment_id: Option<Option<Uuid>>,
     #[serde(default, deserialize_with = "present")]
     #[schema(value_type = Option<String>)]
     pub note: Option<Option<String>>,
@@ -114,13 +120,22 @@ pub async fn create(
     if measured_at.0 < child.born_at.0 - jiff::SignedDuration::from_mins(5) {
         return Err(invalid("measured_at", "can't be before the birth"));
     }
+    if let Some(a) = b.appointment_id {
+        super::appointments::check_appointment(&state, child.id, a).await?;
+    }
+    let source = match (b.appointment_id, b.source) {
+        (Some(_), _) => Source::Doctor,
+        (None, Some(s)) => s,
+        (None, None) => return Err(invalid("source", "doctor or home")),
+    };
     let n = New {
         id: b.id.unwrap_or_else(Uuid::new_v4),
         child_id: b.child_id,
         measured_at,
         kind: b.kind,
         value: check(b.kind, b.value)?,
-        source: b.source,
+        source,
+        appointment_id: b.appointment_id,
         note: clean_note(b.note)?,
     };
     let mut tx = state.pool.begin().await?;
@@ -146,6 +161,12 @@ pub async fn update(
     Path(id): Path<Uuid>,
     ApiJson(b): ApiJson<UpdateMeasurement>,
 ) -> Result<Json<Measurement>, AppError> {
+    if let Some(Some(a)) = b.appointment_id {
+        let m = db::generic::get::<Measurement>(&state.pool, id)
+            .await?
+            .ok_or(AppError::NotFound)?;
+        super::appointments::check_appointment(&state, m.child_id, a).await?;
+    }
     let c = Changes {
         measured_at: b
             .measured_at
@@ -153,6 +174,7 @@ pub async fn update(
             .transpose()?,
         value: b.value,
         source: b.source,
+        appointment_id: b.appointment_id,
         note: clean_note_change(b.note)?,
     };
     let mut tx = state.pool.begin().await?;

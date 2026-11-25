@@ -75,6 +75,8 @@ pub struct Measurement {
     /// Grams for weight, millimetres for length and head.
     pub value: i32,
     pub source: Source,
+    /// The visit it was taken at, if any.
+    pub appointment_id: Option<Uuid>,
     pub note: Option<String>,
     pub created_by: Uuid,
     pub created_at: Ts,
@@ -85,7 +87,7 @@ pub struct Measurement {
 impl Record for Measurement {
     const TABLE: &'static str = "measurements";
     const KIND: &'static str = "measurement";
-    const COLS: &'static str = "id, child_id, measured_at, type, value, source, note, created_by, created_at, updated_at, deleted_at";
+    const COLS: &'static str = "id, child_id, measured_at, type, value, source, appointment_id, note, created_by, created_at, updated_at, deleted_at";
     const AT: &'static str = "measured_at";
     const CHILD: Option<&'static str> = Some("child_id");
     fn id(&self) -> Uuid {
@@ -112,13 +114,14 @@ pub struct New {
     pub kind: MeasurementType,
     pub value: i32,
     pub source: Source,
+    pub appointment_id: Option<Uuid>,
     pub note: Option<String>,
 }
 
 pub async fn create(tx: &mut PgConnection, by: Uuid, n: New) -> sqlx::Result<Created<Measurement>> {
     let m: Option<Measurement> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "INSERT INTO measurements (id, child_id, measured_at, type, value, source, note, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (id) DO NOTHING RETURNING {}",
+        "INSERT INTO measurements (id, child_id, measured_at, type, value, source, note, created_by, appointment_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (id) DO NOTHING RETURNING {}",
         Measurement::COLS
     )))
     .bind(n.id)
@@ -129,6 +132,7 @@ pub async fn create(tx: &mut PgConnection, by: Uuid, n: New) -> sqlx::Result<Cre
     .bind(n.source)
     .bind(&n.note)
     .bind(by)
+    .bind(n.appointment_id)
     .fetch_optional(&mut *tx)
     .await?;
     match m {
@@ -166,6 +170,7 @@ pub struct Changes {
     pub measured_at: Option<Ts>,
     pub value: Option<i32>,
     pub source: Option<Source>,
+    pub appointment_id: Option<Option<Uuid>>,
     pub note: Option<Option<String>>,
 }
 
@@ -195,6 +200,9 @@ pub async fn update(
     if let Some(v) = c.source {
         m.source = v;
     }
+    if let Some(v) = c.appointment_id {
+        m.appointment_id = v;
+    }
     if let Some(v) = c.note {
         m.note = v;
     }
@@ -202,7 +210,7 @@ pub async fn update(
         return Ok(Edit::Done(before));
     }
     let after: Measurement = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "UPDATE measurements SET measured_at = $2, value = $3, source = $4, note = $5, updated_at = now()
+        "UPDATE measurements SET measured_at = $2, value = $3, source = $4, note = $5, appointment_id = $6, updated_at = now()
          WHERE id = $1 RETURNING {}",
         Measurement::COLS
     )))
@@ -211,8 +219,23 @@ pub async fn update(
     .bind(m.value)
     .bind(m.source)
     .bind(&m.note)
+    .bind(m.appointment_id)
     .fetch_one(&mut *tx)
     .await?;
     generic::log(tx, Op::Updated, by, Some(&before), &after).await?;
     Ok(Edit::Done(after))
+}
+
+/// The live measurements taken at a visit.
+pub async fn for_appointment(
+    db: impl PgExecutor<'_>,
+    appointment: Uuid,
+) -> sqlx::Result<Vec<Measurement>> {
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {} FROM measurements WHERE appointment_id = $1 AND deleted_at IS NULL ORDER BY type",
+        Measurement::COLS
+    )))
+    .bind(appointment)
+    .fetch_all(db)
+    .await
 }

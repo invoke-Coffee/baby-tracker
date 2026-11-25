@@ -91,6 +91,7 @@ pub async fn setup() -> Option<T> {
     let (owner, app_url) = fresh_db(&admin).await;
     migrate(&owner).await.expect("migrations");
     let pool = app_pool(&app_url).await.unwrap();
+    baby_tracker::seed(&pool).await.unwrap();
     ensure_admin(&pool, Some(&("admin".into(), ADMIN_PW.into())))
         .await
         .unwrap();

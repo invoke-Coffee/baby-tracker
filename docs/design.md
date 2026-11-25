@@ -736,7 +736,7 @@ src/
   jobs.rs          nightly purge of records deleted more than 30 days ago
   seed/            loads test types, WHO tables, milestones from data files
 migrations/        numbered SQL files
-data/              tests.yaml, who/*.csv, milestones.yaml
+data/              tests.json, who/*.csv, milestones.yaml
 ```
 
 Rules for the implementer:

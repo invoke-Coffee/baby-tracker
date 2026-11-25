@@ -13,6 +13,7 @@ use crate::{
     AppState,
     db::{
         self, Ts,
+        appointments::Appointment,
         diapers::Diaper,
         feeds::Feed,
         generic::{self as g, Record},
@@ -21,6 +22,7 @@ use crate::{
         pumps::Pump,
         sleeps::Sleep,
         temperatures::Temperature,
+        test_results::TestResult,
     },
     domain::retention::TRASH_DAYS,
     error::{AppError, ErrorBody},
@@ -38,6 +40,8 @@ pub enum Entry {
     Dose { id: Uuid, at: Ts, data: Dose },
     Temperature { id: Uuid, at: Ts, data: Temperature },
     Measurement { id: Uuid, at: Ts, data: Measurement },
+    Appointment { id: Uuid, at: Ts, data: Appointment },
+    TestResult { id: Uuid, at: Ts, data: TestResult },
 }
 
 impl Entry {
@@ -49,7 +53,9 @@ impl Entry {
             | Entry::Pump { at, id, .. }
             | Entry::Dose { at, id, .. }
             | Entry::Temperature { at, id, .. }
-            | Entry::Measurement { at, id, .. } => (*at, *id),
+            | Entry::Measurement { at, id, .. }
+            | Entry::Appointment { at, id, .. }
+            | Entry::TestResult { at, id, .. } => (*at, *id),
         }
     }
 }
@@ -68,7 +74,7 @@ pub async fn timeline(
     // Each type's newest `limit` before the cursor; the merged top `limit` is
     // then exactly the next page.
     let c = Some(id);
-    let (diapers, feeds, sleeps, pumps, doses, temps, sizes) = tokio::try_join!(
+    let (diapers, feeds, sleeps, pumps, doses, temps, sizes, visits, results) = tokio::try_join!(
         db::diapers::page(p, id, q.from, q.to, before, limit),
         g::page::<Feed>(p, c, q.from, q.to, before, limit),
         g::page::<Sleep>(p, c, q.from, q.to, before, limit),
@@ -76,6 +82,8 @@ pub async fn timeline(
         g::page::<Dose>(p, c, q.from, q.to, before, limit),
         g::page::<Temperature>(p, c, q.from, q.to, before, limit),
         g::page::<Measurement>(p, c, q.from, q.to, before, limit),
+        g::page::<Appointment>(p, c, q.from, q.to, before, limit),
+        g::page::<TestResult>(p, c, q.from, q.to, before, limit),
     )?;
     let mut items: Vec<Entry> = diapers
         .into_iter()
@@ -110,6 +118,16 @@ pub async fn timeline(
             data: x,
         }))
         .chain(sizes.into_iter().map(|x| Entry::Measurement {
+            id: x.id,
+            at: x.at(),
+            data: x,
+        }))
+        .chain(visits.into_iter().map(|x| Entry::Appointment {
+            id: x.id,
+            at: x.at(),
+            data: x,
+        }))
+        .chain(results.into_iter().map(|x| Entry::TestResult {
             id: x.id,
             at: x.at(),
             data: x,
@@ -160,6 +178,16 @@ pub enum Deleted {
         deleted_at: Ts,
         data: Measurement,
     },
+    Appointment {
+        id: Uuid,
+        deleted_at: Ts,
+        data: Appointment,
+    },
+    TestResult {
+        id: Uuid,
+        deleted_at: Ts,
+        data: TestResult,
+    },
 }
 
 impl Deleted {
@@ -171,7 +199,9 @@ impl Deleted {
             | Deleted::Pump { deleted_at, .. }
             | Deleted::Dose { deleted_at, .. }
             | Deleted::Temperature { deleted_at, .. }
-            | Deleted::Measurement { deleted_at, .. } => *deleted_at,
+            | Deleted::Measurement { deleted_at, .. }
+            | Deleted::Appointment { deleted_at, .. }
+            | Deleted::TestResult { deleted_at, .. } => *deleted_at,
         }
     }
 }
@@ -184,7 +214,7 @@ fn gone<R: Record>(r: &R) -> Ts {
 #[utoipa::path(operation_id = "timeline_trash", get, path = "/api/v1/trash", security(("session" = [])), responses((status = 200, body = Vec<Deleted>)))]
 pub async fn trash(State(state): State<AppState>) -> Result<Json<Vec<Deleted>>, AppError> {
     let p = &state.pool;
-    let (diapers, feeds, sleeps, pumps, doses, temps, sizes) = tokio::try_join!(
+    let (diapers, feeds, sleeps, pumps, doses, temps, sizes, visits, results) = tokio::try_join!(
         db::diapers::trash(p, TRASH_DAYS),
         g::trash::<Feed>(p, TRASH_DAYS),
         g::trash::<Sleep>(p, TRASH_DAYS),
@@ -192,6 +222,8 @@ pub async fn trash(State(state): State<AppState>) -> Result<Json<Vec<Deleted>>, 
         g::trash::<Dose>(p, TRASH_DAYS),
         g::trash::<Temperature>(p, TRASH_DAYS),
         g::trash::<Measurement>(p, TRASH_DAYS),
+        g::trash::<Appointment>(p, TRASH_DAYS),
+        g::trash::<TestResult>(p, TRASH_DAYS),
     )?;
     let mut items: Vec<Deleted> = diapers
         .into_iter()
@@ -226,6 +258,16 @@ pub async fn trash(State(state): State<AppState>) -> Result<Json<Vec<Deleted>>, 
             data: x,
         }))
         .chain(sizes.into_iter().map(|x| Deleted::Measurement {
+            id: x.id,
+            deleted_at: gone(&x),
+            data: x,
+        }))
+        .chain(visits.into_iter().map(|x| Deleted::Appointment {
+            id: x.id,
+            deleted_at: gone(&x),
+            data: x,
+        }))
+        .chain(results.into_iter().map(|x| Deleted::TestResult {
             id: x.id,
             deleted_at: gone(&x),
             data: x,

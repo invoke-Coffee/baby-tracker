@@ -6,7 +6,7 @@ import { EditRecord } from '../components/EditRecord'
 import { PastSleepSheet } from '../components/PastSleepSheet'
 import { useActions } from '../actions'
 import { describeDiaper, type Kind } from '../diapers'
-import { describeEntry, doseAmount, MEASURES, measureValue, sideLabel, type Entry, type Fmt, type MeasurementType, type Side } from '../records'
+import { describeEntry, doseAmount, entryNote, MEASURES, measureValue, sideLabel, type Entry, type Fmt, type MeasurementType, type Side } from '../records'
 import { useFmt } from '../settings'
 import { useOutbox } from '../sync'
 import { clock, dayKey, dayLabel } from '../time'
@@ -110,7 +110,7 @@ export default function Timeline() {
                   <span className="when">{clock(r.at)}</span>
                   <span className="what">
                     {r.entry ? describeEntry(r.entry, fmt) : r.pendingText}
-                    {r.entry?.data.note && <span className="muted small"> · {r.entry.data.note}</span>}
+                    {r.entry && entryNote(r.entry) && <span className="muted small"> · {entryNote(r.entry)}</span>}
                   </span>
                   <span className="who muted small">
                     {r.entry ? (names.get(r.entry.type === 'pump' ? r.entry.data.pumped_by : r.entry.data.created_by) ?? '') : 'waiting to send'}

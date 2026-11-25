@@ -22,6 +22,11 @@ export type Measurement = S['Measurement']
 export type MeasurementType = S['MeasurementType']
 export type MeasurementSource = S['Source']
 export type Percentiles = S['Percentiles']
+export type Appointment = S['Appointment']
+export type Visit = S['Visit']
+export type TestType = S['TestType']
+export type TestResult = S['TestResult']
+export type Reading = S['Reading']
 export type RecordType = Entry['type']
 
 export const PATHS: Record<RecordType, string> = {
@@ -32,10 +37,23 @@ export const PATHS: Record<RecordType, string> = {
   dose: '/api/v1/medication-doses',
   temperature: '/api/v1/temperatures',
   measurement: '/api/v1/measurements',
+  appointment: '/api/v1/appointments',
+  // Child-scoped: see `basePath`.
+  test_result: '/api/v1/test-results',
+}
+
+/** Where a record lives (test results sit under their child). */
+export function basePath(e: Entry | Deleted): string {
+  return e.type === 'test_result' ? `/api/v1/children/${e.data.child_id}/test-results` : PATHS[e.type]
+}
+
+/** The free text shown under an entry: a note, or a visit's reason. */
+export function entryNote(e: Entry | Deleted): string | null | undefined {
+  return e.type === 'appointment' ? e.data.reason : e.data.note
 }
 
 /** How entries are written out: the household units, and medicine names for doses. */
-export type Fmt = { unit: VolumeUnit; temp: TempUnit; weight: WeightUnit; length: LengthUnit; meds: ReadonlyMap<string, Pick<Medication, 'name' | 'dose_unit' | 'child_id'>> }
+export type Fmt = { unit: VolumeUnit; temp: TempUnit; weight: WeightUnit; length: LengthUnit; tests: ReadonlyMap<string, TestType>; meds: ReadonlyMap<string, Pick<Medication, 'name' | 'dose_unit' | 'child_id'>> }
 
 export const METHODS: { method: TempMethod; label: string }[] = [
   { method: 'armpit', label: 'Armpit' },
@@ -70,6 +88,27 @@ export function measureValue(type: MeasurementType, v: number, fmt: Pick<Fmt, 'w
 export function describeMeasurement(m: Measurement, fmt: Fmt): string {
   const label = MEASURES.find((x) => x.type === m.type)!.label
   return `${label} · ${measureValue(m.type, m.value, fmt)}${m.source === 'doctor' ? ' · doctor' : ''}`
+}
+
+/** "180 µmol/L", "pass", "9": one reading's value. */
+export function readingValue(r: Pick<Reading, 'result_kind' | 'unit'> | undefined, v: { numeric_value?: number | null; passed?: boolean | null }): string {
+  if (v.passed != null) return v.passed ? 'pass' : 'not passed'
+  const n = v.numeric_value ?? 0
+  return r?.unit ? `${n} ${r.unit}` : String(n)
+}
+
+export function describeTestResult(t: TestResult, fmt: Pick<Fmt, 'tests'>): string {
+  const type = fmt.tests.get(t.test_type_id)
+  const vals = t.values.map((v) => {
+    const r = type?.readings.find((x) => x.key === v.reading_key)
+    const value = readingValue(r, v)
+    return t.values.length === 1 ? value : `${r?.label ?? v.reading_key} ${value}`
+  })
+  return `${type?.name ?? 'Test'} · ${vals.join(', ')}${type?.key === 'bilirubin' ? ` · at ${t.age_hours} h` : ''}`
+}
+
+export function describeAppointment(a: Appointment): string {
+  return ['Visit', a.provider].filter(Boolean).join(' · ')
 }
 
 export function describeTemperature(t: Temperature, unit: TempUnit): string {
@@ -149,6 +188,10 @@ export function describeEntry(e: Entry | Deleted, fmt: Fmt): string {
       return describeTemperature(e.data, fmt.temp)
     case 'measurement':
       return describeMeasurement(e.data, fmt)
+    case 'appointment':
+      return describeAppointment(e.data)
+    case 'test_result':
+      return describeTestResult(e.data, fmt)
   }
 }
 
@@ -163,6 +206,10 @@ export function entryAt(e: Entry | Deleted): string {
       return e.data.taken_at
     case 'measurement':
       return e.data.measured_at
+    case 'appointment':
+      return e.data.visited_at
+    case 'test_result':
+      return e.data.taken_at
     default:
       return e.data.started_at
   }

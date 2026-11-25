@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, call, describe, send } from '../api'
-import { describeEntry, entryAt, PATHS, type Deleted } from '../records'
+import { basePath, describeEntry, entryAt, entryNote, type Deleted } from '../records'
 import { useChild } from '../child'
 import { useFmt } from '../settings'
 import { invalidateRecords } from '../sync'
@@ -10,7 +10,7 @@ export function RecentlyDeleted() {
   const fmt = useFmt(useChild().child?.id)
   const trash = useQuery({ queryKey: ['trash'], queryFn: () => call(api.GET('/api/v1/trash')) })
   const restore = useMutation({
-    mutationFn: (d: Deleted) => send('POST', `${PATHS[d.type]}/${d.id}/restore`),
+    mutationFn: (d: Deleted) => send('POST', `${basePath(d)}/${d.id}/restore`),
     onSuccess: () => invalidateRecords(qc),
   })
   const items = trash.data ?? []
@@ -28,7 +28,7 @@ export function RecentlyDeleted() {
             <li key={d.id}>
               <div>
                 <strong>{describeEntry(d, fmt)}</strong>
-                {d.data.note && <div className="small">{d.data.note}</div>}
+                {entryNote(d) && <div className="small">{entryNote(d)}</div>}
                 <div className="muted small">
                   {new Date(entryAt(d)).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })} · deleted{' '}
                   {new Date(d.deleted_at).toLocaleDateString()}

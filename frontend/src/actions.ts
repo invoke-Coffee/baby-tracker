@@ -118,7 +118,7 @@ export function useActions(childId: string | undefined, unit: VolumeUnit = 'ml',
           `${m.name}: ${doseAmount(d.dose ?? m.dose, m.dose_unit)} logged`,
         ),
       /** Several measurements at once (a visit usually gives all three). */
-      measurements: async (ms: { type: string; value: number }[], at: { measured_at: string; source: 'doctor' | 'home'; note: string }) => {
+      measurements: async (ms: { type: string; value: number }[], at: { measured_at: string; source: 'doctor' | 'home'; note: string; appointment_id?: string }) => {
         if (!childId) return
         for (const m of ms) {
           const id = crypto.randomUUID()

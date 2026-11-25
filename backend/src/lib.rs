@@ -83,6 +83,28 @@ pub async fn app_pool(url: &str) -> Result<PgPool, sqlx::Error> {
 }
 
 /// Startup step 4: the first admin, only when there are no users at all.
+/// Seed or update the test types from `data/tests.json` (embedded).
+pub async fn seed(pool: &PgPool) -> anyhow_like::Result<db::test_types::SeedReport> {
+    Ok(
+        db::test_types::seed(pool, include_str!("../../data/tests.json"))
+            .await
+            .map_err(|e| e.to_string())?,
+    )
+}
+
+/// Purge appointments deleted long ago that nothing live points at any more.
+async fn purge_appointments(pool: &PgPool, days: i64) -> sqlx::Result<u64> {
+    Ok(sqlx::query(
+        "DELETE FROM appointments a WHERE a.deleted_at < now() - make_interval(days => $1::int)
+         AND NOT EXISTS (SELECT 1 FROM measurements m WHERE m.appointment_id = a.id)
+         AND NOT EXISTS (SELECT 1 FROM test_results r WHERE r.appointment_id = a.id)",
+    )
+    .bind(days)
+    .execute(pool)
+    .await?
+    .rows_affected())
+}
+
 pub async fn ensure_admin(
     pool: &PgPool,
     admin: Option<&(String, String)>,
@@ -137,7 +159,10 @@ pub fn spawn_cleanup(pool: PgPool) {
                         + purge::<db::pumps::Pump>(&pool, days).await?
                         + purge::<db::medications::Dose>(&pool, days).await?
                         + purge::<db::temperatures::Temperature>(&pool, days).await?
-                        + purge::<db::measurements::Measurement>(&pool, days).await?,
+                        + purge::<db::measurements::Measurement>(&pool, days).await?
+                        + purge::<db::test_results::TestResult>(&pool, days).await?
+                        // Appointments last: purged results and measurements no longer point at them.
+                        + purge_appointments(&pool, days).await?,
                 )
             }
             .await;
