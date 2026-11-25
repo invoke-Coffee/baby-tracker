@@ -32,8 +32,18 @@ async fn turn_on(t: &T, c: &str) {
     assert_eq!(s, 200, "{b}");
 }
 
+/// Noon, `n` calendar days ago in the household's time zone (the default,
+/// America/Toronto). Not `now - n × 24 h`: near midnight, with a DST change in
+/// between, that lands on the neighbouring day and ages come out one off.
 fn days_ago(n: i64) -> String {
-    (jiff::Timestamp::now() - jiff::SignedDuration::from_hours(24 * n)).to_string()
+    let tz = jiff::tz::TimeZone::get("America/Toronto").unwrap();
+    let today = jiff::Timestamp::now().to_zoned_datetime(tz.clone()).date();
+    let day = today.checked_sub(jiff::Span::new().days(n)).unwrap();
+    day.at(12, 0, 0, 0)
+        .to_zoned_datetime(tz)
+        .unwrap()
+        .timestamp()
+        .to_string()
 }
 
 #[tokio::test]
