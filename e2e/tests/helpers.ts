@@ -30,9 +30,17 @@ export async function ensureChild(request: APIRequestContext, baseURL: string): 
   return (await res.json()).id
 }
 
+/** Every live diaper for the child, following the pages (the shared test data piles up). */
 export async function diaperCount(request: APIRequestContext, childId: string): Promise<number> {
-  const page = await (await request.get(`/api/v1/diapers?child_id=${childId}&limit=200`)).json()
-  return page.items.length
+  let n = 0
+  let cursor: string | null = null
+  do {
+    const q: string = cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''
+    const page: { items: unknown[]; next_cursor: string | null } = await (await request.get(`/api/v1/diapers?child_id=${childId}&limit=200${q}`)).json()
+    n += page.items.length
+    cursor = page.next_cursor
+  } while (cursor)
+  return n
 }
 
 /** Stop every running timer (sleep, feed, pump) so a test starts clean. */

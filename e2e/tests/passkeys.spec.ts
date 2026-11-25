@@ -26,7 +26,7 @@ test('add a passkey, sign in with it on a fresh browser, then remove it', async 
   expect(cred.isResidentCredential).toBe(true)
 
   // The passkey syncs to another device: a fresh browser, not signed in.
-  const ctx2 = await browser.newContext()
+  const ctx2 = await browser.newContext({ storageState: { cookies: [], origins: [] } })
   const page2 = await ctx2.newPage()
   const b = await phone(ctx2, page2)
   await b.cdp.send('WebAuthn.addCredential', { authenticatorId: b.authenticatorId, credential: cred })
@@ -43,7 +43,7 @@ test('add a passkey, sign in with it on a fresh browser, then remove it', async 
   await expect(row).toHaveCount(0)
 
   // Removed: it no longer signs in, and the page says so.
-  const ctx3 = await browser.newContext()
+  const ctx3 = await browser.newContext({ storageState: { cookies: [], origins: [] } })
   const page3 = await ctx3.newPage()
   const c = await phone(ctx3, page3)
   await c.cdp.send('WebAuthn.addCredential', { authenticatorId: c.authenticatorId, credential: cred })
@@ -55,7 +55,7 @@ test('add a passkey, sign in with it on a fresh browser, then remove it', async 
 })
 
 test('cancelling the passkey prompt leaves the password form working', async ({ browser }) => {
-  const ctx = await browser.newContext()
+  const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } })
   const page = await ctx.newPage()
   const cdp = await ctx.newCDPSession(page)
   await cdp.send('WebAuthn.enable')

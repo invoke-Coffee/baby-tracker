@@ -135,7 +135,7 @@ pub async fn register_start(
         });
     }
     let u = &me.user;
-    let exclude = existing.into_iter().map(CredentialID::from).collect();
+    let exclude: Vec<CredentialID> = existing;
     let (ccr, reg) = pk
         .webauthn
         .start_passkey_registration(u.id, &u.username, &u.display_name, Some(exclude))
