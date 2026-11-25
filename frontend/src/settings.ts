@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
+import { useMemo } from 'react'
 import { api, call } from './api'
 import type { components } from './api-types'
+import type { Fmt } from './records'
 
 export type Settings = components['schemas']['Settings']
 
@@ -11,4 +13,38 @@ export function useSettings() {
 /** The household volume unit, `ml` until settings load. */
 export function useVolumeUnit() {
   return useSettings().data?.units.volume ?? 'ml'
+}
+
+/** The household temperature unit, `c` until settings load. */
+export function useTempUnit() {
+  return useSettings().data?.units.temperature ?? 'c'
+}
+
+/** A child's medicines, archived ones too (old doses still need their names). */
+export function useMedications(childId: string | undefined) {
+  const q = (archived: boolean) => ({
+    queryKey: ['medications', childId, archived],
+    enabled: !!childId,
+    queryFn: () => call(api.GET('/api/v1/medications', { params: { query: { child_id: childId!, archived } } })),
+    staleTime: 60_000,
+  })
+  const current = useQuery(q(false))
+  const archived = useQuery(q(true))
+  return { current, archived }
+}
+
+/** What `describeEntry` needs: units and medicine names. */
+export function useFmt(childId: string | undefined): Fmt {
+  const s = useSettings().data
+  const { current, archived } = useMedications(childId)
+  return useMemo(
+    () => ({
+      unit: s?.units.volume ?? 'ml',
+      temp: s?.units.temperature ?? 'c',
+      weight: s?.units.weight ?? 'kg',
+      length: s?.units.length ?? 'cm',
+      meds: new Map([...(archived.data ?? []), ...(current.data ?? [])].map((m) => [m.id, m])),
+    }),
+    [s, current.data, archived.data],
+  )
 }

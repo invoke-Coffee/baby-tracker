@@ -21,6 +21,8 @@ COPY --from=planner /src/backend/recipe.json recipe.json
 RUN cargo chef cook --release --recipe-path recipe.json
 COPY backend/ ./
 COPY migrations/ /src/migrations/
+# The WHO growth tables are embedded in the binary.
+COPY data/who/ /src/data/who/
 ARG GIT_SHA=dev
 ENV GIT_SHA=${GIT_SHA} SQLX_OFFLINE=true
 RUN cargo build --release --locked

@@ -3,18 +3,22 @@ import { useState } from 'react'
 import { ApiError, describe, send } from '../api'
 import { DiaperForm, type DiaperFields } from './DiaperSheet'
 import type { Diaper } from '../diapers'
-import { PATHS, sideMinutes, type Entry, type Feed, type Pump, type Sleep } from '../records'
+import { MEASURES, PATHS, sideMinutes, type Dose, type Entry, type Feed, type Fmt, type Measurement, type Pump, type Sleep, type Temperature } from '../records'
 import { invalidateRecords } from '../sync'
 import { useToast } from '../toast-context'
 import type { VolumeUnit } from '../units'
 import { Note, Volume, When } from './Fields'
+import { inRange } from '../growth'
+import { LengthInput, SourcePick, WeightInput } from './MeasurementSheet'
+import { TemperatureForm } from './MedsSheet'
 import { Sheet } from './Sheet'
 
-const TITLE = { diaper: 'Edit diaper', feed: 'Edit feed', sleep: 'Edit sleep', pump: 'Edit pump' } as const
-const NAME = { diaper: 'Diaper', feed: 'Feed', sleep: 'Sleep', pump: 'Pump' } as const
+const TITLE = { diaper: 'Edit diaper', feed: 'Edit feed', sleep: 'Edit sleep', pump: 'Edit pump', dose: 'Edit dose', temperature: 'Edit temperature', measurement: 'Edit measurement' } as const
+const NAME = { diaper: 'Diaper', feed: 'Feed', sleep: 'Sleep', pump: 'Pump', dose: 'Dose', temperature: 'Temperature', measurement: 'Measurement' } as const
 
 /** Edit or delete any timeline entry, with conflict handling and undo. */
-export function EditRecord({ entry, onClose, unit }: { entry: Entry; onClose: () => void; unit: VolumeUnit }) {
+export function EditRecord({ entry, onClose, fmt }: { entry: Entry; onClose: () => void; fmt: Fmt }) {
+  const unit = fmt.unit
   const qc = useQueryClient()
   const toast = useToast()
   const [current, setCurrent] = useState(entry.data)
@@ -62,6 +66,17 @@ export function EditRecord({ entry, onClose, unit }: { entry: Entry; onClose: ()
         {entry.type === 'feed' && <FeedForm feed={current as Feed} unit={unit} busy={busy} onSave={save.mutate} />}
         {entry.type === 'sleep' && <SleepForm sleep={current as Sleep} busy={busy} onSave={save.mutate} />}
         {entry.type === 'pump' && <PumpForm pump={current as Pump} unit={unit} busy={busy} onSave={save.mutate} />}
+        {entry.type === 'measurement' && <MeasurementForm m={current as Measurement} fmt={fmt} busy={busy} onSave={save.mutate} />}
+        {entry.type === 'dose' && <DoseForm dose={current as Dose} fmt={fmt} busy={busy} onSave={save.mutate} />}
+        {entry.type === 'temperature' && (
+          <TemperatureForm
+            unit={fmt.temp}
+            initial={{ ...(current as Temperature), note: current.note ?? '' }}
+            submitLabel="Save changes"
+            busy={busy}
+            onSubmit={(t) => save.mutate({ ...t, note: t.note.trim() || null })}
+          />
+        )}
       </div>
       {save.isError && !conflict && <p className="error">{describe(save.error)}</p>}
       <button className="danger" onClick={() => remove.mutate()} disabled={remove.isPending}>
@@ -215,6 +230,76 @@ function PumpForm({ pump, unit, busy, onSave }: { pump: Pump; unit: VolumeUnit; 
       )}
       <Note value={note} onChange={setNote} />
       <button type="submit" className="primary" disabled={busy || bad}>
+        Save changes
+      </button>
+    </form>
+  )
+}
+
+function DoseForm({ dose, fmt, busy, onSave }: { dose: Dose; fmt: Fmt; busy: boolean; onSave: Save }) {
+  const med = fmt.meds.get(dose.medication_id)
+  const [at, setAt] = useState(dose.given_at)
+  const [amount, setAmount] = useState(String(dose.dose))
+  const [note, setNote] = useState(dose.note ?? '')
+  const n = Number(amount.replace(',', '.'))
+  const ok = Number.isFinite(n) && n > 0
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!ok) return
+        const c: Record<string, unknown> = { note: note.trim() || null }
+        if (at !== dose.given_at) c.given_at = at
+        if (n !== dose.dose) c.dose = n
+        onSave(c)
+      }}
+    >
+      <p>
+        <strong>{med?.name ?? 'Medicine'}</strong>
+      </p>
+      <When label="Given" value={at} onChange={setAt} />
+      <label>
+        Dose{med ? ` (${med.dose_unit})` : ''}
+        <input type="text" inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+      </label>
+      <Note value={note} onChange={setNote} />
+      <button type="submit" className="primary" disabled={busy || !ok}>
+        Save changes
+      </button>
+    </form>
+  )
+}
+
+function MeasurementForm({ m, fmt, busy, onSave }: { m: Measurement; fmt: Fmt; busy: boolean; onSave: Save }) {
+  const [at, setAt] = useState(m.measured_at)
+  const [value, setValue] = useState<number | null>(m.value)
+  const [source, setSource] = useState(m.source)
+  const [note, setNote] = useState(m.note ?? '')
+  const label = MEASURES.find((x) => x.type === m.type)!.label
+  const ok = value != null && inRange(m.type, value)
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!ok) return
+        const c: Record<string, unknown> = { note: note.trim() || null, source }
+        if (at !== m.measured_at) c.measured_at = at
+        if (value !== m.value) c.value = value
+        onSave(c)
+      }}
+    >
+      {m.type === 'weight_g' ? (
+        <WeightInput unit={fmt.weight} g={m.value} onChange={setValue} />
+      ) : (
+        <LengthInput unit={fmt.length} mm={m.value} onChange={setValue} label={label} />
+      )}
+      {!ok && <p className="error small">That {label.toLowerCase()} looks wrong.</p>}
+      <SourcePick value={source} onChange={setSource} />
+      <When label="When" value={at} onChange={setAt} />
+      <Note value={note} onChange={setNote} />
+      <button type="submit" className="primary" disabled={busy || !ok}>
         Save changes
       </button>
     </form>

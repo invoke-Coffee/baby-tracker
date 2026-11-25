@@ -241,7 +241,7 @@ All under `/children/{id}`.
 | PATCH, DELETE | /medications/{med\_id} | Edit or archive. |
 | GET, POST | /medication-doses | List or log doses. Body `{ medication_id, given_at?, dose?, note? }`. A dose inside the minimum gap or over the daily limit is still saved, and the response carries `warnings`. |
 | PATCH, DELETE | /medication-doses/{dose\_id} | Edit or delete. |
-| GET, POST | /temperatures | List or log. Body `{ taken_at?, temp_dc, method }`. `method` is `rectal`, `armpit`, `ear` or `forehead`. |
+| GET, POST | /temperatures | List or log. Body `{ taken_at?, temp_cc, method }`: hundredths of a degree Celsius, so every tenth of °F round-trips. `method` is `rectal`, `armpit`, `ear` or `forehead`. |
 | PATCH, DELETE | /temperatures/{t\_id} | Edit or delete. |
 
 ## API: growth measurements
@@ -354,7 +354,7 @@ Events sent while a phone's stream is closed (iOS closes it when the app is in t
 
 - **Seed test types:** bilirubin (number, with method TcB or TSB, and no normal range; see "Test results"), blood glucose (number), pulse oximetry (right hand and foot readings, plus pass or fail), metabolic blood spot screen (pass or fail), hearing screen (pass or fail for each ear), and Apgar score (0 to 10, at 1 and 5 minutes).
 - **Extending tests:** test types are data, not code. Each type has a name, unit, result kind (number, pass or fail, or score), optional sub-readings (such as left and right ear), and an optional normal range. New types are added in the app with no schema change. The seed list is a data file loaded at startup.
-- **Growth percentiles:** the WHO growth standard tables are bundled as data files and loaded into Postgres by a migration. The server calculates percentiles from them.
+- **Growth percentiles:** the WHO growth standard tables are bundled as data files (`data/who/*.csv`) and embedded in the server binary, which calculates percentiles from them. (Changed 2026-11-24 from loading them into Postgres: they never change and nothing queries them in SQL.)
 - **Child's sex:** required, because the WHO curves differ by sex.
 - **Birth time and gestational age:** stored on the child, because bilirubin is read against age in hours and a preterm baby's percentiles use corrected age.
 
@@ -614,7 +614,7 @@ CREATE TABLE temperatures (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   child_id uuid NOT NULL REFERENCES children(id),
   taken_at timestamptz NOT NULL,
-  temp_dc integer NOT NULL CHECK (temp_dc BETWEEN 300 AND 450),  -- tenths of a degree C
+  temp_cc integer NOT NULL CHECK (temp_cc BETWEEN 3000 AND 4500),  -- hundredths of a degree C
   method temp_method NOT NULL,
   note text
   -- plus created_by, created_at, updated_at, deleted_at
@@ -640,17 +640,8 @@ A test is one `test_types` row plus one or more `test_type_readings`. Bilirubin 
 ## Schema: reference and milestones
 
 ```sql
-CREATE TYPE who_indicator AS ENUM ('weight_for_age', 'length_for_age', 'head_for_age');
-
-CREATE TABLE who_growth_standards (
-  indicator who_indicator NOT NULL,
-  sex sex NOT NULL,
-  age_days integer NOT NULL,
-  l numeric NOT NULL,                   -- LMS parameters
-  m numeric NOT NULL,
-  s numeric NOT NULL,
-  PRIMARY KEY (indicator, sex, age_days)
-);
+-- The WHO growth tables (L, M, S by day, sex and indicator) are embedded in the
+-- server binary from data/who/*.csv, not stored here.
 
 CREATE TABLE milestones (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -671,7 +662,7 @@ CREATE TABLE child_milestones (
 );
 ```
 
-The WHO tables give L, M, and S values for each day of age. The server turns a measurement into a z-score and percentile with the LMS formula, and draws curve bands from the same table.
+The WHO tables (embedded in the server, see above) give L, M, and S values for each day of age. The server turns a measurement into a z-score and percentile with the LMS formula, and draws curve bands from the same table.
 
 ## Schema: audit
 

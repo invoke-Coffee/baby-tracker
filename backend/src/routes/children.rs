@@ -15,10 +15,15 @@ use crate::{
         children::{Child, Sex},
         diapers::Diaper,
         feeds::Feed,
+        medications::Medication,
         present,
         sleeps::SleepKind,
+        temperatures::Temperature,
     },
-    domain::feeding::{self, Side},
+    domain::{
+        feeding::{self, Side},
+        meds,
+    },
     error::{AppError, ErrorBody, invalid},
     extract::{ApiJson, ClientIp},
 };
@@ -214,6 +219,20 @@ pub struct Status {
     pub active_timers: Vec<ActiveTimer>,
     /// Amounts of recent bottles, most used first.
     pub bottle_presets_ml: Vec<i32>,
+    /// The child's current medicines (empty when the feature is off).
+    pub medications: Vec<MedStatus>,
+    pub last_temperature: Option<Temperature>,
+}
+
+/// A medicine on the status strip and in the Meds sheet.
+#[derive(Serialize, utoipa::ToSchema)]
+pub struct MedStatus {
+    pub medication: Medication,
+    pub last_given_at: Option<Ts>,
+    /// When the limits allow the next dose; `null` if allowed now.
+    pub next_allowed_at: Option<Ts>,
+    /// Daily medicines: given on today's local date.
+    pub given_today: bool,
 }
 
 fn overdue(started_at: Ts, limit_minutes: i32) -> bool {
@@ -294,5 +313,34 @@ pub async fn status(
         last_diaper: db::diapers::latest(p, id).await?,
         active_timers: timers,
         bottle_presets_ml: db::feeds::bottle_presets(p, id).await?,
+        medications: if settings.features.medications {
+            med_status(p, id, &settings.tz()).await?
+        } else {
+            vec![]
+        },
+        last_temperature: db::temperatures::latest(p, id).await?,
     }))
+}
+
+async fn med_status(
+    p: &sqlx::PgPool,
+    child: Uuid,
+    tz: &jiff::tz::TimeZone,
+) -> Result<Vec<MedStatus>, AppError> {
+    let now = jiff::Timestamp::now();
+    let mut out = vec![];
+    for m in db::medications::list(p, child, false).await? {
+        let doses: Vec<jiff::Timestamp> = db::medications::recent_times(p, m.id, None)
+            .await?
+            .into_iter()
+            .map(|t| t.0)
+            .collect();
+        out.push(MedStatus {
+            last_given_at: doses.first().copied().map(Ts),
+            next_allowed_at: meds::next_allowed(&m.limits(), &doses, now).map(Ts),
+            given_today: meds::given_today(&doses, tz, now),
+            medication: m,
+        });
+    }
+    Ok(out)
 }

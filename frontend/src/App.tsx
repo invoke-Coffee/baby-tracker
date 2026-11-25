@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import type { User } from './api'
 import { RequireAuth } from './auth'
@@ -9,6 +9,10 @@ import Login from './pages/Login'
 import Settings from './pages/Settings'
 import Timeline from './pages/Timeline'
 import { ToastProvider } from './toast'
+
+// Recharts is big: load it only when Trends opens.
+const Trends = lazy(() => import('./pages/Trends'))
+const Health = lazy(() => import('./pages/Health'))
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true } },
@@ -24,6 +28,22 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/timeline" element={signedIn(() => <Timeline />)} />
+            <Route
+              path="/trends"
+              element={signedIn(() => (
+                <Suspense fallback={<p className="center muted">Loading…</p>}>
+                  <Trends />
+                </Suspense>
+              ))}
+            />
+            <Route
+              path="/health"
+              element={signedIn(() => (
+                <Suspense fallback={<p className="center muted">Loading…</p>}>
+                  <Health />
+                </Suspense>
+              ))}
+            />
             <Route path="/settings" element={signedIn((me) => <Settings me={me} />)} />
             <Route path="*" element={signedIn((me) => <Home me={me} />)} />
           </Routes>

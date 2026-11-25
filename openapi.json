@@ -6,7 +6,7 @@
     "license": {
       "name": ""
     },
-    "version": "0.5.0"
+    "version": "0.8.0"
   },
   "paths": {
     "/api/v1/auth/login": {
@@ -388,6 +388,657 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/stats/diapers": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Wet and dirty diapers.",
+        "operationId": "stats_diapers",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First local day, `YYYY-MM-DD`. Defaults to six days before `to`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last local day, `YYYY-MM-DD`, included. Defaults to today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Bucket"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series_Diapers"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/stats/feed-intervals": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Average and longest time between feeds, start to start.",
+        "operationId": "stats_feed_intervals",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First local day, `YYYY-MM-DD`. Defaults to six days before `to`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last local day, `YYYY-MM-DD`, included. Defaults to today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Bucket"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series_FeedIntervals"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/stats/feed-times": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Each feed's local start time, for a time-of-day chart.",
+        "operationId": "stats_feed_times",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First local day, `YYYY-MM-DD`. Defaults to six days before `to`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last local day, `YYYY-MM-DD`, included. Defaults to today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Bucket"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series_FeedTime"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/stats/intake": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Bottle millilitres drunk by milk type, and minutes at the breast.",
+        "operationId": "stats_intake",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First local day, `YYYY-MM-DD`. Defaults to six days before `to`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last local day, `YYYY-MM-DD`, included. Defaults to today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Bucket"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series_Intake"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/stats/sleep-longest": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "The longest finished sleep, on the day it started.",
+        "operationId": "stats_sleep_longest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First local day, `YYYY-MM-DD`. Defaults to six days before `to`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last local day, `YYYY-MM-DD`, included. Defaults to today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Bucket"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series_SleepLongest"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/stats/sleep-total": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Sleep per day or week, nap and night, cut at local midnight.",
+        "operationId": "stats_sleep_total",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First local day, `YYYY-MM-DD`. Defaults to six days before `to`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last local day, `YYYY-MM-DD`, included. Defaults to today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Bucket"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series_SleepTotal"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/stats/temperature": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Every temperature reading in the range, not bucketed.",
+        "operationId": "stats_temperature",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First local day, `YYYY-MM-DD`. Defaults to six days before `to`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last local day, `YYYY-MM-DD`, included. Defaults to today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Bucket"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series_TemperaturePoint"
                 }
               }
             }
@@ -1600,6 +2251,920 @@
         ]
       }
     },
+    "/api/v1/measurements": {
+      "get": {
+        "tags": [
+          "growth"
+        ],
+        "summary": "A child's measurements, newest first. With `type`, every one of that type\n(there are few), without paging.",
+        "operationId": "measurements_list",
+        "parameters": [
+          {
+            "name": "child_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/MeasurementType"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Only entries at or after this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Only entries before this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Up to 200; default 50.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "`next_cursor` from the previous page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Measurement"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "growth"
+        ],
+        "operationId": "measurements_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMeasurement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Already logged with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Measurement"
+                }
+              }
+            }
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Measurement"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/measurements/percentiles": {
+      "get": {
+        "tags": [
+          "growth"
+        ],
+        "summary": "Each measurement with its WHO percentile (by corrected age when it\napplies), and the 3rd, 15th, 50th, 85th and 97th percentile curves.",
+        "operationId": "measurements_percentiles",
+        "parameters": [
+          {
+            "name": "child_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Percentiles"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/measurements/{id}": {
+      "get": {
+        "tags": [
+          "growth"
+        ],
+        "operationId": "measurements_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Measurement"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "growth"
+        ],
+        "operationId": "measurements_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "growth"
+        ],
+        "operationId": "measurements_update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeasurement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Measurement"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "edit_conflict, with details.current",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/measurements/{id}/restore": {
+      "post": {
+        "tags": [
+          "growth"
+        ],
+        "operationId": "measurements_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Measurement"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/medication-doses": {
+      "get": {
+        "tags": [
+          "meds"
+        ],
+        "operationId": "doses_list",
+        "parameters": [
+          {
+            "name": "child_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Only entries at or after this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Only entries before this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Up to 200; default 50.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "`next_cursor` from the previous page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Dose"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "meds"
+        ],
+        "summary": "Log a dose. Inside the minimum gap or over the daily limit it's still\nsaved, and `warnings` says so.",
+        "operationId": "doses_give",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GiveDose"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Already logged with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoseGiven"
+                }
+              }
+            }
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoseGiven"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/medication-doses/{id}": {
+      "get": {
+        "tags": [
+          "meds"
+        ],
+        "operationId": "doses_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dose"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "meds"
+        ],
+        "operationId": "doses_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "meds"
+        ],
+        "operationId": "doses_update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDose"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoseGiven"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "edit_conflict, with details.current",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/medication-doses/{id}/restore": {
+      "post": {
+        "tags": [
+          "meds"
+        ],
+        "operationId": "doses_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dose"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/medications": {
+      "get": {
+        "tags": [
+          "meds"
+        ],
+        "operationId": "medications_list",
+        "parameters": [
+          {
+            "name": "child_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "description": "The archived ones instead of the current ones.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Medication"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "meds"
+        ],
+        "summary": "Add a medicine. The app applies the limits given here; it never suggests a dose.",
+        "operationId": "medications_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMedication"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Medication"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/medications/{id}": {
+      "patch": {
+        "tags": [
+          "meds"
+        ],
+        "operationId": "medications_update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMedication"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Medication"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "edit_conflict, with details.current",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/api/v1/pumps": {
       "get": {
         "tags": [
@@ -2627,6 +4192,351 @@
         ]
       }
     },
+    "/api/v1/temperatures": {
+      "get": {
+        "tags": [
+          "temperatures"
+        ],
+        "operationId": "temperatures_list",
+        "parameters": [
+          {
+            "name": "child_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Only entries at or after this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Only entries before this time.",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Up to 200; default 50.",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "`next_cursor` from the previous page.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_Temperature"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "temperatures"
+        ],
+        "operationId": "temperatures_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTemperature"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Already logged with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Temperature"
+                }
+              }
+            }
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Temperature"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/temperatures/{id}": {
+      "get": {
+        "tags": [
+          "temperatures"
+        ],
+        "operationId": "temperatures_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Temperature"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "temperatures"
+        ],
+        "operationId": "temperatures_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "temperatures"
+        ],
+        "operationId": "temperatures_update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTemperature"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Temperature"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "edit_conflict, with details.current",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/temperatures/{id}/restore": {
+      "post": {
+        "tags": [
+          "temperatures"
+        ],
+        "operationId": "temperatures_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Temperature"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/api/v1/trash": {
       "get": {
         "tags": [
@@ -2933,6 +4843,51 @@
           }
         }
       },
+      "Band": {
+        "type": "object",
+        "description": "The WHO curves at one age, in grams or millimetres.",
+        "required": [
+          "age_days",
+          "p3",
+          "p15",
+          "p50",
+          "p85",
+          "p97"
+        ],
+        "properties": {
+          "age_days": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "p15": {
+            "type": "number",
+            "format": "double"
+          },
+          "p3": {
+            "type": "number",
+            "format": "double"
+          },
+          "p50": {
+            "type": "number",
+            "format": "double"
+          },
+          "p85": {
+            "type": "number",
+            "format": "double"
+          },
+          "p97": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "Bucket": {
+        "type": "string",
+        "enum": [
+          "day",
+          "week"
+        ]
+      },
       "Child": {
         "type": "object",
         "required": [
@@ -3181,6 +5136,68 @@
           }
         }
       },
+      "CreateMeasurement": {
+        "type": "object",
+        "required": [
+          "child_id",
+          "measured_at",
+          "type",
+          "value",
+          "source"
+        ],
+        "properties": {
+          "child_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "measured_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "type": {
+            "$ref": "#/components/schemas/MeasurementType"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Grams for weight, millimetres for length and head."
+          }
+        }
+      },
+      "CreateMedication": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MedBody"
+          },
+          {
+            "type": "object",
+            "required": [
+              "child_id"
+            ],
+            "properties": {
+              "child_id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        ]
+      },
       "CreatePump": {
         "type": "object",
         "description": "A finished session. Amounts: `left_ml` and `right_ml`, or `total_ml`.",
@@ -3273,6 +5290,52 @@
           },
           "started_at": {
             "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
+      "CreateTemperature": {
+        "type": "object",
+        "required": [
+          "child_id",
+          "temp_cc",
+          "method"
+        ],
+        "properties": {
+          "child_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "method": {
+            "$ref": "#/components/schemas/Method"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taken_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts",
+                "description": "Defaults to now."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "temp_cc": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Hundredths of a degree Celsius, 3000 to 4500 (37.5 °C is 3750)."
           }
         }
       },
@@ -3414,6 +5477,87 @@
                 ]
               }
             }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "deleted_at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/Dose"
+              },
+              "deleted_at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "dose"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "deleted_at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/Temperature"
+              },
+              "deleted_at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "temperature"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "deleted_at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/Measurement"
+              },
+              "deleted_at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "measurement"
+                ]
+              }
+            }
           }
         ],
         "description": "A deleted record that can still be restored."
@@ -3491,6 +5635,115 @@
             "$ref": "#/components/schemas/Ts"
           }
         }
+      },
+      "Diapers": {
+        "type": "object",
+        "description": "Diapers per bucket. \"Both\" counts as wet and as dirty.",
+        "required": [
+          "bucket",
+          "wet",
+          "dirty",
+          "total"
+        ],
+        "properties": {
+          "bucket": {
+            "type": "string"
+          },
+          "dirty": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "wet": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "Dose": {
+        "type": "object",
+        "required": [
+          "id",
+          "child_id",
+          "medication_id",
+          "given_at",
+          "dose",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "child_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deleted_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dose": {
+            "type": "number",
+            "format": "double"
+          },
+          "given_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "medication_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
+      "DoseGiven": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Dose"
+          },
+          {
+            "type": "object",
+            "required": [
+              "warnings"
+            ],
+            "properties": {
+              "warnings": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Warning"
+                }
+              }
+            }
+          }
+        ],
+        "description": "A dose, with the warnings that apply to it (it's saved either way)."
       },
       "Entry": {
         "oneOf": [
@@ -3598,6 +5851,87 @@
                 "type": "string",
                 "enum": [
                   "pump"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "data": {
+                "$ref": "#/components/schemas/Dose"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "dose"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "data": {
+                "$ref": "#/components/schemas/Temperature"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "temperature"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "at",
+              "data",
+              "type"
+            ],
+            "properties": {
+              "at": {
+                "$ref": "#/components/schemas/Ts"
+              },
+              "data": {
+                "$ref": "#/components/schemas/Measurement"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "measurement"
                 ]
               }
             }
@@ -3768,12 +6102,111 @@
           }
         }
       },
+      "FeedIntervals": {
+        "type": "object",
+        "description": "Gaps between feeds, start to start, counted on the later feed's day. The\nfirst feed of a range is measured from the feed before it, if any.",
+        "required": [
+          "bucket",
+          "feeds"
+        ],
+        "properties": {
+          "average_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "bucket": {
+            "type": "string"
+          },
+          "feeds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "longest_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "FeedKind": {
         "type": "string",
         "enum": [
           "breast",
           "bottle"
         ]
+      },
+      "FeedTime": {
+        "type": "object",
+        "description": "Every feed's local start, for a time-of-day chart (not bucketed).",
+        "required": [
+          "day",
+          "minute",
+          "kind"
+        ],
+        "properties": {
+          "day": {
+            "type": "string",
+            "description": "Local date, `YYYY-MM-DD`."
+          },
+          "kind": {
+            "type": "string"
+          },
+          "minute": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Minutes after local midnight."
+          }
+        }
+      },
+      "GiveDose": {
+        "type": "object",
+        "required": [
+          "medication_id"
+        ],
+        "properties": {
+          "dose": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "Defaults to the medicine's usual dose."
+          },
+          "given_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts",
+                "description": "Defaults to now."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Client id, so a queued dose can be resent safely."
+          },
+          "medication_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       },
       "Health": {
         "type": "object",
@@ -3783,6 +6216,33 @@
         "properties": {
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "Intake": {
+        "type": "object",
+        "description": "What was drunk: bottle millilitres (prepared minus left over) by milk\ntype, and minutes at the breast (pauses not counted), by start day.",
+        "required": [
+          "bucket",
+          "breast_milk_ml",
+          "formula_ml",
+          "breast_minutes"
+        ],
+        "properties": {
+          "breast_milk_ml": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "breast_minutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bucket": {
+            "type": "string"
+          },
+          "formula_ml": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -3815,6 +6275,230 @@
             "type": "string"
           }
         }
+      },
+      "Measurement": {
+        "type": "object",
+        "required": [
+          "id",
+          "child_id",
+          "measured_at",
+          "type",
+          "value",
+          "source",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "child_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deleted_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "measured_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "type": {
+            "$ref": "#/components/schemas/MeasurementType"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Grams for weight, millimetres for length and head."
+          }
+        }
+      },
+      "MeasurementType": {
+        "type": "string",
+        "enum": [
+          "weight_g",
+          "length_mm",
+          "head_mm"
+        ]
+      },
+      "MedBody": {
+        "type": "object",
+        "required": [
+          "name",
+          "dose",
+          "dose_unit"
+        ],
+        "properties": {
+          "daily": {
+            "type": "boolean"
+          },
+          "dose": {
+            "type": "number",
+            "format": "double"
+          },
+          "dose_unit": {
+            "type": "string"
+          },
+          "max_per_day": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "min_gap_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "MedStatus": {
+        "type": "object",
+        "description": "A medicine on the status strip and in the Meds sheet.",
+        "required": [
+          "medication",
+          "given_today"
+        ],
+        "properties": {
+          "given_today": {
+            "type": "boolean",
+            "description": "Daily medicines: given on today's local date."
+          },
+          "last_given_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "medication": {
+            "$ref": "#/components/schemas/Medication"
+          },
+          "next_allowed_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts",
+                "description": "When the limits allow the next dose; `null` if allowed now."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Medication": {
+        "type": "object",
+        "required": [
+          "id",
+          "child_id",
+          "name",
+          "dose",
+          "dose_unit",
+          "daily",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "archived_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "child_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "daily": {
+            "type": "boolean",
+            "description": "Shows done or not done for today."
+          },
+          "dose": {
+            "type": "number",
+            "format": "double",
+            "description": "The usual dose, in `dose_unit`."
+          },
+          "dose_unit": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "max_per_day": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "min_gap_minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
+      "Method": {
+        "type": "string",
+        "enum": [
+          "rectal",
+          "armpit",
+          "ear",
+          "forehead"
+        ]
       },
       "MilkType": {
         "type": "string",
@@ -3893,6 +6577,83 @@
                 },
                 "kind": {
                   "$ref": "#/components/schemas/Kind"
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "updated_at": {
+                  "$ref": "#/components/schemas/Ts"
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Page_Dose": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "child_id",
+                "medication_id",
+                "given_at",
+                "dose",
+                "created_by",
+                "created_at",
+                "updated_at"
+              ],
+              "properties": {
+                "child_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "created_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "created_by": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "deleted_at": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dose": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "given_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "medication_id": {
+                  "type": "string",
+                  "format": "uuid"
                 },
                 "note": {
                   "type": [
@@ -4031,6 +6792,87 @@
                       ]
                     }
                   }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "at",
+                    "data",
+                    "type"
+                  ],
+                  "properties": {
+                    "at": {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Dose"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "dose"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "at",
+                    "data",
+                    "type"
+                  ],
+                  "properties": {
+                    "at": {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Temperature"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "temperature"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "at",
+                    "data",
+                    "type"
+                  ],
+                  "properties": {
+                    "at": {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Measurement"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "measurement"
+                      ]
+                    }
+                  }
                 }
               ],
               "description": "One timeline entry. `type` says which record `data` is; `at` is when it\nhappened (a timer's start)."
@@ -4146,6 +6988,87 @@
                 },
                 "updated_at": {
                   "$ref": "#/components/schemas/Ts"
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Page_Measurement": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "child_id",
+                "measured_at",
+                "type",
+                "value",
+                "source",
+                "created_by",
+                "created_at",
+                "updated_at"
+              ],
+              "properties": {
+                "child_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "created_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "created_by": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "deleted_at": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "measured_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "source": {
+                  "$ref": "#/components/schemas/Source"
+                },
+                "type": {
+                  "$ref": "#/components/schemas/MeasurementType"
+                },
+                "updated_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "value": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "Grams for weight, millimetres for length and head."
                 }
               }
             }
@@ -4344,6 +7267,166 @@
           }
         }
       },
+      "Page_Temperature": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "child_id",
+                "taken_at",
+                "temp_cc",
+                "method",
+                "created_by",
+                "created_at",
+                "updated_at"
+              ],
+              "properties": {
+                "child_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "created_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "created_by": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "deleted_at": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Ts"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "method": {
+                  "$ref": "#/components/schemas/Method"
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "taken_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "temp_cc": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "Hundredths of a degree Celsius: 3750 is 37.5 °C."
+                },
+                "updated_at": {
+                  "$ref": "#/components/schemas/Ts"
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Percentiles": {
+        "type": "object",
+        "required": [
+          "sex",
+          "corrected",
+          "correction_days",
+          "series"
+        ],
+        "properties": {
+          "corrected": {
+            "type": "boolean",
+            "description": "Ages are corrected (born before 37 weeks and younger than 24 months now)."
+          },
+          "correction_days": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many days early the baby was born; ages are moved back by this."
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Series"
+            }
+          },
+          "sex": {
+            "$ref": "#/components/schemas/Sex"
+          }
+        }
+      },
+      "Point": {
+        "type": "object",
+        "description": "One measurement with where it sits on the WHO curves.",
+        "required": [
+          "id",
+          "measured_at",
+          "source",
+          "value",
+          "age_days",
+          "reading_age_days"
+        ],
+        "properties": {
+          "age_days": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Days since birth, on the household's calendar."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "measured_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "percentile": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "reading_age_days": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The age the percentile is read at: corrected for a baby born early.\nNegative before term-equivalent age."
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "value": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Grams or millimetres."
+          },
+          "z": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double",
+            "description": "`null` outside the WHO tables (before term-equivalent age, or after five years)."
+          }
+        }
+      },
       "Pump": {
         "type": "object",
         "description": "Amounts are either `left_ml` and `right_ml` or a single `total_ml`.",
@@ -4482,6 +7565,397 @@
           },
           "started_at": {
             "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
+      "Series": {
+        "type": "object",
+        "required": [
+          "type",
+          "points",
+          "bands"
+        ],
+        "properties": {
+          "bands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Band"
+            }
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            }
+          },
+          "type": {
+            "$ref": "#/components/schemas/MeasurementType"
+          }
+        }
+      },
+      "Series_Diapers": {
+        "type": "object",
+        "description": "One metric over a range of local days in the household time zone.",
+        "required": [
+          "from",
+          "to",
+          "bucket",
+          "time_zone",
+          "items"
+        ],
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Diapers per bucket. \"Both\" counts as wet and as dirty.",
+              "required": [
+                "bucket",
+                "wet",
+                "dirty",
+                "total"
+              ],
+              "properties": {
+                "bucket": {
+                  "type": "string"
+                },
+                "dirty": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "total": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "wet": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "Series_FeedIntervals": {
+        "type": "object",
+        "description": "One metric over a range of local days in the household time zone.",
+        "required": [
+          "from",
+          "to",
+          "bucket",
+          "time_zone",
+          "items"
+        ],
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Gaps between feeds, start to start, counted on the later feed's day. The\nfirst feed of a range is measured from the feed before it, if any.",
+              "required": [
+                "bucket",
+                "feeds"
+              ],
+              "properties": {
+                "average_minutes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int32"
+                },
+                "bucket": {
+                  "type": "string"
+                },
+                "feeds": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "longest_minutes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int32"
+                }
+              }
+            }
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "Series_FeedTime": {
+        "type": "object",
+        "description": "One metric over a range of local days in the household time zone.",
+        "required": [
+          "from",
+          "to",
+          "bucket",
+          "time_zone",
+          "items"
+        ],
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Every feed's local start, for a time-of-day chart (not bucketed).",
+              "required": [
+                "day",
+                "minute",
+                "kind"
+              ],
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "description": "Local date, `YYYY-MM-DD`."
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "minute": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "Minutes after local midnight."
+                }
+              }
+            }
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "Series_Intake": {
+        "type": "object",
+        "description": "One metric over a range of local days in the household time zone.",
+        "required": [
+          "from",
+          "to",
+          "bucket",
+          "time_zone",
+          "items"
+        ],
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "What was drunk: bottle millilitres (prepared minus left over) by milk\ntype, and minutes at the breast (pauses not counted), by start day.",
+              "required": [
+                "bucket",
+                "breast_milk_ml",
+                "formula_ml",
+                "breast_minutes"
+              ],
+              "properties": {
+                "breast_milk_ml": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "breast_minutes": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "bucket": {
+                  "type": "string"
+                },
+                "formula_ml": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "Series_SleepLongest": {
+        "type": "object",
+        "description": "One metric over a range of local days in the household time zone.",
+        "required": [
+          "from",
+          "to",
+          "bucket",
+          "time_zone",
+          "items"
+        ],
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "The longest finished sleep, counted in the bucket of the day it started.",
+              "required": [
+                "bucket"
+              ],
+              "properties": {
+                "bucket": {
+                  "type": "string"
+                },
+                "minutes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int32"
+                }
+              }
+            }
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "Series_SleepTotal": {
+        "type": "object",
+        "description": "One metric over a range of local days in the household time zone.",
+        "required": [
+          "from",
+          "to",
+          "bucket",
+          "time_zone",
+          "items"
+        ],
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Sleep per bucket, in minutes, split into nap and night. A sleep is cut\nat local midnight; a running one counts up to now.",
+              "required": [
+                "bucket",
+                "nap_minutes",
+                "night_minutes"
+              ],
+              "properties": {
+                "bucket": {
+                  "type": "string"
+                },
+                "nap_minutes": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "night_minutes": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "Series_TemperaturePoint": {
+        "type": "object",
+        "description": "One metric over a range of local days in the household time zone.",
+        "required": [
+          "from",
+          "to",
+          "bucket",
+          "time_zone",
+          "items"
+        ],
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Every temperature in the range (not bucketed).",
+              "required": [
+                "taken_at",
+                "temp_cc",
+                "method"
+              ],
+              "properties": {
+                "method": {
+                  "type": "string"
+                },
+                "taken_at": {
+                  "$ref": "#/components/schemas/Ts"
+                },
+                "temp_cc": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
           }
         }
       },
@@ -4664,6 +8138,25 @@
           "night"
         ]
       },
+      "SleepLongest": {
+        "type": "object",
+        "description": "The longest finished sleep, counted in the bucket of the day it started.",
+        "required": [
+          "bucket"
+        ],
+        "properties": {
+          "bucket": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SleepState": {
         "type": "string",
         "enum": [
@@ -4692,6 +8185,35 @@
             "$ref": "#/components/schemas/SleepState"
           }
         }
+      },
+      "SleepTotal": {
+        "type": "object",
+        "description": "Sleep per bucket, in minutes, split into nap and night. A sleep is cut\nat local midnight; a running one counts up to now.",
+        "required": [
+          "bucket",
+          "nap_minutes",
+          "night_minutes"
+        ],
+        "properties": {
+          "bucket": {
+            "type": "string"
+          },
+          "nap_minutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "night_minutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "Source": {
+        "type": "string",
+        "enum": [
+          "doctor",
+          "home"
+        ]
       },
       "StartFeed": {
         "type": "object",
@@ -4785,7 +8307,8 @@
         "required": [
           "sleep",
           "active_timers",
-          "bottle_presets_ml"
+          "bottle_presets_ml",
+          "medications"
         ],
         "properties": {
           "active_timers": {
@@ -4823,6 +8346,23 @@
                 "type": "null"
               }
             ]
+          },
+          "last_temperature": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Temperature"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "medications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MedStatus"
+            },
+            "description": "The child's current medicines (empty when the feature is off)."
           },
           "sleep": {
             "$ref": "#/components/schemas/SleepStatus"
@@ -4898,6 +8438,87 @@
           "c",
           "f"
         ]
+      },
+      "Temperature": {
+        "type": "object",
+        "required": [
+          "id",
+          "child_id",
+          "taken_at",
+          "temp_cc",
+          "method",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "child_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deleted_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "$ref": "#/components/schemas/Method"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taken_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "temp_cc": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Hundredths of a degree Celsius: 3750 is 37.5 °C."
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
+      "TemperaturePoint": {
+        "type": "object",
+        "description": "Every temperature in the range (not bucketed).",
+        "required": [
+          "taken_at",
+          "temp_cc",
+          "method"
+        ],
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "taken_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "temp_cc": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "TimerLimits": {
         "type": "object",
@@ -5060,6 +8681,40 @@
           }
         }
       },
+      "UpdateDose": {
+        "type": "object",
+        "required": [
+          "updated_at"
+        ],
+        "properties": {
+          "dose": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "given_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
       "UpdateFeed": {
         "type": "object",
         "required": [
@@ -5130,6 +8785,82 @@
             "$ref": "#/components/schemas/Ts"
           }
         }
+      },
+      "UpdateMeasurement": {
+        "type": "object",
+        "required": [
+          "updated_at"
+        ],
+        "properties": {
+          "measured_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Source"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          },
+          "value": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "UpdateMedication": {
+        "allOf": [
+          {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MedBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "required": [
+              "updated_at"
+            ],
+            "properties": {
+              "archived": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "updated_at": {
+                "$ref": "#/components/schemas/Ts"
+              }
+            }
+          }
+        ],
+        "description": "Replace the medicine's fields (all of them), and/or archive it."
       },
       "UpdatePump": {
         "type": "object",
@@ -5303,6 +9034,50 @@
           }
         }
       },
+      "UpdateTemperature": {
+        "type": "object",
+        "required": [
+          "updated_at"
+        ],
+        "properties": {
+          "method": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Method"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "taken_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "temp_cc": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          },
+          "updated_at": {
+            "$ref": "#/components/schemas/Ts"
+          }
+        }
+      },
       "UpdateUser": {
         "type": "object",
         "description": "Only the fields present change. `email: null` clears it.",
@@ -5393,6 +9168,61 @@
         "enum": [
           "ml",
           "oz"
+        ]
+      },
+      "Warning": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Another dose is closer than the minimum gap.",
+            "required": [
+              "min_gap_minutes",
+              "minutes_apart",
+              "code"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "too_soon"
+                ]
+              },
+              "min_gap_minutes": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "minutes_apart": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Minutes between this dose and the nearest other one."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Some 24 hours around this dose hold more than the limit.",
+            "required": [
+              "max_per_day",
+              "doses_in_24h",
+              "code"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "over_daily_limit"
+                ]
+              },
+              "doses_in_24h": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "max_per_day": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          }
         ]
       },
       "WeightUnit": {

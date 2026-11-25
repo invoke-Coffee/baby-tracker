@@ -20,3 +20,59 @@ export function toMl(value: number, unit: VolumeUnit = 'ml'): number {
 export function fromMl(ml: number, unit: VolumeUnit = 'ml'): number {
   return unit === 'oz' ? Math.round((ml / ML_PER_OZ) * 10) / 10 : ml
 }
+
+export type TempUnit = Units['temperature']
+
+/** Hundredths of °C to the household unit, to a tenth. */
+export function fromCc(cc: number, unit: TempUnit = 'c'): number {
+  const v = unit === 'f' ? (cc * 9) / 500 + 32 : cc / 100
+  return Math.round(v * 10) / 10
+}
+
+/** A temperature typed in the household unit, to hundredths of °C. */
+export function toCc(value: number, unit: TempUnit = 'c'): number {
+  return Math.round(unit === 'f' ? ((value - 32) * 500) / 9 : value * 100)
+}
+
+/** "37.5 °C" or "99.5 °F". */
+export function temperature(cc: number, unit: TempUnit = 'c'): string {
+  return `${fromCc(cc, unit).toFixed(1)} °${unit === 'f' ? 'F' : 'C'}`
+}
+
+export type WeightUnit = Units['weight']
+export type LengthUnit = Units['length']
+
+const G_PER_LB = 453.59237
+const MM_PER_IN = 25.4
+
+/** "3.4 kg" (to 10 g), "3400 g", or "7 lb 8 oz" (to the ounce). */
+export function weight(g: number, unit: WeightUnit = 'kg'): string {
+  if (unit === 'g') return `${Math.round(g)} g`
+  if (unit === 'kg') return `${(Math.round(g / 10) / 100).toString()} kg`
+  const { lb, oz } = toLbOz(g)
+  return `${lb} lb ${oz} oz`
+}
+
+/** Whole pounds and ounces, never "16 oz". */
+export function toLbOz(g: number): { lb: number; oz: number } {
+  const totalOz = Math.round((g / G_PER_LB) * 16)
+  return { lb: Math.floor(totalOz / 16), oz: totalOz % 16 }
+}
+
+export function fromLbOz(lb: number, oz: number): number {
+  return Math.round((lb + oz / 16) * G_PER_LB)
+}
+
+/** "50.5 cm" or "19.9 in", to a millimetre or a tenth of an inch. */
+export function length(mm: number, unit: LengthUnit = 'cm'): string {
+  return unit === 'in' ? `${Math.round((mm / MM_PER_IN) * 10) / 10} in` : `${Math.round(mm) / 10} cm`
+}
+
+/** A length typed in the household unit (cm or in), to whole millimetres. */
+export function toMm(value: number, unit: LengthUnit = 'cm'): number {
+  return Math.round(unit === 'in' ? value * MM_PER_IN : value * 10)
+}
+
+export function fromMm(mm: number, unit: LengthUnit = 'cm'): number {
+  return unit === 'in' ? Math.round((mm / MM_PER_IN) * 10) / 10 : mm / 10
+}

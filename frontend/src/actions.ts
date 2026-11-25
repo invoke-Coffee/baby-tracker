@@ -3,10 +3,10 @@ import { useMemo } from 'react'
 import { send } from './api'
 import type { DiaperFields } from './components/DiaperSheet'
 import { describeDiaper, type Kind } from './diapers'
-import { PATHS, type Side } from './records'
+import { doseAmount, PATHS, type Medication, type RecordType, type Side, type TempMethod } from './records'
 import { invalidateRecords, outbox } from './sync'
 import { useToast, type ToastAction } from './toast-context'
-import { volume, type VolumeUnit } from './units'
+import { temperature, volume, type TempUnit, type VolumeUnit } from './units'
 
 type Body = Record<string, unknown>
 const now = () => new Date().toISOString()
@@ -18,7 +18,7 @@ type Timed = 'sleep' | 'feed' | 'pump'
  * the outbox (they work offline and are safe to resend); switch, pause and
  * resume need the server.
  */
-export function useActions(childId: string | undefined, unit: VolumeUnit = 'ml') {
+export function useActions(childId: string | undefined, unit: VolumeUnit = 'ml', temp: TempUnit = 'c') {
   const toast = useToast()
   const qc = useQueryClient()
   return useMemo(() => {
@@ -26,7 +26,7 @@ export function useActions(childId: string | undefined, unit: VolumeUnit = 'ml')
     const refresh = () => invalidateRecords(qc)
 
     /** Undo a create or start: drop it from the queue, or delete it. */
-    const undo = (type: Timed | 'diaper', id: string) => async () => {
+    const undo = (type: RecordType, id: string) => async () => {
       if (await outbox.remove(id)) return
       await outbox.flush()
       await send('DELETE', `${PATHS[type]}/${id}`).catch(() => {})
@@ -76,7 +76,7 @@ export function useActions(childId: string | undefined, unit: VolumeUnit = 'ml')
       refresh()
     }
 
-    const create = async (type: Timed | 'diaper', body: Body, message: string) => {
+    const create = async (type: RecordType, body: Body, message: string) => {
       const id = crypto.randomUUID()
       await queue(id, PATHS[type], { id, ...body })
       toast({ message, actions: [{ label: 'Undo', run: undo(type, id) }] })
@@ -110,6 +110,27 @@ export function useActions(childId: string | undefined, unit: VolumeUnit = 'ml')
       startPump: (started_at?: string) => start('pump', { started_at }, 'Pumping started'),
       stopPump: (id: string, amounts: Body, ended_at?: string) => stop('pump', id, 'Pump ended', { ...amounts, ended_at }),
       pastPump: (p: Body & { note: string }) => create('pump', { ...p, note: p.note.trim() || null }, 'Pump logged'),
+      /** Log a dose; the server checks the limits again and keeps it either way. */
+      dose: (m: Medication, d: { given_at?: string; dose?: number; note?: string } = {}) =>
+        create(
+          'dose',
+          { medication_id: m.id, given_at: d.given_at ?? now(), dose: d.dose ?? m.dose, note: d.note?.trim() || null },
+          `${m.name}: ${doseAmount(d.dose ?? m.dose, m.dose_unit)} logged`,
+        ),
+      /** Several measurements at once (a visit usually gives all three). */
+      measurements: async (ms: { type: string; value: number }[], at: { measured_at: string; source: 'doctor' | 'home'; note: string }) => {
+        if (!childId) return
+        for (const m of ms) {
+          const id = crypto.randomUUID()
+          await queue(id, PATHS.measurement, { id, child_id: childId, ...m, ...at, note: at.note.trim() || null })
+        }
+        toast({ message: ms.length === 1 ? 'Measurement logged' : `${ms.length} measurements logged` })
+      },
+      temperature: (t: { temp_cc: number; method: TempMethod; taken_at: string; note: string }) =>
+        childId &&
+        create('temperature', { child_id: childId, ...t, note: t.note.trim() || null }, `Temperature ${temperature(t.temp_cc, temp)} logged`),
     }
-  }, [childId, unit, toast, qc])
+  }, [childId, unit, temp, toast, qc])
 }
+
+export type Actions = ReturnType<typeof useActions>

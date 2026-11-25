@@ -9,7 +9,7 @@ let dropped: (q: Queued, status: number, code?: string) => void = () => {}
 
 /** Everything a care-record change can affect. */
 export function invalidateRecords(qc: QueryClient) {
-  for (const key of ['status', 'timeline', 'trash']) qc.invalidateQueries({ queryKey: [key] })
+  for (const key of ['status', 'timeline', 'trash', 'percentiles']) qc.invalidateQueries({ queryKey: [key] })
 }
 
 export const outbox = new Outbox(
@@ -69,6 +69,7 @@ export function useLiveUpdates(): boolean {
         invalidateRecords(qc)
         if (ev.type.startsWith('child.')) qc.invalidateQueries({ queryKey: ['children'] })
         if (ev.type.startsWith('settings.')) qc.invalidateQueries({ queryKey: ['settings'] })
+        if (ev.type.startsWith('medication.')) qc.invalidateQueries({ queryKey: ['medications'] })
       }
       es.onerror = () => {
         // EventSource retries network errors by itself; only report it after a short grace.

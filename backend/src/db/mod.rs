@@ -5,11 +5,15 @@ pub mod children;
 pub mod diapers;
 pub mod feeds;
 pub mod generic;
+pub mod measurements;
+pub mod medications;
 pub mod pumps;
 pub mod records;
 pub mod sessions;
 pub mod settings;
 pub mod sleeps;
+pub mod stats;
+pub mod temperatures;
 pub mod throttle;
 pub mod users;
 
