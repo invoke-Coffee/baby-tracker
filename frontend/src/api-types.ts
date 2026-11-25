@@ -358,6 +358,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/children/{id}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The child's milestones, age and checklists. */
+        get: operations["milestones_for_child"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/children/{id}/milestones/{milestone_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark a milestone reached (or change its date or note). */
+        put: operations["milestones_mark"];
+        post?: never;
+        /** Remove a mark. The history keeps what it was. */
+        delete: operations["milestones_unmark"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/children/{id}/stats/diapers": {
         parameters: {
             query?: never;
@@ -998,6 +1033,23 @@ export interface paths {
         patch: operations["medications_update"];
         trace?: never;
     };
+    "/api/v1/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The reference list. */
+        get: operations["milestones_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/milk-stash": {
         parameters: {
             query?: never;
@@ -1550,6 +1602,50 @@ export interface components {
             name: string;
             sex: components["schemas"]["Sex"];
             updated_at: components["schemas"]["Ts"];
+        };
+        /** @description A milestone with this child's mark, if any. */
+        ChildMilestone: {
+            /** @description `YYYY-MM-DD`, when it's marked. */
+            achieved_on?: string | null;
+            category: components["schemas"]["MilestoneCategory"];
+            description: string;
+            /** Format: uuid */
+            id: string;
+            key: string;
+            note?: string | null;
+            /** Format: int32 */
+            typical_age_months: number;
+        };
+        /** @description The child's age and every milestone with its mark. */
+        ChildMilestones: {
+            /** Format: int64 */
+            age_days: number;
+            /**
+             * Format: int32
+             * @description Whole months, from the corrected age when there is one.
+             */
+            age_months: number;
+            /** @description Birth date in the household's time zone, `YYYY-MM-DD`. */
+            born_on: string;
+            /**
+             * Format: int64
+             * @description Only for a baby born before 37 weeks, until two years old.
+             */
+            corrected_age_days?: number | null;
+            /**
+             * Format: int32
+             * @description The checklist due by now (months), if any yet.
+             */
+            current?: number | null;
+            milestones: components["schemas"]["ChildMilestone"][];
+            /**
+             * Format: int32
+             * @description The next checklist (months), if any.
+             */
+            next?: number | null;
+            source?: string | null;
+            /** @description Today in the household's time zone, `YYYY-MM-DD`. */
+            today: string;
         };
         /**
          * @description `pale` covers pale, white and clay-coloured stool (see the stool colour card).
@@ -2113,6 +2209,11 @@ export interface components {
             password: string;
             username: string;
         };
+        MarkBody: {
+            /** @description `YYYY-MM-DD`: not before the birth date, not after today. */
+            achieved_on: string;
+            note?: string | null;
+        };
         Measurement: {
             /**
              * Format: uuid
@@ -2188,6 +2289,18 @@ export interface components {
             passkeys: boolean;
             password: boolean;
         };
+        /** @description A reference milestone: most children do it by `typical_age_months`. */
+        Milestone: {
+            category: components["schemas"]["MilestoneCategory"];
+            description: string;
+            /** Format: uuid */
+            id: string;
+            key: string;
+            /** Format: int32 */
+            typical_age_months: number;
+        };
+        /** @enum {string} */
+        MilestoneCategory: "social" | "language" | "cognitive" | "movement";
         /** @enum {string} */
         MilkType: "breast_milk" | "formula";
         Page_Appointment: {
@@ -4085,6 +4198,103 @@ export interface operations {
                     "application/json": unknown;
                     "application/zip": number[];
                 };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    milestones_for_child: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildMilestones"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    milestones_mark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                milestone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkBody"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    milestones_unmark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                milestone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             404: {
                 headers: {
@@ -6109,6 +6319,34 @@ export interface operations {
                 };
             };
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    milestones_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Milestone"][];
+                };
+            };
+            /** @description feature_disabled */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

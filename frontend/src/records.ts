@@ -31,6 +31,7 @@ export type Document = S['Document']
 export type StashAdjustment = S['Adjustment']
 export type Stash = S['Stash']
 export type Summary = S['Summary']
+export type ChildMilestone = S['ChildMilestone']
 export type RecordType = Entry['type']
 
 export const PATHS: Record<RecordType, string> = {

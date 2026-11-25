@@ -6,7 +6,7 @@
     "license": {
       "name": ""
     },
-    "version": "0.13.0"
+    "version": "0.14.0"
   },
   "paths": {
     "/api/v1/appointments": {
@@ -1314,6 +1314,160 @@
               }
             }
           },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/milestones": {
+      "get": {
+        "tags": [
+          "milestones"
+        ],
+        "summary": "The child's milestones, age and checklists.",
+        "operationId": "milestones_for_child",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildMilestones"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/milestones/{milestone_id}": {
+      "put": {
+        "tags": [
+          "milestones"
+        ],
+        "summary": "Mark a milestone reached (or change its date or note).",
+        "operationId": "milestones_mark",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "milestone_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "milestones"
+        ],
+        "summary": "Remove a mark. The history keeps what it was.",
+        "operationId": "milestones_unmark",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "milestone_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {},
           "404": {
             "content": {
               "application/json": {
@@ -4813,6 +4967,44 @@
         ]
       }
     },
+    "/api/v1/milestones": {
+      "get": {
+        "tags": [
+          "milestones"
+        ],
+        "summary": "The reference list.",
+        "operationId": "milestones_list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Milestone"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "feature_disabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/api/v1/milk-stash": {
       "get": {
         "tags": [
@@ -7124,6 +7316,115 @@
           }
         }
       },
+      "ChildMilestone": {
+        "type": "object",
+        "description": "A milestone with this child's mark, if any.",
+        "required": [
+          "id",
+          "key",
+          "category",
+          "description",
+          "typical_age_months"
+        ],
+        "properties": {
+          "achieved_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`YYYY-MM-DD`, when it's marked."
+          },
+          "category": {
+            "$ref": "#/components/schemas/MilestoneCategory"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "typical_age_months": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ChildMilestones": {
+        "type": "object",
+        "description": "The child's age and every milestone with its mark.",
+        "required": [
+          "born_on",
+          "today",
+          "age_days",
+          "age_months",
+          "milestones"
+        ],
+        "properties": {
+          "age_days": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "age_months": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Whole months, from the corrected age when there is one."
+          },
+          "born_on": {
+            "type": "string",
+            "description": "Birth date in the household's time zone, `YYYY-MM-DD`."
+          },
+          "corrected_age_days": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Only for a baby born before 37 weeks, until two years old."
+          },
+          "current": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The checklist due by now (months), if any yet."
+          },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChildMilestone"
+            }
+          },
+          "next": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The next checklist (months), if any."
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "today": {
+            "type": "string",
+            "description": "Today in the household's time zone, `YYYY-MM-DD`."
+          }
+        }
+      },
       "Color": {
         "type": "string",
         "description": "`pale` covers pale, white and clay-coloured stool (see the stool colour card).",
@@ -9093,6 +9394,24 @@
           }
         }
       },
+      "MarkBody": {
+        "type": "object",
+        "required": [
+          "achieved_on"
+        ],
+        "properties": {
+          "achieved_on": {
+            "type": "string",
+            "description": "`YYYY-MM-DD`: not before the birth date, not after today."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "Measurement": {
         "type": "object",
         "required": [
@@ -9340,6 +9659,45 @@
             "type": "boolean"
           }
         }
+      },
+      "Milestone": {
+        "type": "object",
+        "description": "A reference milestone: most children do it by `typical_age_months`.",
+        "required": [
+          "id",
+          "key",
+          "category",
+          "description",
+          "typical_age_months"
+        ],
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/MilestoneCategory"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string"
+          },
+          "typical_age_months": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "MilestoneCategory": {
+        "type": "string",
+        "enum": [
+          "social",
+          "language",
+          "cognitive",
+          "movement"
+        ]
       },
       "MilkType": {
         "type": "string",

@@ -95,6 +95,12 @@ export default function Health() {
         <strong>Visit summary</strong>
         <span className="muted small">Feeds, diapers, sleep, medicines and temperatures for the last 24 to 72 hours, ready to print.</span>
       </Link>
+      {settings?.features.milestones && (
+        <Link to="/health/milestones" className="card link-card">
+          <strong>Milestones</strong>
+          <span className="muted small">The CDC checklists for {child?.name ?? 'the baby'}’s age. Mark each one when it happens.</span>
+        </Link>
+      )}
 
       <section className="card">
         <div className="row-between">

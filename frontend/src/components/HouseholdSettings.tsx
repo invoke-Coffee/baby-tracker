@@ -122,6 +122,15 @@ function Form({ settings, admin }: { settings: Settings; admin: boolean }) {
           />
           Milk stash (pumped milk minus breast-milk bottles)
         </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            disabled={!admin}
+            checked={f.features.milestones}
+            onChange={(e) => set('features', { ...f.features, milestones: e.target.checked })}
+          />
+          Milestones (CDC checklists on the Health tab)
+        </label>
         <label>
           Suggested side for the next feed
           <select

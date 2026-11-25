@@ -88,12 +88,16 @@ pub async fn app_pool(url: &str) -> Result<PgPool, sqlx::Error> {
 
 /// Startup step 4: the first admin, only when there are no users at all.
 /// Seed or update the test types from `data/tests.json` (embedded).
+/// Also seeds the milestone list from `data/milestones.json`.
 pub async fn seed(pool: &PgPool) -> anyhow_like::Result<db::test_types::SeedReport> {
-    Ok(
-        db::test_types::seed(pool, include_str!("../../data/tests.json"))
-            .await
-            .map_err(|e| e.to_string())?,
-    )
+    let report = db::test_types::seed(pool, include_str!("../../data/tests.json"))
+        .await
+        .map_err(|e| e.to_string())?;
+    let changed = db::milestones::seed(pool, include_str!("../../data/milestones.json"))
+        .await
+        .map_err(|e| e.to_string())?;
+    tracing::info!(changed, "milestones seeded");
+    Ok(report)
 }
 
 /// Purge appointments deleted long ago that nothing live points at any more.

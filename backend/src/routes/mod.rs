@@ -9,6 +9,7 @@ pub mod export;
 pub mod feeds;
 pub mod growth;
 pub mod meds;
+pub mod milestones;
 pub mod page;
 pub mod passkeys;
 pub mod pumps;
@@ -27,7 +28,7 @@ use axum::{
     Json, Router,
     extract::State,
     middleware,
-    routing::{any, delete, get, patch, post},
+    routing::{any, delete, get, patch, post, put},
 };
 use serde::Serialize;
 use utoipa::{
@@ -69,6 +70,7 @@ pub const PUBLIC: &[(&str, &str)] = &[
         meds::list, meds::create, meds::update, meds::list_doses, meds::give, meds::get_dose, meds::update_dose, meds::delete_dose, meds::restore_dose,
         growth::list, growth::create, growth::get, growth::update, growth::delete, growth::restore, growth::percentiles,
         export::export,
+        milestones::list, milestones::for_child, milestones::mark, milestones::unmark,
         summary::summary,
         stash::get, stash::adjust, stash::delete, stash::restore,
         documents::list, documents::create, documents::file, documents::get, documents::update, documents::delete, documents::restore,
@@ -334,6 +336,15 @@ pub fn api(state: AppState) -> Router {
             get(settings::get).patch(settings::update),
         )
         .route("/api/v1/trash", get(timeline::trash))
+        .route("/api/v1/milestones", get(milestones::list))
+        .route(
+            "/api/v1/children/{id}/milestones",
+            get(milestones::for_child),
+        )
+        .route(
+            "/api/v1/children/{id}/milestones/{milestone_id}",
+            put(milestones::mark).delete(milestones::unmark),
+        )
         .route("/api/v1/events", get(crate::events::stream))
         .route_layer(middleware::from_fn_with_state(
             state.clone(),

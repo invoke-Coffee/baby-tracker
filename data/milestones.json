@@ -1,0 +1,767 @@
+{
+ "source": "CDC “Learn the Signs. Act Early.” milestone checklists (2022 revision), https://www.cdc.gov/act-early/milestones/ — pages reviewed 2026-05-16, copied 2026-11-24. Public domain (US government work). Each item is something most children (75% or more) do by that age.",
+ "items": [
+  {
+   "key": "cdc-2m-calms-down-when-spoken-to-or",
+   "months": 2,
+   "category": "social",
+   "text": "Calms down when spoken to or picked up"
+  },
+  {
+   "key": "cdc-2m-looks-at-your-face",
+   "months": 2,
+   "category": "social",
+   "text": "Looks at your face"
+  },
+  {
+   "key": "cdc-2m-seems-happy-to-see-you-when",
+   "months": 2,
+   "category": "social",
+   "text": "Seems happy to see you when you walk up to her"
+  },
+  {
+   "key": "cdc-2m-smiles-when-you-talk-to-or",
+   "months": 2,
+   "category": "social",
+   "text": "Smiles when you talk to or smile at her"
+  },
+  {
+   "key": "cdc-2m-makes-sounds-other-than-crying",
+   "months": 2,
+   "category": "language",
+   "text": "Makes sounds other than crying"
+  },
+  {
+   "key": "cdc-2m-reacts-to-loud-sounds",
+   "months": 2,
+   "category": "language",
+   "text": "Reacts to loud sounds"
+  },
+  {
+   "key": "cdc-2m-watches-you-as-you-move",
+   "months": 2,
+   "category": "cognitive",
+   "text": "Watches you as you move"
+  },
+  {
+   "key": "cdc-2m-looks-at-a-toy-for-several",
+   "months": 2,
+   "category": "cognitive",
+   "text": "Looks at a toy for several seconds"
+  },
+  {
+   "key": "cdc-2m-holds-head-up-when-on-tummy",
+   "months": 2,
+   "category": "movement",
+   "text": "Holds head up when on tummy"
+  },
+  {
+   "key": "cdc-2m-moves-both-arms-and-both-legs",
+   "months": 2,
+   "category": "movement",
+   "text": "Moves both arms and both legs"
+  },
+  {
+   "key": "cdc-2m-opens-hands-briefly",
+   "months": 2,
+   "category": "movement",
+   "text": "Opens hands briefly"
+  },
+  {
+   "key": "cdc-4m-smiles-on-his-own-to-get",
+   "months": 4,
+   "category": "social",
+   "text": "Smiles on his own to get your attention"
+  },
+  {
+   "key": "cdc-4m-chuckles-not-yet-a-full-laugh",
+   "months": 4,
+   "category": "social",
+   "text": "Chuckles (not yet a full laugh) when you try to make him laugh"
+  },
+  {
+   "key": "cdc-4m-looks-at-you-moves-or-makes",
+   "months": 4,
+   "category": "social",
+   "text": "Looks at you, moves, or makes sounds to get or keep your attention"
+  },
+  {
+   "key": "cdc-4m-makes-sounds-like-oooo-aahh-cooing",
+   "months": 4,
+   "category": "language",
+   "text": "Makes sounds like “oooo”, “aahh” (cooing)"
+  },
+  {
+   "key": "cdc-4m-makes-sounds-back-when-you-talk",
+   "months": 4,
+   "category": "language",
+   "text": "Makes sounds back when you talk to him"
+  },
+  {
+   "key": "cdc-4m-turns-head-towards-the-sound-of",
+   "months": 4,
+   "category": "language",
+   "text": "Turns head towards the sound of your voice"
+  },
+  {
+   "key": "cdc-4m-if-hungry-opens-mouth-when-he",
+   "months": 4,
+   "category": "cognitive",
+   "text": "If hungry, opens mouth when he sees breast or bottle"
+  },
+  {
+   "key": "cdc-4m-looks-at-her-hands-with-interest",
+   "months": 4,
+   "category": "cognitive",
+   "text": "Looks at her hands with interest"
+  },
+  {
+   "key": "cdc-4m-holds-head-steady-without-support-when",
+   "months": 4,
+   "category": "movement",
+   "text": "Holds head steady without support when you are holding him"
+  },
+  {
+   "key": "cdc-4m-holds-a-toy-when-you-put",
+   "months": 4,
+   "category": "movement",
+   "text": "Holds a toy when you put it in his hand"
+  },
+  {
+   "key": "cdc-4m-uses-his-arm-to-swing-at",
+   "months": 4,
+   "category": "movement",
+   "text": "Uses his arm to swing at toys"
+  },
+  {
+   "key": "cdc-4m-brings-hands-to-mouth",
+   "months": 4,
+   "category": "movement",
+   "text": "Brings hands to mouth"
+  },
+  {
+   "key": "cdc-4m-pushes-up-onto-elbows-forearms-when",
+   "months": 4,
+   "category": "movement",
+   "text": "Pushes up onto elbows/forearms when on tummy"
+  },
+  {
+   "key": "cdc-6m-knows-familiar-people",
+   "months": 6,
+   "category": "social",
+   "text": "Knows familiar people"
+  },
+  {
+   "key": "cdc-6m-likes-to-look-at-self-in",
+   "months": 6,
+   "category": "social",
+   "text": "Likes to look at self in a mirror"
+  },
+  {
+   "key": "cdc-6m-laughs",
+   "months": 6,
+   "category": "social",
+   "text": "Laughs"
+  },
+  {
+   "key": "cdc-6m-takes-turns-making-sounds-with-you",
+   "months": 6,
+   "category": "language",
+   "text": "Takes turns making sounds with you"
+  },
+  {
+   "key": "cdc-6m-blows-raspberries-sticks-tongue-out-and",
+   "months": 6,
+   "category": "language",
+   "text": "Blows “raspberries” (sticks tongue out and blows)"
+  },
+  {
+   "key": "cdc-6m-makes-squealing-noises",
+   "months": 6,
+   "category": "language",
+   "text": "Makes squealing noises"
+  },
+  {
+   "key": "cdc-6m-puts-things-in-her-mouth-to",
+   "months": 6,
+   "category": "cognitive",
+   "text": "Puts things in her mouth to explore them"
+  },
+  {
+   "key": "cdc-6m-reaches-to-grab-a-toy-she",
+   "months": 6,
+   "category": "cognitive",
+   "text": "Reaches to grab a toy she wants"
+  },
+  {
+   "key": "cdc-6m-closes-lips-to-show-she-doesnt",
+   "months": 6,
+   "category": "cognitive",
+   "text": "Closes lips to show she doesn’t want more food"
+  },
+  {
+   "key": "cdc-6m-rolls-from-tummy-to-back",
+   "months": 6,
+   "category": "movement",
+   "text": "Rolls from tummy to back"
+  },
+  {
+   "key": "cdc-6m-pushes-up-with-straight-arms-when",
+   "months": 6,
+   "category": "movement",
+   "text": "Pushes up with straight arms when on tummy"
+  },
+  {
+   "key": "cdc-6m-leans-on-hands-to-support-herself",
+   "months": 6,
+   "category": "movement",
+   "text": "Leans on hands to support herself when sitting"
+  },
+  {
+   "key": "cdc-9m-is-shy-clingy-or-fearful-around",
+   "months": 9,
+   "category": "social",
+   "text": "Is shy, clingy, or fearful around strangers"
+  },
+  {
+   "key": "cdc-9m-shows-several-facial-expressions-like-happy",
+   "months": 9,
+   "category": "social",
+   "text": "Shows several facial expressions, like happy, sad, angry, and surprised"
+  },
+  {
+   "key": "cdc-9m-looks-when-you-call-her-name",
+   "months": 9,
+   "category": "social",
+   "text": "Looks when you call her name"
+  },
+  {
+   "key": "cdc-9m-reacts-when-you-leave-looks-reaches",
+   "months": 9,
+   "category": "social",
+   "text": "Reacts when you leave (looks, reaches for you, or cries)"
+  },
+  {
+   "key": "cdc-9m-smiles-or-laughs-when-you-play",
+   "months": 9,
+   "category": "social",
+   "text": "Smiles or laughs when you play peek-a-boo"
+  },
+  {
+   "key": "cdc-9m-makes-a-lot-of-different-sounds",
+   "months": 9,
+   "category": "language",
+   "text": "Makes a lot of different sounds like “mamamama” and “bababababa”"
+  },
+  {
+   "key": "cdc-9m-lifts-arms-up-to-be-picked",
+   "months": 9,
+   "category": "language",
+   "text": "Lifts arms up to be picked up"
+  },
+  {
+   "key": "cdc-9m-looks-for-objects-when-dropped-out",
+   "months": 9,
+   "category": "cognitive",
+   "text": "Looks for objects when dropped out of sight (like his spoon or toy)"
+  },
+  {
+   "key": "cdc-9m-bangs-two-things-together",
+   "months": 9,
+   "category": "cognitive",
+   "text": "Bangs two things together"
+  },
+  {
+   "key": "cdc-9m-gets-to-a-sitting-position-by",
+   "months": 9,
+   "category": "movement",
+   "text": "Gets to a sitting position by herself"
+  },
+  {
+   "key": "cdc-9m-moves-things-from-one-hand-to",
+   "months": 9,
+   "category": "movement",
+   "text": "Moves things from one hand to her other hand"
+  },
+  {
+   "key": "cdc-9m-uses-fingers-to-rake-food-towards",
+   "months": 9,
+   "category": "movement",
+   "text": "Uses fingers to “rake” food towards himself"
+  },
+  {
+   "key": "cdc-9m-sits-without-support",
+   "months": 9,
+   "category": "movement",
+   "text": "Sits without support"
+  },
+  {
+   "key": "cdc-12m-plays-games-with-you-like-patacake",
+   "months": 12,
+   "category": "social",
+   "text": "Plays games with you, like pat-a-cake"
+  },
+  {
+   "key": "cdc-12m-waves-byebye",
+   "months": 12,
+   "category": "language",
+   "text": "Waves “bye-bye”"
+  },
+  {
+   "key": "cdc-12m-calls-a-parent-mama-or-dada",
+   "months": 12,
+   "category": "language",
+   "text": "Calls a parent “mama” or “dada” or another special name"
+  },
+  {
+   "key": "cdc-12m-understands-no-pauses-briefly-or-stops",
+   "months": 12,
+   "category": "language",
+   "text": "Understands “no” (pauses briefly or stops when you say it)"
+  },
+  {
+   "key": "cdc-12m-puts-something-in-a-container-like",
+   "months": 12,
+   "category": "cognitive",
+   "text": "Puts something in a container, like a block in a cup"
+  },
+  {
+   "key": "cdc-12m-looks-for-things-he-sees-you",
+   "months": 12,
+   "category": "cognitive",
+   "text": "Looks for things he sees you hide, like a toy under a blanket"
+  },
+  {
+   "key": "cdc-12m-pulls-up-to-stand",
+   "months": 12,
+   "category": "movement",
+   "text": "Pulls up to stand"
+  },
+  {
+   "key": "cdc-12m-walks-holding-on-to-furniture",
+   "months": 12,
+   "category": "movement",
+   "text": "Walks, holding on to furniture"
+  },
+  {
+   "key": "cdc-12m-drinks-from-a-cup-without-a",
+   "months": 12,
+   "category": "movement",
+   "text": "Drinks from a cup without a lid, as you hold it"
+  },
+  {
+   "key": "cdc-12m-picks-things-up-between-thumb-and",
+   "months": 12,
+   "category": "movement",
+   "text": "Picks things up between thumb and pointer finger, like small bits of food"
+  },
+  {
+   "key": "cdc-15m-copies-other-children-while-playing-like",
+   "months": 15,
+   "category": "social",
+   "text": "Copies other children while playing, like taking toys out of a container when another child does"
+  },
+  {
+   "key": "cdc-15m-shows-you-an-object-she-likes",
+   "months": 15,
+   "category": "social",
+   "text": "Shows you an object she likes"
+  },
+  {
+   "key": "cdc-15m-claps-when-excited",
+   "months": 15,
+   "category": "social",
+   "text": "Claps when excited"
+  },
+  {
+   "key": "cdc-15m-hugs-stuffed-doll-or-other-toy",
+   "months": 15,
+   "category": "social",
+   "text": "Hugs stuffed doll or other toy"
+  },
+  {
+   "key": "cdc-15m-shows-you-affection-hugs-cuddles-or",
+   "months": 15,
+   "category": "social",
+   "text": "Shows you affection (hugs, cuddles, or kisses you)"
+  },
+  {
+   "key": "cdc-15m-tries-to-say-one-or-two",
+   "months": 15,
+   "category": "language",
+   "text": "Tries to say one or two words besides “mama” or “dada,” like “ba” for ball or “da” for dog"
+  },
+  {
+   "key": "cdc-15m-looks-at-a-familiar-object-when",
+   "months": 15,
+   "category": "language",
+   "text": "Looks at a familiar object when you name it"
+  },
+  {
+   "key": "cdc-15m-follows-directions-given-with-both-a",
+   "months": 15,
+   "category": "language",
+   "text": "Follows directions given with both a gesture and words. For example, he gives you a toy when you hold out your hand and say, “Give me the toy.”"
+  },
+  {
+   "key": "cdc-15m-points-to-ask-for-something-or",
+   "months": 15,
+   "category": "language",
+   "text": "Points to ask for something or to get help"
+  },
+  {
+   "key": "cdc-15m-tries-to-use-things-the-right",
+   "months": 15,
+   "category": "cognitive",
+   "text": "Tries to use things the right way, like a phone, cup, or book"
+  },
+  {
+   "key": "cdc-15m-stacks-at-least-two-small-objects",
+   "months": 15,
+   "category": "cognitive",
+   "text": "Stacks at least two small objects, like blocks"
+  },
+  {
+   "key": "cdc-15m-takes-a-few-steps-on-his",
+   "months": 15,
+   "category": "movement",
+   "text": "Takes a few steps on his own"
+  },
+  {
+   "key": "cdc-15m-uses-fingers-to-feed-herself-some",
+   "months": 15,
+   "category": "movement",
+   "text": "Uses fingers to feed herself some food"
+  },
+  {
+   "key": "cdc-18m-moves-away-from-you-but-looks",
+   "months": 18,
+   "category": "social",
+   "text": "Moves away from you, but looks to make sure you are close by"
+  },
+  {
+   "key": "cdc-18m-points-to-show-you-something-interesting",
+   "months": 18,
+   "category": "social",
+   "text": "Points to show you something interesting"
+  },
+  {
+   "key": "cdc-18m-puts-hands-out-for-you-to",
+   "months": 18,
+   "category": "social",
+   "text": "Puts hands out for you to wash them"
+  },
+  {
+   "key": "cdc-18m-looks-at-a-few-pages-in",
+   "months": 18,
+   "category": "social",
+   "text": "Looks at a few pages in a book with you"
+  },
+  {
+   "key": "cdc-18m-helps-you-dress-him-by-pushing",
+   "months": 18,
+   "category": "social",
+   "text": "Helps you dress him by pushing arm through sleeve or lifting up foot"
+  },
+  {
+   "key": "cdc-18m-tries-to-say-three-or-more",
+   "months": 18,
+   "category": "language",
+   "text": "Tries to say three or more words besides “mama” or “dada”"
+  },
+  {
+   "key": "cdc-18m-follows-onestep-directions-without-any-gestures",
+   "months": 18,
+   "category": "language",
+   "text": "Follows one-step directions without any gestures, like giving you the toy when you say, “Give it to me.”"
+  },
+  {
+   "key": "cdc-18m-copies-you-doing-chores-like-sweeping",
+   "months": 18,
+   "category": "cognitive",
+   "text": "Copies you doing chores, like sweeping with a broom"
+  },
+  {
+   "key": "cdc-18m-plays-with-toys-in-a-simple",
+   "months": 18,
+   "category": "cognitive",
+   "text": "Plays with toys in a simple way, like pushing a toy car"
+  },
+  {
+   "key": "cdc-18m-walks-without-holding-on-to-anyone",
+   "months": 18,
+   "category": "movement",
+   "text": "Walks without holding on to anyone or anything"
+  },
+  {
+   "key": "cdc-18m-scribbles",
+   "months": 18,
+   "category": "movement",
+   "text": "Scribbles"
+  },
+  {
+   "key": "cdc-18m-drinks-from-a-cup-without-a",
+   "months": 18,
+   "category": "movement",
+   "text": "Drinks from a cup without a lid and may spill sometimes"
+  },
+  {
+   "key": "cdc-18m-feeds-himself-with-his-fingers",
+   "months": 18,
+   "category": "movement",
+   "text": "Feeds himself with his fingers"
+  },
+  {
+   "key": "cdc-18m-tries-to-use-a-spoon",
+   "months": 18,
+   "category": "movement",
+   "text": "Tries to use a spoon"
+  },
+  {
+   "key": "cdc-18m-climbs-on-and-off-a-couch",
+   "months": 18,
+   "category": "movement",
+   "text": "Climbs on and off a couch or chair without help"
+  },
+  {
+   "key": "cdc-24m-notices-when-others-are-hurt-or",
+   "months": 24,
+   "category": "social",
+   "text": "Notices when others are hurt or upset, like pausing or looking sad when someone is crying"
+  },
+  {
+   "key": "cdc-24m-looks-at-your-face-to-see",
+   "months": 24,
+   "category": "social",
+   "text": "Looks at your face to see how to react in a new situation"
+  },
+  {
+   "key": "cdc-24m-points-to-things-in-a-book",
+   "months": 24,
+   "category": "language",
+   "text": "Points to things in a book when you ask, like “Where is the bear?”"
+  },
+  {
+   "key": "cdc-24m-says-at-least-two-words-together",
+   "months": 24,
+   "category": "language",
+   "text": "Says at least two words together, like “More milk.”"
+  },
+  {
+   "key": "cdc-24m-points-to-at-least-two-body",
+   "months": 24,
+   "category": "language",
+   "text": "Points to at least two body parts when you ask him to show you"
+  },
+  {
+   "key": "cdc-24m-uses-more-gestures-than-just-waving",
+   "months": 24,
+   "category": "language",
+   "text": "Uses more gestures than just waving and pointing, like blowing a kiss or nodding yes"
+  },
+  {
+   "key": "cdc-24m-holds-something-in-one-hand-while",
+   "months": 24,
+   "category": "cognitive",
+   "text": "Holds something in one hand while using the other hand; for example, holding a container and taking the lid off"
+  },
+  {
+   "key": "cdc-24m-tries-to-use-switches-knobs-or",
+   "months": 24,
+   "category": "cognitive",
+   "text": "Tries to use switches, knobs, or buttons on a toy"
+  },
+  {
+   "key": "cdc-24m-plays-with-more-than-one-toy",
+   "months": 24,
+   "category": "cognitive",
+   "text": "Plays with more than one toy at the same time, like putting toy food on a toy plate"
+  },
+  {
+   "key": "cdc-24m-kicks-a-ball",
+   "months": 24,
+   "category": "movement",
+   "text": "Kicks a ball"
+  },
+  {
+   "key": "cdc-24m-runs",
+   "months": 24,
+   "category": "movement",
+   "text": "Runs"
+  },
+  {
+   "key": "cdc-24m-walks-not-climbs-up-a-few",
+   "months": 24,
+   "category": "movement",
+   "text": "Walks (not climbs) up a few stairs with or without help"
+  },
+  {
+   "key": "cdc-24m-eats-with-a-spoon",
+   "months": 24,
+   "category": "movement",
+   "text": "Eats with a spoon"
+  },
+  {
+   "key": "cdc-30m-plays-next-to-other-children-and",
+   "months": 30,
+   "category": "social",
+   "text": "Plays next to other children and sometimes plays with them"
+  },
+  {
+   "key": "cdc-30m-shows-you-what-she-can-do",
+   "months": 30,
+   "category": "social",
+   "text": "Shows you what she can do by saying, “Look at me!”"
+  },
+  {
+   "key": "cdc-30m-follows-simple-routines-when-told-like",
+   "months": 30,
+   "category": "social",
+   "text": "Follows simple routines when told, like helping to pick up toys when you say, “It’s clean-up time.”"
+  },
+  {
+   "key": "cdc-30m-says-about-50-words",
+   "months": 30,
+   "category": "language",
+   "text": "Says about 50 words"
+  },
+  {
+   "key": "cdc-30m-says-two-or-more-words-together",
+   "months": 30,
+   "category": "language",
+   "text": "Says two or more words together, with one action word, like “Doggie run”"
+  },
+  {
+   "key": "cdc-30m-names-things-in-a-book-when",
+   "months": 30,
+   "category": "language",
+   "text": "Names things in a book when you point and ask, “What is this?”"
+  },
+  {
+   "key": "cdc-30m-says-words-like-i-me-or",
+   "months": 30,
+   "category": "language",
+   "text": "Says words like “I,” “me,” or “we”"
+  },
+  {
+   "key": "cdc-30m-uses-things-to-pretend-like-feeding",
+   "months": 30,
+   "category": "cognitive",
+   "text": "Uses things to pretend, like feeding a block to a doll as if it were food"
+  },
+  {
+   "key": "cdc-30m-shows-simple-problemsolving-skills-like-standing",
+   "months": 30,
+   "category": "cognitive",
+   "text": "Shows simple problem-solving skills, like standing on a small stool to reach something"
+  },
+  {
+   "key": "cdc-30m-follows-twostep-instructions-like-put-the",
+   "months": 30,
+   "category": "cognitive",
+   "text": "Follows two-step instructions like “Put the toy down and close the door.”"
+  },
+  {
+   "key": "cdc-30m-shows-he-knows-at-least-one",
+   "months": 30,
+   "category": "cognitive",
+   "text": "Shows he knows at least one color, like pointing to a red crayon when you ask, “Which one is red?”"
+  },
+  {
+   "key": "cdc-30m-uses-hands-to-twist-things-like",
+   "months": 30,
+   "category": "movement",
+   "text": "Uses hands to twist things, like turning doorknobs or unscrewing lids"
+  },
+  {
+   "key": "cdc-30m-takes-some-clothes-off-by-himself",
+   "months": 30,
+   "category": "movement",
+   "text": "Takes some clothes off by himself, like loose pants or an open jacket"
+  },
+  {
+   "key": "cdc-30m-jumps-off-the-ground-with-both",
+   "months": 30,
+   "category": "movement",
+   "text": "Jumps off the ground with both feet"
+  },
+  {
+   "key": "cdc-30m-turns-book-pages-one-at-a",
+   "months": 30,
+   "category": "movement",
+   "text": "Turns book pages, one at a time, when you read to her"
+  },
+  {
+   "key": "cdc-36m-calms-down-within-10-minutes-after",
+   "months": 36,
+   "category": "social",
+   "text": "Calms down within 10 minutes after you leave her, like at a childcare drop off"
+  },
+  {
+   "key": "cdc-36m-notices-other-children-and-joins-them",
+   "months": 36,
+   "category": "social",
+   "text": "Notices other children and joins them to play"
+  },
+  {
+   "key": "cdc-36m-talks-with-you-in-conversation-using",
+   "months": 36,
+   "category": "language",
+   "text": "Talks with you in conversation using at least two back-and-forth exchanges"
+  },
+  {
+   "key": "cdc-36m-asks-who-what-where-or-why",
+   "months": 36,
+   "category": "language",
+   "text": "Asks “who,” “what,” “where,” or “why” questions, like “Where is mommy/daddy?”"
+  },
+  {
+   "key": "cdc-36m-says-what-action-is-happening-in",
+   "months": 36,
+   "category": "language",
+   "text": "Says what action is happening in a picture or book when asked, like “running,” “eating,” or “playing”"
+  },
+  {
+   "key": "cdc-36m-says-first-name-when-asked",
+   "months": 36,
+   "category": "language",
+   "text": "Says first name, when asked"
+  },
+  {
+   "key": "cdc-36m-talks-well-enough-for-others-to",
+   "months": 36,
+   "category": "language",
+   "text": "Talks well enough for others to understand, most of the time"
+  },
+  {
+   "key": "cdc-36m-draws-a-circle-when-you-show",
+   "months": 36,
+   "category": "cognitive",
+   "text": "Draws a circle, when you show him how"
+  },
+  {
+   "key": "cdc-36m-avoids-touching-hot-objects-like-a",
+   "months": 36,
+   "category": "cognitive",
+   "text": "Avoids touching hot objects, like a stove, when you warn her"
+  },
+  {
+   "key": "cdc-36m-strings-items-together-like-large-beads",
+   "months": 36,
+   "category": "movement",
+   "text": "Strings items together, like large beads or macaroni"
+  },
+  {
+   "key": "cdc-36m-puts-on-some-clothes-by-himself",
+   "months": 36,
+   "category": "movement",
+   "text": "Puts on some clothes by himself, like loose pants or a jacket"
+  },
+  {
+   "key": "cdc-36m-uses-a-fork",
+   "months": 36,
+   "category": "movement",
+   "text": "Uses a fork"
+  }
+ ]
+}

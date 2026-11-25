@@ -5,6 +5,7 @@ pub mod growth;
 pub mod history;
 pub mod lab;
 pub mod meds;
+pub mod milestones;
 pub mod night;
 pub mod retention;
 pub mod upload;
