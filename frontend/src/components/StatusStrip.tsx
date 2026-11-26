@@ -4,7 +4,7 @@ import { describeDiaper, type Kind } from '../diapers'
 import { bottleTotal } from '../bottle'
 import { sideLabel, type Side, type Status } from '../records'
 import { useOutbox } from '../sync'
-import { dayKey, since } from '../time'
+import { clock, dayKey, since } from '../time'
 import type { Timer } from '../timers'
 import { temperature, volume, type TempUnit, type VolumeUnit } from '../units'
 
@@ -145,7 +145,7 @@ export function StatusStrip({
           ))}
           {recentTemp && (
             <span className="muted small">
-              {temperature(recentTemp.temp_cc, temp)} {ago(recentTemp.taken_at, now)}
+              {temperature(recentTemp.temp_cc, temp)} {dayKey(recentTemp.taken_at) === today ? 'at' : 'yesterday'} {clock(recentTemp.taken_at)}
             </span>
           )}
         </div>

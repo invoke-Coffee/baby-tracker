@@ -75,7 +75,7 @@ test('temperatures in °F round-trip and edit at tenths', async ({ browser, requ
     await page.getByText('Rectal', { exact: true }).click()
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.getByText('Temperature 100.3 °F logged')).toBeVisible()
-    await expect(strip(page).getByText(/^100\.3 °F/)).toBeVisible({ timeout: 5000 })
+    await expect(strip(page).getByText(/^100\.3 °F (at|yesterday) \d/)).toBeVisible({ timeout: 5000 })
 
     await page.getByRole('link', { name: 'Timeline' }).click()
     const entry = page.getByRole('button', { name: /Temperature · 100\.3 °F · Rectal/ }).first()
