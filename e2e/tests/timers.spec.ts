@@ -11,6 +11,8 @@ test('a breast feed started on one phone runs on both; switch and stop', async (
   const a = await signedIn(browser)
   const b = await signedIn(browser)
   await a.page.getByRole('button', { name: 'Feed' }).click()
+  // The sheet opens on the last feed's kind; this test wants the breast tab.
+  await a.page.getByRole('tab', { name: 'Breast' }).click()
   await a.page.getByRole('button', { name: /^Left/ }).click()
   await expect(banner(a.page).getByText('Feeding · Left')).toBeVisible()
   await expect(banner(b.page).getByText('Feeding · Left')).toBeVisible({ timeout: 5000 })
@@ -68,6 +70,13 @@ test('a bottle can hold breast milk and formula together', async ({ browser }) =
   await page.getByLabel('Left over (ml)').fill('15')
   await page.getByRole('button', { name: 'Save bottle' }).click()
   await expect(page.getByText('Bottle of 90 ml logged')).toBeVisible()
+  // Next time the sheet starts where this one left off.
+  await page.getByRole('button', { name: 'Feed' }).click()
+  await expect(page.getByRole('tab', { name: 'Bottle' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('group', { name: 'Milk' }).getByRole('radio', { name: 'Both' })).toBeChecked()
+  await expect(page.getByLabel('Breast milk (ml)')).toHaveValue('60')
+  await expect(page.getByLabel('Formula (ml)')).toHaveValue('30')
+  await page.locator('dialog[open]').getByRole('button', { name: 'Close' }).click()
   await page.getByRole('link', { name: 'Timeline' }).click()
   const row = page.getByRole('button', { name: 'Bottle · 60 ml breast milk + 30 ml formula (75 ml drunk)' }).first()
   await expect(row).toBeVisible({ timeout: 5000 })

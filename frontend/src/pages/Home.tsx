@@ -12,6 +12,8 @@ import { TimerBanner } from '../components/TimerBanner'
 import { useSettings, useTempUnit, useVolumeUnit } from '../settings'
 import { useTimers } from '../timers'
 import { useNames } from '../users'
+import { useOutbox } from '../sync'
+import { lastUsed } from '../bottle'
 
 type SheetName = 'diaper' | 'feed' | 'pump' | 'meds' | null
 
@@ -25,6 +27,7 @@ export default function Home({ me }: { me: User }) {
   const { status, timers } = useTimers(child?.id, me.id)
   const [sheet, setSheet] = useState<SheetName>(null)
   const [stoppingPump, setStoppingPump] = useState<string | null>(null)
+  const pending = useOutbox().pending
 
   if (isPending) return <p className="center muted">Loading…</p>
   if (!child)
@@ -42,6 +45,7 @@ export default function Home({ me }: { me: User }) {
     )
 
   const sleeping = timers.find((t) => t.type === 'sleep')
+  const last = lastUsed(child.id, status.data, pending)
   const myPump = timers.find((t) => t.type === 'pump' && t.started_by === me.id)
   const openPumpStop = (id: string) => {
     setStoppingPump(id)
@@ -97,6 +101,8 @@ export default function Home({ me }: { me: User }) {
         names={names}
         suggested={status.data?.suggested_side}
         presets={status.data?.bottle_presets_ml ?? []}
+        last={last.bottle}
+        initial={last.kind ?? 'breast'}
         unit={unit}
       />
       <PumpSheet

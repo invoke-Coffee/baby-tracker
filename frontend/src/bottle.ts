@@ -36,3 +36,44 @@ export function milkText(breast: number, formula: number, unit: VolumeUnit): str
   if (!breast) return `${volume(formula, unit)} formula`
   return `${volume(breast, unit)} breast milk + ${volume(formula, unit)} formula`
 }
+
+type Parts = { breast_milk_ml: number; formula_ml: number }
+type Body = Record<string, unknown>
+
+/** A bottle's parts from a record or a request body (either form). */
+export function partsOf(b: Body): Parts {
+  if (b.breast_milk_ml != null || b.formula_ml != null) return { breast_milk_ml: Number(b.breast_milk_ml ?? 0), formula_ml: Number(b.formula_ml ?? 0) }
+  const a = Number(b.amount_ml ?? 0)
+  return b.milk_type === 'formula' ? { breast_milk_ml: 0, formula_ml: a } : { breast_milk_ml: a, formula_ml: 0 }
+}
+
+/** The bottle form's starting point: the last bottle's milk and amounts, else the most used amount. */
+export function bottleStart(last: Parts | null | undefined, presets: number[]): BottleMilk {
+  if (!last) return { milk: 'breast_milk', amount: presets[0] ?? null, breast: null, formula: null }
+  const { breast_milk_ml: b, formula_ml: f } = last
+  if (b && f) return { milk: 'mixed', amount: b + f, breast: b, formula: f }
+  return { milk: f ? 'formula' : 'breast_milk', amount: b + f, breast: null, formula: null }
+}
+
+type Fed = { kind: string; started_at: string }
+
+/**
+ * What this child was last fed, for the feed sheet's defaults: the kind of
+ * the latest feed and the latest bottle, counting feeds still queued offline.
+ */
+export function lastUsed(
+  childId: string,
+  server: { last_feed?: Fed | null; last_bottle?: (Fed & Body) | null } | undefined,
+  queued: readonly { path: string; body: Body }[],
+): { kind: 'breast' | 'bottle' | null; bottle: Parts | null } {
+  const mine = queued
+    .filter((q) => q.body.child_id === childId && (q.path === '/api/v1/feeds' || q.path === '/api/v1/feeds/start'))
+    .map((q) => ({ kind: q.path === '/api/v1/feeds/start' ? 'breast' : String(q.body.kind), started_at: String(q.body.started_at ?? ''), body: q.body }))
+  const newest = <T extends Fed>(xs: (T | null | undefined)[]) => xs.filter((x): x is T => !!x).sort((a, b) => b.started_at.localeCompare(a.started_at))[0]
+  const feed = newest<Fed>([server?.last_feed, ...mine])
+  const bottle = newest<Fed & { body?: Body }>([server?.last_bottle && { ...server.last_bottle, body: server.last_bottle }, ...mine.filter((m) => m.kind === 'bottle')])
+  return {
+    kind: feed ? (feed.kind === 'bottle' ? 'bottle' : 'breast') : null,
+    bottle: bottle?.body ? partsOf(bottle.body) : null,
+  }
+}

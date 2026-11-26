@@ -3112,6 +3112,7 @@ export interface components {
             active_timers: components["schemas"]["ActiveTimer"][];
             /** @description Amounts of recent bottles, most used first. */
             bottle_presets_ml: number[];
+            last_bottle?: components["schemas"]["Feed"] | null;
             last_diaper?: components["schemas"]["Diaper"] | null;
             last_feed?: components["schemas"]["Feed"] | null;
             last_temperature?: components["schemas"]["Temperature"] | null;

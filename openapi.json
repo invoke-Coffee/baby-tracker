@@ -6,7 +6,7 @@
     "license": {
       "name": ""
     },
-    "version": "0.17.0"
+    "version": "0.18.0"
   },
   "paths": {
     "/api/v1/appointments": {
@@ -12477,6 +12477,17 @@
             },
             "description": "Amounts of recent bottles, most used first."
           },
+          "last_bottle": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Feed",
+                "description": "The bottle form starts with this bottle's milk and amounts."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "last_diaper": {
             "oneOf": [
               {
@@ -12491,7 +12502,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/Feed",
-                "description": "Time since the last feed counts from its start."
+                "description": "Time since the last feed counts from its start. Its kind is the feed\nsheet's default."
               },
               {
                 "type": "null"

@@ -36,7 +36,10 @@ for (const palette of ['light', 'dark', 'night'] as const) {
     await sheet('Diaper', 'diaper sheet', () => page.getByRole('button', { name: /Add details/ }).click())
     await sheet('Feed', 'feed sheet')
     await sheet('Feed', 'bottle', () => page.getByRole('tab', { name: 'Bottle' }).click())
-    await sheet('Feed', 'past feed', () => page.getByRole('button', { name: 'Log a past feed' }).click())
+    await sheet('Feed', 'past feed', async () => {
+      await page.getByRole('tab', { name: 'Breast' }).click()
+      await page.getByRole('button', { name: 'Log a past feed' }).click()
+    })
     await sheet('Pump', 'pump sheet')
     await sheet('Meds & temperature', 'meds sheet')
     await sheet('Meds & temperature', 'temperature', () => page.getByRole('button', { name: 'Log a temperature' }).click())
@@ -44,6 +47,7 @@ for (const palette of ['light', 'dark', 'night'] as const) {
     // With timers running: the banner and its controls.
     await page.getByRole('button', { name: 'Sleep', exact: true }).click()
     await page.getByRole('button', { name: 'Feed', exact: true }).click()
+    await page.getByRole('tab', { name: 'Breast' }).click()
     await page.getByRole('button', { name: /^Left/ }).click()
     await expect(page.getByRole('region', { name: 'Running timers' }).getByText('Feeding · Left')).toBeVisible()
     await axe(page, 'home with timers')

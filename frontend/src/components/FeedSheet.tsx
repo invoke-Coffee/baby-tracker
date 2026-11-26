@@ -3,7 +3,7 @@ import type { useActions } from '../actions'
 import { sideLabel, type Side } from '../records'
 import { since } from '../time'
 import type { Timer } from '../timers'
-import { bottleParts, type BottleMilk } from '../bottle'
+import { bottleParts, bottleStart, type BottleMilk } from '../bottle'
 import type { VolumeUnit } from '../units'
 import { BottleMilkFields } from './BottleMilkFields'
 import { Note, Volume, When } from './Fields'
@@ -20,6 +20,7 @@ export function FeedSheet({
   names,
   suggested,
   presets,
+  last,
   unit,
   initial = 'breast',
 }: {
@@ -31,13 +32,18 @@ export function FeedSheet({
   names?: Map<string, string>
   suggested: Side | null | undefined
   presets: number[]
+  /** The child's last bottle: the bottle form starts with its milk and amounts. */
+  last?: { breast_milk_ml: number; formula_ml: number } | null
   unit: VolumeUnit
+  /** The tab it opens on: the kind of the child's last feed. */
   initial?: Mode
 }) {
-  const [mode, setMode] = useState<Mode>(initial)
+  // Until a tab is picked, follow `initial`, which arrives with the status.
+  const [picked, setMode] = useState<Mode | null>(null)
+  const mode = picked ?? initial
   const [startedAt, setStartedAt] = useState<string | undefined>()
   const close = () => {
-    setMode(initial)
+    setMode(null)
     setStartedAt(undefined)
     onClose()
   }
@@ -96,7 +102,7 @@ export function FeedSheet({
           </button>
         </>
       )}
-      {mode === 'bottle' && <BottleForm presets={presets} unit={unit} onSave={(b) => (void actions.bottle(b), close())} />}
+      {mode === 'bottle' && <BottleForm presets={presets} last={last} unit={unit} onSave={(b) => (void actions.bottle(b), close())} />}
       {mode === 'past' && <PastFeedForm onSave={(f) => (void actions.pastFeed(f), close())} />}
     </Sheet>
   )
@@ -104,14 +110,16 @@ export function FeedSheet({
 
 function BottleForm({
   presets,
+  last,
   unit,
   onSave,
 }: {
   presets: number[]
+  last?: { breast_milk_ml: number; formula_ml: number } | null
   unit: VolumeUnit
   onSave: (b: { breast_milk_ml: number; formula_ml: number; leftover_ml: number | null; started_at: string; note: string }) => void
 }) {
-  const [milk, setMilk] = useState<BottleMilk>({ milk: 'breast_milk', amount: presets[0] ?? null, breast: null, formula: null })
+  const [milk, setMilk] = useState<BottleMilk>(() => bottleStart(last, presets))
   const [leftover, setLeftover] = useState<number | null>(null)
   const [at, setAt] = useState<string | undefined>()
   const [note, setNote] = useState('')
