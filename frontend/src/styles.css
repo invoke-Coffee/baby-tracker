@@ -62,7 +62,9 @@ h3 { margin: 1.25rem 0 0.5rem; font-size: 1rem; }
 .ok { color: var(--ok); margin: 0; }
 .tag { margin-left: 0.5rem; font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--line); }
 
-label { display: grid; gap: 4px; font-size: 0.95rem; }
+label, .field { display: grid; gap: 4px; font-size: 0.95rem; }
+.datetime { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chips .datetime { flex-basis: 100%; }
 label.check { display: flex; align-items: center; gap: 8px; }
 input:not([type='checkbox']),
 select {

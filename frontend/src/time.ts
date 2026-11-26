@@ -38,3 +38,37 @@ export function toLocalInput(iso: string): string {
 export function fromLocalInput(v: string): string {
   return new Date(v).toISOString()
 }
+
+/** The local calendar date, for <input type="date">. */
+export function localDate(iso: string): string {
+  return toLocalInput(iso).slice(0, 10)
+}
+
+/** Minutes since local midnight. */
+export function minuteOfDay(iso: string): number {
+  const d = new Date(iso)
+  return d.getHours() * 60 + d.getMinutes()
+}
+
+/** A local date ("2026-11-25") at a minute of that day, as ISO. */
+export function atMinute(date: string, minute: number): string {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Date(y, m - 1, d, Math.floor(minute / 60), minute % 60).toISOString()
+}
+
+/**
+ * Times to pick from, every `step` minutes through the day. `keep` (a minute
+ * of the day) is added in order when it falls between steps, so a time that
+ * was logged exactly isn't lost by opening the picker.
+ */
+export function stepMinutes(step = 15, keep?: number): number[] {
+  const out: number[] = []
+  for (let m = 0; m < 24 * 60; m += step) out.push(m)
+  if (keep !== undefined && keep % step !== 0) out.splice(Math.floor(keep / step) + 1, 0, keep)
+  return out
+}
+
+/** "2:15 PM" (or the locale's form) for a minute of the day. */
+export function minuteLabel(minute: number): string {
+  return new Date(2000, 0, 1, Math.floor(minute / 60), minute % 60).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+}
