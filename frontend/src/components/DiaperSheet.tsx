@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { COLORS, CONSISTENCIES, KINDS, PALE_NOTICE, RED_NOTICE, type Color, type Consistency, type Kind } from '../diapers'
-import { fromLocalInput, toLocalInput } from '../time'
 import { Sheet } from './Sheet'
+import { When } from './Fields'
 
 export type DiaperFields = {
   kind: Kind
@@ -132,10 +132,7 @@ export function DiaperForm({
           </fieldset>
         </>
       )}
-      <label>
-        When
-        <input type="datetime-local" required value={toLocalInput(f.at)} onChange={(e) => e.target.value && setF({ ...f, at: fromLocalInput(e.target.value) })} />
-      </label>
+      <When label="When" value={f.at} onChange={(at) => setF({ ...f, at })} />
       <label>
         Note
         <textarea maxLength={1000} rows={2} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />

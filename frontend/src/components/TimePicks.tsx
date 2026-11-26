@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fromLocalInput, toLocalInput } from '../time'
+import { DateTime } from './Fields'
 
 /**
  * "When" as quick picks (now, 5, 10, 15 min ago) plus any other time.
@@ -37,14 +37,7 @@ export function TimePicks({
       {chip(0, 'Now')}
       {minutes.map((m) => chip(m, `${m} min ago`))}
       {chip('other', 'Other')}
-      {active === 'other' && value && (
-        <input
-          type="datetime-local"
-          aria-label={`${label}: other time`}
-          value={toLocalInput(value)}
-          onChange={(e) => e.target.value && onChange(fromLocalInput(e.target.value))}
-        />
-      )}
+      {active === 'other' && value && <DateTime label={`${label}: other time`} value={value} onChange={onChange} />}
     </fieldset>
   )
 }
