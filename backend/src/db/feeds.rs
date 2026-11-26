@@ -145,6 +145,16 @@ pub async fn last_breast(db: impl PgExecutor<'_>, child: Uuid) -> sqlx::Result<O
     .await
 }
 
+/// The most recent bottle, for the bottle form's defaults.
+pub async fn last_bottle(db: impl PgExecutor<'_>, child: Uuid) -> sqlx::Result<Option<Feed>> {
+    sqlx::query_as(sqlx::AssertSqlSafe(select(
+        "AND kind = 'bottle' ORDER BY started_at DESC, id DESC LIMIT 1",
+    )))
+    .bind(child)
+    .fetch_optional(db)
+    .await
+}
+
 /// Amounts of the last five bottles, most used first, for the presets.
 pub async fn bottle_presets(db: impl PgExecutor<'_>, child: Uuid) -> sqlx::Result<Vec<i32>> {
     sqlx::query_scalar(

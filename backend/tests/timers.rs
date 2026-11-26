@@ -435,6 +435,14 @@ async fn status_shows_timers_and_overdue() {
         "the running feed is the latest"
     );
     assert_eq!(st["bottle_presets_ml"], json!([90]));
+    assert_eq!(
+        (
+            &st["last_bottle"]["formula_ml"],
+            &st["last_bottle"]["milk_type"]
+        ),
+        (&json!(90), &json!("formula")),
+        "the last bottle, though a breast feed came after it"
+    );
 }
 
 #[tokio::test]

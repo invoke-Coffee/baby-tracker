@@ -209,8 +209,11 @@ pub struct SleepStatus {
 /// The home status strip and timer banner.
 #[derive(Serialize, utoipa::ToSchema)]
 pub struct Status {
-    /// Time since the last feed counts from its start.
+    /// Time since the last feed counts from its start. Its kind is the feed
+    /// sheet's default.
     pub last_feed: Option<Feed>,
+    /// The bottle form starts with this bottle's milk and amounts.
+    pub last_bottle: Option<Feed>,
     /// The side to start the next breast feed on.
     pub suggested_side: Option<Side>,
     pub sleep: SleepStatus,
@@ -311,6 +314,7 @@ pub async fn status(
         .and_then(|f| feeding::suggest(settings.side_suggestion, &f.segments));
     Ok(Json(Status {
         last_feed: db::feeds::latest(p, id).await?,
+        last_bottle: db::feeds::last_bottle(p, id).await?,
         suggested_side,
         sleep,
         last_diaper: db::diapers::latest(p, id).await?,
