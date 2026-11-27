@@ -38,7 +38,7 @@ export default function Stash() {
       <section className="card stash-total">
         <span className="label">Should be in the fridge and freezer</span>
         <strong className="big-number">{s ? volume(Number(s.total_ml), unit) : '…'}</strong>
-        <p className="muted small">Pumped milk adds to it; breast-milk bottles take off the amount prepared. Set it to what’s really there whenever it doesn’t match.</p>
+        <p className="muted small">Pumped milk adds to it; breast-milk bottles take off the amount prepared, but never below zero (that milk wasn’t logged as pumped). Set it to what’s really there whenever it doesn’t match.</p>
         <div className="btns">
           <button onClick={() => setForm('out')}>Throw out</button>
           <button onClick={() => setForm('correct')}>Set the total</button>
@@ -56,7 +56,9 @@ export default function Stash() {
                   {volume(Math.abs(c.delta_ml), unit)}
                 </strong>{' '}
                 {c.source === 'pump' ? 'Pumped' : c.source === 'bottle' ? `Bottle${name(c.child_id) ? ` for ${name(c.child_id)}` : ''}` : c.reason}
-                <div className="muted small">{when(c.at)}</div>
+                <div className="muted small">
+                  {when(c.at)} · {volume(c.level_ml, unit)} after
+                </div>
               </div>
               {c.source === 'adjustment' && (
                 <button onClick={() => undo.mutate(c.id)} disabled={undo.isPending} aria-label={`Remove adjustment: ${c.reason}`}>

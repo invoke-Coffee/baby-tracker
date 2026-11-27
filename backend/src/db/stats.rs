@@ -220,8 +220,8 @@ pub async fn diapers(db: impl PgExecutor<'_>, q: &Query<'_>) -> sqlx::Result<Vec
 
 /// Pumping per bucket, for the whole household (pumps have no child, so the
 /// child in the path only checks access). A pump counts on the day it started,
-/// once it has ended. `stash_ml` is the milk stash at the end of the bucket:
-/// pumps, breast-milk bottles and adjustments up to then.
+/// once it has ended. `stash_ml` is the milk stash at the end of the bucket,
+/// as on the stash page (never below zero).
 #[derive(Serialize, FromRow, utoipa::ToSchema, Debug, PartialEq)]
 pub struct Pumping {
     pub bucket: String,
@@ -252,10 +252,10 @@ pub async fn pumping(db: impl PgExecutor<'_>, q: &Query<'_>) -> sqlx::Result<Vec
            coalesce(sum(p.left_ml), 0)::int AS left_ml,
            coalesce(sum(p.right_ml), 0)::int AS right_ml,
            coalesce(sum(p.total_ml), 0)::int AS unsplit_ml,
-           (SELECT coalesce(sum(delta_ml), 0) FROM changes c WHERE c.at < ends.e)::int AS stash_ml
+           coalesce((SELECT level_ml FROM changes c WHERE c.at < ends.e ORDER BY c.at DESC, c.id DESC LIMIT 1), 0) AS stash_ml
     FROM p JOIN ends USING (b)
     GROUP BY p.b, ends.e ORDER BY p.b",
-            changes = super::stash::CHANGES
+            changes = super::stash::levels()
         )
     )
 }

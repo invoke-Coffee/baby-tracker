@@ -1689,6 +1689,12 @@ export interface components {
              * @description The pump, bottle feed or adjustment.
              */
             id: string;
+            /**
+             * Format: int32
+             * @description The stash just after this change. It never goes below zero: a bottle
+             *     that would take it below zero used milk that wasn't logged as pumped.
+             */
+            level_ml: number;
             /** @description An adjustment's reason. */
             reason?: string | null;
             source: components["schemas"]["StashSource"];
@@ -2838,8 +2844,8 @@ export interface components {
         /**
          * @description Pumping per bucket, for the whole household (pumps have no child, so the
          *     child in the path only checks access). A pump counts on the day it started,
-         *     once it has ended. `stash_ml` is the milk stash at the end of the bucket:
-         *     pumps, breast-milk bottles and adjustments up to then.
+         *     once it has ended. `stash_ml` is the milk stash at the end of the bucket,
+         *     as on the stash page (never below zero).
          */
         Pumping: {
             bucket: string;

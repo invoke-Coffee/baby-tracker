@@ -126,8 +126,8 @@ async fn the_stash_is_pumps_minus_bottles_after_edits_and_deletes() {
     assert_eq!(s, 204);
     assert_eq!(
         stash(&t, &c).await,
-        -10,
-        "can go below zero: the stash only knows what was logged"
+        0,
+        "never below zero: the bottle used milk that wasn't logged as pumped"
     );
     call(
         &t,
@@ -274,6 +274,15 @@ async fn the_stash_is_pumps_minus_bottles_after_edits_and_deletes() {
 async fn a_bottle_can_mix_breast_milk_and_formula() {
     let Some(t) = setup().await else { return };
     let (c, kid) = with_child(&t).await;
+    let (s, _) = call(
+        &t,
+        &c,
+        "POST",
+        "/api/v1/pumps",
+        Some(json!({"started_at": "2026-11-02T10:00:00Z", "ended_at": "2026-11-02T10:20:00Z", "total_ml": 200})),
+    )
+    .await;
+    assert_eq!(s, 201);
     let (s, b) = call(
         &t,
         &c,
@@ -295,7 +304,7 @@ async fn a_bottle_can_mix_breast_milk_and_formula() {
         ),
         (&json!(90), &json!(60), &json!(30), &json!("mixed"))
     );
-    assert_eq!(stash(&t, &c).await, -60, "only the breast milk comes off");
+    assert_eq!(stash(&t, &c).await, 140, "only the breast milk comes off");
     assert_eq!(stash(&t, &c).await, by_hand(&t, &c, &kid).await);
 
     // What was drunk: the 30 ml left over is two parts breast milk, one formula.
@@ -328,7 +337,7 @@ async fn a_bottle_can_mix_breast_milk_and_formula() {
         (201, &json!(50), &json!(0)),
         "{old}"
     );
-    assert_eq!(stash(&t, &c).await, -110);
+    assert_eq!(stash(&t, &c).await, 90);
 
     // Bad mixes.
     for (bad, field) in [
@@ -396,7 +405,7 @@ async fn a_bottle_can_mix_breast_milk_and_formula() {
         (200, &json!("formula"), &json!(45)),
         "{e}"
     );
-    assert_eq!(stash(&t, &c).await, -50);
+    assert_eq!(stash(&t, &c).await, 150);
     // A leftover now bigger than the bottle is refused.
     let (s, _) = call(
         &t,
@@ -407,4 +416,104 @@ async fn a_bottle_can_mix_breast_milk_and_formula() {
     )
     .await;
     assert_eq!(s, 422);
+}
+
+#[tokio::test]
+async fn the_stash_never_goes_below_zero() {
+    let Some(t) = setup().await else { return };
+    let (c, kid) = with_child(&t).await;
+    let bottle = |at: &str, ml: i32| {
+        call(
+            &t,
+            &c,
+            "POST",
+            "/api/v1/feeds",
+            Some(
+                json!({"child_id": kid, "kind": "bottle", "started_at": at, "breast_milk_ml": ml, "formula_ml": 0}),
+            ),
+        )
+    };
+    let pump = |at: &str, end: &str, ml: i32| {
+        call(
+            &t,
+            &c,
+            "POST",
+            "/api/v1/pumps",
+            Some(json!({"started_at": at, "ended_at": end, "total_ml": ml})),
+        )
+    };
+    // Bottles of milk that was never logged as pumped: the stash stays at 0.
+    assert_eq!(bottle("2026-11-02T06:00:00Z", 90).await.0, 201);
+    assert_eq!(bottle("2026-11-02T09:00:00Z", 60).await.0, 201);
+    assert_eq!(stash(&t, &c).await, 0);
+    // A pump afterwards counts in full, not against the 150 ml "debt".
+    assert_eq!(
+        pump("2026-11-02T10:00:00Z", "2026-11-02T10:20:00Z", 100)
+            .await
+            .0,
+        201
+    );
+    assert_eq!(stash(&t, &c).await, 100);
+    // A bottle bigger than what's there empties it.
+    assert_eq!(bottle("2026-11-02T12:00:00Z", 120).await.0, 201);
+    assert_eq!(stash(&t, &c).await, 0);
+    assert_eq!(
+        pump("2026-11-02T13:00:00Z", "2026-11-02T13:20:00Z", 80)
+            .await
+            .0,
+        201
+    );
+    assert_eq!(stash(&t, &c).await, 80);
+    // A pump logged later for earlier in the day fills the gap it explains.
+    assert_eq!(
+        pump("2026-11-02T05:00:00Z", "2026-11-02T05:20:00Z", 150)
+            .await
+            .0,
+        201
+    );
+    // 150 -90 -60 = 0, +100 = 100, -120 -> 0, +80 = 80.
+    assert_eq!(stash(&t, &c).await, 80);
+
+    // Each change carries the level after it, newest first.
+    let (_, v) = call(&t, &c, "GET", "/api/v1/milk-stash", None).await;
+    let levels: Vec<(i64, i64)> = v["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| {
+            (
+                c["delta_ml"].as_i64().unwrap(),
+                c["level_ml"].as_i64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        levels,
+        [
+            (80, 80),
+            (-120, 0),
+            (100, 100),
+            (-60, 0),
+            (-90, 60),
+            (150, 150)
+        ]
+    );
+
+    // The Trends chart agrees.
+    let (s, v) = call(
+        &t,
+        &c,
+        "GET",
+        format!("/api/v1/children/{kid}/stats/pumping?from=2026-11-01&to=2026-11-02"),
+        None,
+    )
+    .await;
+    assert_eq!(s, 200, "{v}");
+    let stash_by_day: Vec<i64> = v["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["stash_ml"].as_i64().unwrap())
+        .collect();
+    assert_eq!(stash_by_day, [0, 80]);
 }
