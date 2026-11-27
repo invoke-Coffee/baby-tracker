@@ -82,7 +82,7 @@ pub const PUBLIC: &[(&str, &str)] = &[
         tests::list_types, tests::create_type, tests::update_type,
         tests::list_results, tests::create_result, tests::get_result, tests::update_result, tests::delete_result, tests::restore_result,
         temperatures::list, temperatures::create, temperatures::get, temperatures::update, temperatures::delete, temperatures::restore,
-        stats::sleep_total, stats::sleep_longest, stats::feed_intervals, stats::feed_times, stats::intake, stats::diapers, stats::temperature,
+        stats::sleep_total, stats::sleep_longest, stats::feed_intervals, stats::feed_times, stats::intake, stats::diapers, stats::temperature, stats::pumping,
     ),
     components(schemas(Health, Version, crate::error::ErrorBody, crate::error::ErrorDetail))
 )]
@@ -208,6 +208,7 @@ pub fn api(state: AppState) -> Router {
             "/api/v1/children/{id}/stats/temperature",
             get(stats::temperature),
         )
+        .route("/api/v1/children/{id}/stats/pumping", get(stats::pumping))
         .route("/api/v1/medications", get(meds::list).post(meds::create))
         .route("/api/v1/medications/{id}", patch(meds::update))
         .route(

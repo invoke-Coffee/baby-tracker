@@ -218,6 +218,48 @@ pub async fn diapers(db: impl PgExecutor<'_>, q: &Query<'_>) -> sqlx::Result<Vec
     )
 }
 
+/// Pumping per bucket, for the whole household (pumps have no child, so the
+/// child in the path only checks access). A pump counts on the day it started,
+/// once it has ended. `stash_ml` is the milk stash at the end of the bucket:
+/// pumps, breast-milk bottles and adjustments up to then.
+#[derive(Serialize, FromRow, utoipa::ToSchema, Debug, PartialEq)]
+pub struct Pumping {
+    pub bucket: String,
+    pub sessions: i32,
+    pub left_ml: i32,
+    pub right_ml: i32,
+    /// Pumps logged as one total, without the sides.
+    pub unsplit_ml: i32,
+    pub stash_ml: i32,
+}
+
+pub async fn pumping(db: impl PgExecutor<'_>, q: &Query<'_>) -> sqlx::Result<Vec<Pumping>> {
+    run!(
+        db,
+        q,
+        format!(
+            "p AS (
+        SELECT days.b, pu.id, pu.left_ml, pu.right_ml, pu.total_ml
+        FROM days LEFT JOIN pumps pu
+          ON pu.deleted_at IS NULL AND pu.ended_at IS NOT NULL
+         AND pu.started_at >= days.ds AND pu.started_at < days.de
+         -- Pumps belong to the household; this only gives $1 (the child) a type.
+         AND $1::uuid IS NOT NULL
+    ), ends AS (SELECT b, max(de) AS e FROM days GROUP BY b),
+    changes AS ({changes})
+    SELECT to_char(p.b, 'YYYY-MM-DD') AS bucket,
+           count(p.id)::int AS sessions,
+           coalesce(sum(p.left_ml), 0)::int AS left_ml,
+           coalesce(sum(p.right_ml), 0)::int AS right_ml,
+           coalesce(sum(p.total_ml), 0)::int AS unsplit_ml,
+           (SELECT coalesce(sum(delta_ml), 0) FROM changes c WHERE c.at < ends.e)::int AS stash_ml
+    FROM p JOIN ends USING (b)
+    GROUP BY p.b, ends.e ORDER BY p.b",
+            changes = super::stash::CHANGES
+        )
+    )
+}
+
 /// Every temperature in the range (not bucketed).
 #[derive(Serialize, FromRow, utoipa::ToSchema, Debug, PartialEq)]
 pub struct TemperaturePoint {

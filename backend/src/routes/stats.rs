@@ -13,7 +13,8 @@ use crate::{
     db::{
         self,
         stats::{
-            Diapers, FeedIntervals, FeedTime, Intake, SleepLongest, SleepTotal, TemperaturePoint,
+            Diapers, FeedIntervals, FeedTime, Intake, Pumping, SleepLongest, SleepTotal,
+            TemperaturePoint,
         },
     },
     error::{AppError, ErrorBody, invalid},
@@ -172,4 +173,11 @@ metric!(
     "stats_temperature",
     TemperaturePoint,
     "Every temperature reading in the range, not bucketed."
+);
+metric!(
+    pumping,
+    "/api/v1/children/{id}/stats/pumping",
+    "stats_pumping",
+    Pumping,
+    "Pumping for the household: sessions and amounts per bucket, and the milk stash at the end of each."
 );

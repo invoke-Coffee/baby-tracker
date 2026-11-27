@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { medView, nextText } from '../meds'
 import { useNow } from '../now'
 import { describeDiaper, type Kind } from '../diapers'
@@ -135,6 +136,13 @@ export function StatusStrip({
           <strong className="muted">{status ? 'None yet' : '…'}</strong>
         )}
       </div>
+      {status?.milk_stash_ml != null && (
+        <Link to="/stash" className="stat stat-link">
+          <span className="label">Milk stash</span>
+          <strong>{volume(Number(status.milk_stash_ml), unit)}</strong>
+          <span className="muted small">Pumped less breast-milk bottles</span>
+        </Link>
+      )}
       {(medLines.length > 0 || recentTemp) && (
         <div className="stat">
           <span className="label">{medLines.length ? 'Medicine' : 'Temperature'}</span>

@@ -22,7 +22,7 @@ import { average, axisHours, bucketLabel, hm, localDate, rangeQuery, type RangeN
 import { fromMl, volume } from '../units'
 
 type Q = { from: string; to: string; bucket: 'day' | 'week' }
-type Metric = 'sleep-total' | 'sleep-longest' | 'feed-intervals' | 'feed-times' | 'intake' | 'diapers'
+type Metric = 'sleep-total' | 'sleep-longest' | 'feed-intervals' | 'feed-times' | 'intake' | 'diapers' | 'pumping'
 
 function useMetric<M extends Metric>(childId: string | undefined, metric: M, q: Q | null) {
   return useQuery({
@@ -47,6 +47,7 @@ type StatsItems = {
   'feed-times': S['FeedTime']
   intake: S['Intake']
   diapers: S['Diapers']
+  pumping: S['Pumping']
 }
 
 const RANGES: { name: RangeName; label: string }[] = [
@@ -66,7 +67,7 @@ export default function Trends() {
   const { child } = useChild()
   const settings = useSettings().data
   const [range, setRange] = useState<RangeName>('7d')
-  // Switching range redraws six charts; keep the buttons responsive meanwhile.
+  // Switching range redraws several charts; keep the buttons responsive meanwhile.
   const shown = useDeferredValue(range)
   // "Today" as of opening the page; reopening (or a range change after midnight) moves it.
   const [opened] = useState(() => new Date())
@@ -80,7 +81,8 @@ export default function Trends() {
   const times = useMetric(id, 'feed-times', q)
   const intake = useMetric(id, 'intake', q)
   const diapers = useMetric(id, 'diapers', q)
-  const all = [sleep, longest, intervals, times, intake, diapers]
+  const pumping = useMetric(id, 'pumping', q)
+  const all = [sleep, longest, intervals, times, intake, diapers, pumping]
   const error = all.find((m) => m.isError)?.error
   const bucket = q?.bucket ?? 'day'
   const label = (b: string) => bucketLabel(b, bucket)
@@ -102,6 +104,15 @@ export default function Trends() {
     'At the breast (min)': r.breast_minutes,
   }))
   const diaperRows = (diapers.data?.items ?? []).map((r) => ({ label: label(r.bucket), Wet: r.wet, Dirty: r.dirty }))
+  const pumpItems = pumping.data?.items ?? []
+  const pumpRows = pumpItems.map((r) => ({
+    label: label(r.bucket),
+    Left: fromMl(r.left_ml, unit),
+    Right: fromMl(r.right_ml, unit),
+    'Not split': fromMl(r.unsplit_ml, unit),
+    Sessions: r.sessions,
+  }))
+  const stashRows = pumpItems.map((r) => ({ label: label(r.bucket), Stash: fromMl(r.stash_ml, unit) }))
   const days = [...new Set((times.data?.items ?? []).map((f) => f.day))]
   const timeRows = (times.data?.items ?? []).map((f) => ({ x: days.indexOf(f.day), y: f.minute / 60, kind: f.kind }))
 
@@ -110,6 +121,9 @@ export default function Trends() {
   const gaps = (intervals.data?.items ?? []).filter((r) => r.average_minutes != null)
   const gapAvg = average(gaps.map((r) => r.average_minutes!))
   const drunk = average((intake.data?.items ?? []).map((r) => r.breast_milk_ml + r.formula_ml))
+  const pumpedAvg = average(pumpItems.map((r) => r.left_ml + r.right_ml + r.unsplit_ml))
+  const sessionsAvg = average(pumpItems.map((r) => r.sessions))
+  const stashNow = pumpItems.at(-1)?.stash_ml
   const diaperAvg = average((diapers.data?.items ?? []).map((r) => r.total))
 
   return (
@@ -202,6 +216,36 @@ export default function Trends() {
           <Bar dataKey="Dirty" fill="var(--chart-2)" isAnimationActive={false} radius={[4, 4, 0, 0]} />
         </BarChart>
       </Chart>
+
+      <Chart
+        title="Pumping"
+        summary={pumping.data && `Average ${volume(Math.round(pumpedAvg), unit)} in ${Math.round(sessionsAvg * 10) / 10} sessions ${per}, for the household.`}
+      >
+        <ComposedChart data={pumpRows}>
+          <CartesianGrid vertical={false} stroke="var(--line)" />
+          <XAxis dataKey="label" {...AXIS} />
+          <YAxis yAxisId="v" {...AXIS} unit={` ${unit}`} width={56} />
+          <YAxis yAxisId="n" orientation="right" {...AXIS} allowDecimals={false} width={32} />
+          <Tooltip {...TIP} />
+          <Legend />
+          <Bar yAxisId="v" dataKey="Left" stackId="p" fill="var(--chart-1)" isAnimationActive={false} />
+          <Bar yAxisId="v" dataKey="Right" stackId="p" fill="var(--chart-2)" isAnimationActive={false} />
+          <Bar yAxisId="v" dataKey="Not split" stackId="p" fill="color-mix(in srgb, var(--chart-1) 45%, var(--chart-2))" isAnimationActive={false} radius={[4, 4, 0, 0]} />
+          <Line yAxisId="n" dataKey="Sessions" stroke="var(--chart-3)" strokeWidth={2} dot isAnimationActive={false} />
+        </ComposedChart>
+      </Chart>
+
+      {settings?.features.milk_stash && (
+        <Chart title="Milk stash" summary={stashNow != null && `${volume(stashNow, unit)} at the end of the range: pumped milk less breast-milk bottles and adjustments.`}>
+          <ComposedChart data={stashRows}>
+            <CartesianGrid vertical={false} stroke="var(--line)" />
+            <XAxis dataKey="label" {...AXIS} />
+            <YAxis {...AXIS} unit={` ${unit}`} width={56} />
+            <Tooltip {...TIP} />
+            <Line dataKey="Stash" stroke="var(--chart-1)" strokeWidth={2} dot isAnimationActive={false} />
+          </ComposedChart>
+        </Chart>
+      )}
     </main>
   )
 }

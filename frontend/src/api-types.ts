@@ -549,6 +549,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/children/{id}/stats/pumping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pumping for the household: sessions and amounts per bucket, and the milk stash at the end of each. */
+        get: operations["stats_pumping"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/children/{id}/stats/sleep-longest": {
         parameters: {
             query?: never;
@@ -2818,6 +2835,28 @@ export interface components {
             total_ml?: number | null;
             updated_at: components["schemas"]["Ts"];
         };
+        /**
+         * @description Pumping per bucket, for the whole household (pumps have no child, so the
+         *     child in the path only checks access). A pump counts on the day it started,
+         *     once it has ended. `stash_ml` is the milk stash at the end of the bucket:
+         *     pumps, breast-milk bottles and adjustments up to then.
+         */
+        Pumping: {
+            bucket: string;
+            /** Format: int32 */
+            left_ml: number;
+            /** Format: int32 */
+            right_ml: number;
+            /** Format: int32 */
+            sessions: number;
+            /** Format: int32 */
+            stash_ml: number;
+            /**
+             * Format: int32
+             * @description Pumps logged as one total, without the sides.
+             */
+            unsplit_ml: number;
+        };
         Reading: {
             /** Format: uuid */
             id: string;
@@ -2943,6 +2982,29 @@ export interface components {
                 bucket: string;
                 /** Format: int32 */
                 formula_ml: number;
+            }[];
+            time_zone: string;
+            to: string;
+        };
+        /** @description One metric over a range of local days in the household time zone. */
+        Series_Pumping: {
+            bucket: components["schemas"]["Bucket"];
+            from: string;
+            items: {
+                bucket: string;
+                /** Format: int32 */
+                left_ml: number;
+                /** Format: int32 */
+                right_ml: number;
+                /** Format: int32 */
+                sessions: number;
+                /** Format: int32 */
+                stash_ml: number;
+                /**
+                 * Format: int32
+                 * @description Pumps logged as one total, without the sides.
+                 */
+                unsplit_ml: number;
             }[];
             time_zone: string;
             to: string;
@@ -4748,6 +4810,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Series_Intake"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    stats_pumping: {
+        parameters: {
+            query?: {
+                /** @description First local day, `YYYY-MM-DD`. Defaults to six days before `to`. */
+                from?: string | null;
+                /** @description Last local day, `YYYY-MM-DD`, included. Defaults to today. */
+                to?: string | null;
+                bucket?: components["schemas"]["Bucket"] | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Series_Pumping"];
                 };
             };
             404: {

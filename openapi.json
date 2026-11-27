@@ -6,7 +6,7 @@
     "license": {
       "name": ""
     },
-    "version": "0.19.1"
+    "version": "0.20.0"
   },
   "paths": {
     "/api/v1/appointments": {
@@ -2021,6 +2021,99 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Series_Intake"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/children/{id}/stats/pumping": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Pumping for the household: sessions and amounts per bucket, and the milk stash at the end of each.",
+        "operationId": "stats_pumping",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First local day, `YYYY-MM-DD`. Defaults to six days before `to`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last local day, `YYYY-MM-DD`, included. Defaults to today.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Bucket"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Series_Pumping"
                 }
               }
             }
@@ -11444,6 +11537,44 @@
           }
         }
       },
+      "Pumping": {
+        "type": "object",
+        "description": "Pumping per bucket, for the whole household (pumps have no child, so the\nchild in the path only checks access). A pump counts on the day it started,\nonce it has ended. `stash_ml` is the milk stash at the end of the bucket:\npumps, breast-milk bottles and adjustments up to then.",
+        "required": [
+          "bucket",
+          "sessions",
+          "left_ml",
+          "right_ml",
+          "unsplit_ml",
+          "stash_ml"
+        ],
+        "properties": {
+          "bucket": {
+            "type": "string"
+          },
+          "left_ml": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "right_ml": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sessions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stash_ml": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unsplit_ml": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Pumps logged as one total, without the sides."
+          }
+        }
+      },
       "Reading": {
         "type": "object",
         "required": [
@@ -11898,6 +12029,72 @@
                 "formula_ml": {
                   "type": "integer",
                   "format": "int32"
+                }
+              }
+            }
+          },
+          "time_zone": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        }
+      },
+      "Series_Pumping": {
+        "type": "object",
+        "description": "One metric over a range of local days in the household time zone.",
+        "required": [
+          "from",
+          "to",
+          "bucket",
+          "time_zone",
+          "items"
+        ],
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "from": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Pumping per bucket, for the whole household (pumps have no child, so the\nchild in the path only checks access). A pump counts on the day it started,\nonce it has ended. `stash_ml` is the milk stash at the end of the bucket:\npumps, breast-milk bottles and adjustments up to then.",
+              "required": [
+                "bucket",
+                "sessions",
+                "left_ml",
+                "right_ml",
+                "unsplit_ml",
+                "stash_ml"
+              ],
+              "properties": {
+                "bucket": {
+                  "type": "string"
+                },
+                "left_ml": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "right_ml": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "sessions": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "stash_ml": {
+                  "type": "integer",
+                  "format": "int32"
+                },
+                "unsplit_ml": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "Pumps logged as one total, without the sides."
                 }
               }
             }
