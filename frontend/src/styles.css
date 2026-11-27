@@ -121,6 +121,8 @@ button.danger { color: var(--danger); }
 .strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
 .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 2px; }
 .stat .label { color: var(--muted); font-size: 0.85rem; }
+.stat-link { color: inherit; text-decoration: none; }
+.stat-link:hover { border-color: var(--accent); }
 .stat strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
 .quick { align-self: end; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; padding-bottom: 16px; }
 .quick-btn { min-height: 88px; flex-direction: column; gap: 4px; font-size: 1.05rem; font-weight: 600; border-radius: 16px; }

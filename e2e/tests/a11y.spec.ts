@@ -61,7 +61,8 @@ for (const palette of ['light', 'dark', 'night'] as const) {
     await page.keyboard.press('Escape')
 
     await page.getByRole('link', { name: 'Trends' }).click()
-    await expect(page.locator('.chart .recharts-wrapper')).toHaveCount(6)
+    const stashOn = (await (await page.request.get('/api/v1/settings')).json()).features.milk_stash
+    await expect(page.locator('.chart .recharts-wrapper')).toHaveCount(stashOn ? 8 : 7)
     await axe(page, 'trends')
 
     await page.getByRole('link', { name: 'Health' }).click()

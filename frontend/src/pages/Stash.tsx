@@ -38,10 +38,10 @@ export default function Stash() {
       <section className="card stash-total">
         <span className="label">Should be in the fridge and freezer</span>
         <strong className="big-number">{s ? volume(Number(s.total_ml), unit) : '…'}</strong>
-        <p className="muted small">Pumped milk adds to it; breast-milk bottles take off the amount prepared. Correct it when it doesn’t match what’s really there.</p>
+        <p className="muted small">Pumped milk adds to it; breast-milk bottles take off the amount prepared. Set it to what’s really there whenever it doesn’t match.</p>
         <div className="btns">
           <button onClick={() => setForm('out')}>Throw out</button>
-          <button onClick={() => setForm('correct')}>Correct the total</button>
+          <button onClick={() => setForm('correct')}>Set the total</button>
         </div>
       </section>
       <section className="card">
@@ -67,7 +67,7 @@ export default function Stash() {
           ))}
         </ul>
       </section>
-      <Sheet open={form !== null} onClose={() => setForm(null)} title={form === 'out' ? 'Throw out milk' : 'Correct the total'}>
+      <Sheet open={form !== null} onClose={() => setForm(null)} title={form === 'out' ? 'Throw out milk' : 'Set the total'}>
         {form && s && <AdjustForm mode={form} totalMl={Number(s.total_ml)} onDone={() => setForm(null)} />}
       </Sheet>
     </main>

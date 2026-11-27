@@ -17,8 +17,10 @@ test('the milk stash: pumped milk adds, throwing out and correcting adjust it', 
   expect(res.status()).toBe(201)
   const start = await total(request)
   const { ctx, page } = await signedIn(browser)
-  await page.getByRole('button', { name: /^Pump/ }).first().click()
-  await page.getByRole('link', { name: /^Milk stash:/ }).click()
+  // The home card shows the stash and opens it.
+  const card = page.getByRole('link', { name: /^Milk stash \d/ })
+  await expect(card).toContainText(`${start} ml`)
+  await card.click()
   await expect(page.getByRole('heading', { name: 'Milk stash' })).toBeVisible()
   await expect(page.locator('.big-number')).toHaveText(`${start} ml`)
   await expect(page.getByText('+150 ml Pumped').first()).toBeVisible()
@@ -29,7 +31,7 @@ test('the milk stash: pumped milk adds, throwing out and correcting adjust it', 
   await sheet.getByRole('button', { name: 'Save' }).click()
   await expect(page.locator('.big-number')).toHaveText(`${start - 40} ml`)
 
-  await page.getByRole('button', { name: 'Correct the total' }).click()
+  await page.getByRole('button', { name: 'Set the total' }).click()
   sheet = page.locator('dialog[open]')
   await sheet.getByLabel(/really there/).fill('1000')
   await expect(sheet.getByText(`${start - 40 > 1000 ? 'Takes off' : 'Adds'} ${Math.abs(1000 - (start - 40))} ml.`)).toBeVisible()
@@ -40,6 +42,11 @@ test('the milk stash: pumped milk adds, throwing out and correcting adjust it', 
   // Undo the correction.
   await page.getByRole('button', { name: /Remove adjustment: Counted/ }).first().click()
   await expect(page.locator('.big-number')).toHaveText(`${start - 40} ml`)
+
+  // The pump sheet links to it too.
+  await page.getByRole('link', { name: '← Home' }).click()
+  await page.getByRole('button', { name: /^Pump/ }).first().click()
+  await expect(page.getByRole('link', { name: `Milk stash: ${start - 40} ml` })).toBeVisible()
   await ctx.close()
 })
 

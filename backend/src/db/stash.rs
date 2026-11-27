@@ -105,7 +105,7 @@ pub struct Change {
 
 /// Every live change. A pump counts once it has an amount; a bottle counts the
 /// amount prepared (not what was drunk), and only for breast milk.
-const CHANGES: &str = "
+pub(crate) const CHANGES: &str = "
   SELECT 'pump'::text AS source, id, coalesce(ended_at, started_at) AS at,
          coalesce(total_ml, coalesce(left_ml, 0) + coalesce(right_ml, 0)) AS delta_ml, NULL::uuid AS child_id, NULL::text AS reason
     FROM pumps WHERE deleted_at IS NULL AND ended_at IS NOT NULL

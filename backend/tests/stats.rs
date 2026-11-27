@@ -437,3 +437,112 @@ async fn ranges_are_checked() {
     .await;
     assert_eq!(s, 404);
 }
+
+#[tokio::test]
+async fn pumping_counts_sessions_and_amounts_and_tracks_the_stash() {
+    let Some(t) = setup().await else { return };
+    let (c, child) = with_child(&t).await;
+    let pump = |s: &str, e: &str, amounts: Value| {
+        let mut b = json!({"started_at": s, "ended_at": e});
+        b.as_object_mut()
+            .unwrap()
+            .extend(amounts.as_object().unwrap().clone());
+        b
+    };
+    // Oct 30: two sessions, one by side (60 + 50), one as a total (100).
+    post(
+        &t,
+        &c,
+        "/api/v1/pumps",
+        pump(
+            "2026-10-30T10:00:00Z",
+            "2026-10-30T10:20:00Z",
+            json!({"left_ml": 60, "right_ml": 50}),
+        ),
+    )
+    .await;
+    post(
+        &t,
+        &c,
+        "/api/v1/pumps",
+        pump(
+            "2026-10-30T16:00:00Z",
+            "2026-10-30T16:15:00Z",
+            json!({"total_ml": 100}),
+        ),
+    )
+    .await;
+    // Oct 31 23:30 EDT is still Oct 31 locally (03:30Z on Nov 1).
+    post(
+        &t,
+        &c,
+        "/api/v1/pumps",
+        pump(
+            "2026-11-01T03:30:00Z",
+            "2026-11-01T03:50:00Z",
+            json!({"left_ml": 40}),
+        ),
+    )
+    .await;
+    // A deleted pump doesn't count.
+    let gone = post(
+        &t,
+        &c,
+        "/api/v1/pumps",
+        pump(
+            "2026-11-02T12:00:00Z",
+            "2026-11-02T12:10:00Z",
+            json!({"total_ml": 500}),
+        ),
+    )
+    .await;
+    delete(
+        &t,
+        &c,
+        &format!("/api/v1/pumps/{}", gone["id"].as_str().unwrap()),
+    )
+    .await;
+    // Nov 2: a 90 ml breast-milk bottle comes off the stash; formula doesn't.
+    for milk in ["breast_milk", "formula"] {
+        post(
+            &t,
+            &c,
+            "/api/v1/feeds",
+            json!({"child_id": child, "kind": "bottle", "started_at": "2026-11-02T15:00:00Z", "amount_ml": 90, "milk_type": milk}),
+        )
+        .await;
+    }
+    let items = stats(&t, &c, &child, "pumping", WEEK).await;
+    assert_eq!(
+        rows(
+            &items,
+            &["sessions", "left_ml", "right_ml", "unsplit_ml", "stash_ml"]
+        ),
+        [
+            ("2026-10-29", 0, 0, 0, 0, 0),
+            ("2026-10-30", 2, 60, 50, 100, 210),
+            ("2026-10-31", 1, 40, 0, 0, 250),
+            ("2026-11-01", 0, 0, 0, 0, 250),
+            ("2026-11-02", 0, 0, 0, 0, 160),
+            ("2026-11-03", 0, 0, 0, 0, 160),
+            ("2026-11-04", 0, 0, 0, 0, 160),
+        ]
+        .map(|(b, s, l, r, u, st)| vec![
+            json!(b),
+            json!(s),
+            json!(l),
+            json!(r),
+            json!(u),
+            json!(st)
+        ])
+    );
+    // By week: Oct 26 and Nov 2 (Mondays).
+    let weeks = stats(&t, &c, &child, "pumping", &format!("{WEEK}&bucket=week")).await;
+    assert_eq!(
+        rows(&weeks, &["sessions", "stash_ml"]),
+        [
+            vec![json!("2026-10-26"), json!(3), json!(250)],
+            vec![json!("2026-11-02"), json!(0), json!(160)]
+        ]
+    );
+}
