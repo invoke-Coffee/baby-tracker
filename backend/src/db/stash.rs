@@ -101,11 +101,14 @@ pub struct Change {
     pub child_id: Option<Uuid>,
     /// An adjustment's reason.
     pub reason: Option<String>,
+    /// The stash just after this change. It never goes below zero: a bottle
+    /// that would take it below zero used milk that wasn't logged as pumped.
+    pub level_ml: i32,
 }
 
 /// Every live change. A pump counts once it has an amount; a bottle counts the
 /// amount prepared (not what was drunk), and only for breast milk.
-pub(crate) const CHANGES: &str = "
+const CHANGES: &str = "
   SELECT 'pump'::text AS source, id, coalesce(ended_at, started_at) AS at,
          coalesce(total_ml, coalesce(left_ml, 0) + coalesce(right_ml, 0)) AS delta_ml, NULL::uuid AS child_id, NULL::text AS reason
     FROM pumps WHERE deleted_at IS NULL AND ended_at IS NOT NULL
@@ -117,9 +120,24 @@ pub(crate) const CHANGES: &str = "
   SELECT 'adjustment', id, at, delta_ml, NULL, reason
     FROM milk_stash_adjustments WHERE deleted_at IS NULL";
 
+/// Every live change with the stash level just after it, oldest first. The
+/// level is a running sum that stops at zero: level = max(0, previous + delta).
+/// In closed form that's the running sum less its lowest point so far (when
+/// below zero), which window functions can compute in one pass.
+pub(crate) fn levels() -> String {
+    format!(
+        "SELECT source, id, at, delta_ml, child_id, reason,
+                (s - least(0, min(s) OVER w))::int AS level_ml
+         FROM (SELECT c.*, sum(delta_ml) OVER w AS s FROM ({CHANGES}) c
+               WINDOW w AS (ORDER BY at, id ROWS UNBOUNDED PRECEDING)) r
+         WINDOW w AS (ORDER BY at, id ROWS UNBOUNDED PRECEDING)"
+    )
+}
+
 pub async fn total(db: impl PgExecutor<'_>) -> sqlx::Result<i64> {
     sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
-        "SELECT coalesce(sum(delta_ml), 0)::int8 FROM ({CHANGES}) c"
+        "SELECT coalesce((SELECT level_ml FROM ({}) l ORDER BY at DESC, id DESC LIMIT 1), 0)::int8",
+        levels()
     )))
     .fetch_one(db)
     .await
@@ -128,7 +146,8 @@ pub async fn total(db: impl PgExecutor<'_>) -> sqlx::Result<i64> {
 /// The newest changes, newest first.
 pub async fn recent(db: impl PgExecutor<'_>, limit: i64) -> sqlx::Result<Vec<Change>> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT * FROM ({CHANGES}) c WHERE delta_ml <> 0 ORDER BY at DESC, id DESC LIMIT $1"
+        "SELECT * FROM ({}) c WHERE delta_ml <> 0 ORDER BY at DESC, id DESC LIMIT $1",
+        levels()
     )))
     .bind(limit)
     .fetch_all(db)

@@ -6,7 +6,7 @@
     "license": {
       "name": ""
     },
-    "version": "0.20.0"
+    "version": "0.20.1"
   },
   "paths": {
     "/api/v1/appointments": {
@@ -7527,7 +7527,8 @@
           "source",
           "id",
           "at",
-          "delta_ml"
+          "delta_ml",
+          "level_ml"
         ],
         "properties": {
           "at": {
@@ -7549,6 +7550,11 @@
             "type": "string",
             "format": "uuid",
             "description": "The pump, bottle feed or adjustment."
+          },
+          "level_ml": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The stash just after this change. It never goes below zero: a bottle\nthat would take it below zero used milk that wasn't logged as pumped."
           },
           "reason": {
             "type": [
@@ -11539,7 +11545,7 @@
       },
       "Pumping": {
         "type": "object",
-        "description": "Pumping per bucket, for the whole household (pumps have no child, so the\nchild in the path only checks access). A pump counts on the day it started,\nonce it has ended. `stash_ml` is the milk stash at the end of the bucket:\npumps, breast-milk bottles and adjustments up to then.",
+        "description": "Pumping per bucket, for the whole household (pumps have no child, so the\nchild in the path only checks access). A pump counts on the day it started,\nonce it has ended. `stash_ml` is the milk stash at the end of the bucket,\nas on the stash page (never below zero).",
         "required": [
           "bucket",
           "sessions",
@@ -12062,7 +12068,7 @@
             "type": "array",
             "items": {
               "type": "object",
-              "description": "Pumping per bucket, for the whole household (pumps have no child, so the\nchild in the path only checks access). A pump counts on the day it started,\nonce it has ended. `stash_ml` is the milk stash at the end of the bucket:\npumps, breast-milk bottles and adjustments up to then.",
+              "description": "Pumping per bucket, for the whole household (pumps have no child, so the\nchild in the path only checks access). A pump counts on the day it started,\nonce it has ended. `stash_ml` is the milk stash at the end of the bucket,\nas on the stash page (never below zero).",
               "required": [
                 "bucket",
                 "sessions",
