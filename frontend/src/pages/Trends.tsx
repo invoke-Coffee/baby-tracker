@@ -102,6 +102,7 @@ export default function Trends() {
     'Breast milk': fromMl(r.breast_milk_ml, unit),
     Formula: fromMl(r.formula_ml, unit),
     'At the breast (min)': r.breast_minutes,
+    'Guide (2.5 oz/lb)': r.target_ml == null ? null : fromMl(r.target_ml, unit),
   }))
   const diaperRows = (diapers.data?.items ?? []).map((r) => ({ label: label(r.bucket), Wet: r.wet, Dirty: r.dirty }))
   const pumpItems = pumping.data?.items ?? []
@@ -121,6 +122,8 @@ export default function Trends() {
   const gaps = (intervals.data?.items ?? []).filter((r) => r.average_minutes != null)
   const gapAvg = average(gaps.map((r) => r.average_minutes!))
   const drunk = average((intake.data?.items ?? []).map((r) => r.breast_milk_ml + r.formula_ml))
+  const targets = (intake.data?.items ?? []).filter((r) => r.target_ml != null)
+  const target = targets.length ? average(targets.map((r) => r.target_ml!)) : null
   const pumpedAvg = average(pumpItems.map((r) => r.left_ml + r.right_ml + r.unsplit_ml))
   const sessionsAvg = average(pumpItems.map((r) => r.sessions))
   const stashNow = pumpItems.at(-1)?.stash_ml
@@ -191,7 +194,16 @@ export default function Trends() {
         </ComposedChart>
       </Chart>
 
-      <Chart title="Intake" summary={intake.data && `Bottles: ${volume(Math.round(drunk), unit)} drunk ${per} on average.`}>
+      <Chart
+        title="Intake"
+        summary={
+          intake.data &&
+          `Bottles: ${volume(Math.round(drunk), unit)} drunk ${per} on average.` +
+            (target == null
+              ? ' Add a weight on the Health page to see the feeding guide.'
+              : ` Guide: ${volume(Math.round(target), unit)} ${per} (2.5 oz per lb of weight, at most 32 oz a day; projected along the weight percentile after the last weigh-in).`)
+        }
+      >
         <ComposedChart data={intakeRows}>
           <CartesianGrid vertical={false} stroke="var(--line)" />
           <XAxis dataKey="label" {...AXIS} />
@@ -202,6 +214,7 @@ export default function Trends() {
           <Bar yAxisId="v" dataKey="Breast milk" stackId="i" fill="var(--chart-1)" isAnimationActive={false} />
           <Bar yAxisId="v" dataKey="Formula" stackId="i" fill="var(--chart-2)" isAnimationActive={false} radius={[4, 4, 0, 0]} />
           <Line yAxisId="m" dataKey="At the breast (min)" stroke="var(--chart-3)" strokeWidth={2} dot isAnimationActive={false} />
+          <Line yAxisId="v" dataKey="Guide (2.5 oz/lb)" stroke="var(--fg)" strokeOpacity={0.7} strokeWidth={2} strokeDasharray="6 4" dot={false} isAnimationActive={false} connectNulls />
         </ComposedChart>
       </Chart>
 

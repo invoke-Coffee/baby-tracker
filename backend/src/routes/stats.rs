@@ -17,6 +17,11 @@ use crate::{
             TemperaturePoint,
         },
     },
+    db::{
+        children::Child,
+        measurements::{Measurement, MeasurementType},
+    },
+    domain::growth::{Weighed, daily_target_ml, weight_on},
     error::{AppError, ErrorBody, invalid},
 };
 
@@ -153,13 +158,89 @@ metric!(
     FeedTime,
     "Each feed's local start time, for a time-of-day chart."
 );
-metric!(
-    intake,
-    "/api/v1/children/{id}/stats/intake",
-    "stats_intake",
-    Intake,
-    "Bottle millilitres drunk by milk type, and minutes at the breast."
-);
+/// Bottle millilitres drunk by milk type, minutes at the breast, and the
+/// feeding guide's target from the child's weight.
+#[utoipa::path(operation_id = "stats_intake", get, path = "/api/v1/children/{id}/stats/intake", params(("id" = Uuid, Path), StatsQuery),
+    security(("session" = [])), responses((status = 200, body = Series<Intake>), (status = 404, body = ErrorBody), (status = 422, body = ErrorBody)))]
+pub async fn intake(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Query(q): Query<StatsQuery>,
+) -> Result<Json<Series<Intake>>, AppError> {
+    let child = get_child(&state, id).await?;
+    let weights = db::measurements::all(&state.pool, id, Some(MeasurementType::WeightG)).await?;
+    series(
+        &state,
+        id,
+        q,
+        |pool, child_id, tz, from, to, bucket| async move {
+            let q = db::stats::Query {
+                child: child_id,
+                tz: &tz,
+                from: &from,
+                to: &to,
+                bucket,
+            };
+            let mut items = db::stats::intake(&pool, &q).await?;
+            let targets = targets(&child, &weights, &tz, &from, &to, bucket == "week");
+            for i in &mut items {
+                i.target_ml = targets.get(&i.bucket).map(|ml| ml.round() as i32);
+            }
+            Ok(items)
+        },
+    )
+    .await
+}
+
+/// The feeding guide's target per bucket (keyed like the buckets), summed
+/// over the bucket's days from birth on. Empty without a weight.
+fn targets(
+    child: &Child,
+    weights: &[Measurement],
+    tz: &str,
+    from: &str,
+    to: &str,
+    weeks: bool,
+) -> std::collections::HashMap<String, f64> {
+    let mut out = std::collections::HashMap::new();
+    let tz = jiff::tz::TimeZone::get(tz).unwrap_or(jiff::tz::TimeZone::UTC);
+    let day = |t: db::Ts| t.0.to_zoned_datetime(tz.clone()).date();
+    let born = day(child.born_at);
+    let age = |d: jiff::civil::Date| d.duration_since(born).as_hours() / 24;
+    let weighed: Vec<Weighed> = weights
+        .iter()
+        .map(|m| Weighed {
+            age_days: age(day(m.measured_at)),
+            kg: MeasurementType::WeightG.to_who(f64::from(m.value)),
+        })
+        .collect();
+    let (Ok(mut d), Ok(to)) = (
+        from.parse::<jiff::civil::Date>(),
+        to.parse::<jiff::civil::Date>(),
+    ) else {
+        return out;
+    };
+    while d <= to {
+        let a = age(d);
+        if a >= 0 {
+            let Some(kg) = weight_on(&weighed, a, child.sex, child.gestational_age_days) else {
+                return out;
+            };
+            let key = if weeks {
+                d.checked_sub(
+                    jiff::Span::new().days(i64::from(d.weekday().to_monday_zero_offset())),
+                )
+                .unwrap_or(d)
+            } else {
+                d
+            };
+            *out.entry(key.to_string()).or_insert(0.0) += daily_target_ml(kg);
+        }
+        let Ok(next) = d.tomorrow() else { break };
+        d = next;
+    }
+    out
+}
 metric!(
     diapers,
     "/api/v1/children/{id}/stats/diapers",

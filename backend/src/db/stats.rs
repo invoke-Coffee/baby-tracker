@@ -166,6 +166,11 @@ pub struct Intake {
     pub breast_milk_ml: i32,
     pub formula_ml: i32,
     pub breast_minutes: i32,
+    /// The feeding guide for the bucket (2.5 fl oz per lb a day, at most 32 fl oz),
+    /// from the weight each day: interpolated between weigh-ins, projected along
+    /// the WHO percentile after the last. `null` without a weight.
+    #[sqlx(skip)]
+    pub target_ml: Option<i32>,
 }
 
 pub async fn intake(db: impl PgExecutor<'_>, q: &Query<'_>) -> sqlx::Result<Vec<Intake>> {

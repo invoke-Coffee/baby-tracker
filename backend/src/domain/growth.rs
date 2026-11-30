@@ -178,9 +178,102 @@ pub const BAND_Z: [(u8, f64); 5] = [
     (97, 1.880_793_6),
 ];
 
+/// Feeding guide: 2.5 fl oz of milk or formula per pound of body weight a
+/// day, and at most 32 fl oz.
+pub const TARGET_ML_PER_KG: f64 = 2.5 * 29.573_529_562_5 / 0.453_592_37;
+pub const TARGET_MAX_ML: f64 = 32.0 * 29.573_529_562_5;
+
+/// The day's milk target for a weight in kg, in ml.
+pub fn daily_target_ml(kg: f64) -> f64 {
+    (kg * TARGET_ML_PER_KG).min(TARGET_MAX_ML)
+}
+
+/// A weigh-in: age in days and kg.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Weighed {
+    pub age_days: i64,
+    pub kg: f64,
+}
+
+/// The weight on a day of age. Between weigh-ins it's interpolated; before
+/// the first and after the last it follows that weigh-in's WHO percentile
+/// (by corrected age when it applies), or stays flat where the tables don't
+/// reach. `weights` is oldest first; a day with several keeps the last.
+pub fn weight_on(weights: &[Weighed], age: i64, sex: Sex, ga: Option<i32>) -> Option<f64> {
+    let mut days: Vec<Weighed> = Vec::with_capacity(weights.len());
+    for w in weights {
+        match days.last_mut() {
+            Some(d) if d.age_days == w.age_days => *d = *w,
+            _ => days.push(*w),
+        }
+    }
+    let along = |w: Weighed| {
+        let at = |a: i64| lms(Indicator::Weight, sex, reading_age(a, ga).0);
+        match (at(w.age_days), at(age)) {
+            (Some(from), Some(to)) => value_at(to, z_score(Indicator::Weight, from, w.kg)),
+            _ => w.kg,
+        }
+    };
+    let (first, last) = (*days.first()?, *days.last()?);
+    if age <= first.age_days {
+        return Some(if age == first.age_days {
+            first.kg
+        } else {
+            along(first)
+        });
+    }
+    if age >= last.age_days {
+        return Some(if age == last.age_days {
+            last.kg
+        } else {
+            along(last)
+        });
+    }
+    let after = days.iter().position(|w| w.age_days >= age)?;
+    let (a, b) = (days[after - 1], days[after]);
+    let t = (age - a.age_days) as f64 / (b.age_days - a.age_days) as f64;
+    Some(a.kg + (b.kg - a.kg) * t)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_daily_target_is_2_5_oz_per_lb_up_to_32_oz() {
+        // 10 lb: 25 fl oz.
+        let kg = 10.0 * 0.453_592_37;
+        assert!((daily_target_ml(kg) - 25.0 * 29.573_529_562_5).abs() < 0.01);
+        assert!((TARGET_ML_PER_KG - 163.0).abs() < 0.1);
+        assert!((daily_target_ml(20.0) - TARGET_MAX_ML).abs() < 1e-9);
+    }
+
+    #[test]
+    fn weights_are_interpolated_and_projected_along_the_percentile() {
+        let w = |age_days, kg| Weighed { age_days, kg };
+        let ws = [w(0, 3.3), w(10, 3.0), w(10, 3.4), w(30, 4.4)];
+        assert_eq!(weight_on(&[], 5, Sex::Female, None), None);
+        // A day with two weigh-ins keeps the last; between, a straight line.
+        assert_eq!(weight_on(&ws, 10, Sex::Female, None), Some(3.4));
+        assert!((weight_on(&ws, 20, Sex::Female, None).unwrap() - 3.9).abs() < 1e-9);
+        assert!((weight_on(&ws, 5, Sex::Female, None).unwrap() - 3.35).abs() < 1e-9);
+        // After the last: the same z-score at the later age.
+        let z = |age: i64, kg: f64| {
+            z_score(
+                Indicator::Weight,
+                lms(Indicator::Weight, Sex::Female, age).unwrap(),
+                kg,
+            )
+        };
+        let later = weight_on(&ws, 60, Sex::Female, None).unwrap();
+        assert!(later > 4.4);
+        assert!((z(60, later) - z(30, 4.4)).abs() < 1e-6);
+        // Preterm before term-equivalent age: the tables don't reach, so it stays flat.
+        assert_eq!(
+            weight_on(&[w(0, 2.0)], 7, Sex::Female, Some(224)),
+            Some(2.0)
+        );
+    }
 
     #[test]
     fn matches_the_published_percentile_tables() {
