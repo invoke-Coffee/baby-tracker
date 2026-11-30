@@ -11,4 +11,14 @@ ignore = [
     # dropped. Accepted by the owner on PR #13 (2026-11-25). Remove this when
     # crypto-glue moves to rsa 0.10.0.
     "RUSTSEC-2023-0071",
+    # RUSTSEC-2026-0620, curve25519-dalek 5.0.0 "Scalar Multiplication
+    # Arithmetic Bug in AVX-512 Backend". It comes in only through
+    # openidconnect → ed25519-dalek (verifying OIDC token signatures; OIDC is
+    # off in prod). The AVX-512 backend is compiled in only when the build
+    # targets avx512ifma + avx512vl; our builds use the default x86-64 target
+    # with no RUSTFLAGS, so the affected code isn't in the binary. The fix
+    # (5.1.0) was released 2026-11-29, under the two-week rule for new
+    # releases. Accepted by the owner (2026-11-29). Remove this and update to
+    # curve25519-dalek >= 5.1.0 on or after 2026-12-13.
+    "RUSTSEC-2026-0620",
 ]
