@@ -539,7 +539,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Bottle millilitres drunk by milk type, and minutes at the breast. */
+        /**
+         * Bottle millilitres drunk by milk type, minutes at the breast, and the
+         *     feeding guide's target from the child's weight.
+         */
         get: operations["stats_intake"];
         put?: never;
         post?: never;
@@ -2336,6 +2339,13 @@ export interface components {
             bucket: string;
             /** Format: int32 */
             formula_ml: number;
+            /**
+             * Format: int32
+             * @description The feeding guide for the bucket (2.5 fl oz per lb a day, at most 32 fl oz),
+             *     from the weight each day: interpolated between weigh-ins, projected along
+             *     the WHO percentile after the last. `null` without a weight.
+             */
+            target_ml?: number | null;
         };
         /** @enum {string} */
         Kind: "wet" | "dirty" | "both";
@@ -2988,6 +2998,13 @@ export interface components {
                 bucket: string;
                 /** Format: int32 */
                 formula_ml: number;
+                /**
+                 * Format: int32
+                 * @description The feeding guide for the bucket (2.5 fl oz per lb a day, at most 32 fl oz),
+                 *     from the weight each day: interpolated between weigh-ins, projected along
+                 *     the WHO percentile after the last. `null` without a weight.
+                 */
+                target_ml?: number | null;
             }[];
             time_zone: string;
             to: string;

@@ -546,3 +546,50 @@ async fn pumping_counts_sessions_and_amounts_and_tracks_the_stash() {
         ]
     );
 }
+
+#[tokio::test]
+async fn intake_has_a_target_from_the_weight() {
+    let Some(t) = setup().await else { return };
+    let (c, child) = with_child(&t).await;
+    // No weight yet: no target.
+    let items = stats(&t, &c, &child, "intake", WEEK).await;
+    assert!(items.iter().all(|i| i["target_ml"].is_null()), "{items:?}");
+
+    // Born Nov 1 (local). 3.3 kg that day, 3.5 kg on Nov 3.
+    for (at, g) in [
+        ("2026-11-01T05:00:00Z", 3300),
+        ("2026-11-03T17:00:00Z", 3500),
+    ] {
+        post(
+            &t,
+            &c,
+            "/api/v1/measurements",
+            json!({"child_id": child, "measured_at": at, "type": "weight_g", "value": g, "source": "home"}),
+        )
+        .await;
+    }
+    let items = stats(&t, &c, &child, "intake", WEEK).await;
+    let target: Vec<Value> = items.iter().map(|i| i["target_ml"].clone()).collect();
+    // Before birth: none. Then 2.5 fl oz per lb: 3.3 kg, 3.4 kg (between), 3.5 kg.
+    assert_eq!(
+        &target[..6],
+        [
+            Value::Null,
+            Value::Null,
+            Value::Null,
+            json!(538),
+            json!(554),
+            json!(570)
+        ]
+    );
+    // After the last weigh-in, projected along its percentile: a little more.
+    let nov4 = target[6].as_i64().unwrap();
+    assert!((571..600).contains(&nov4), "{nov4}");
+
+    // By week, the days add up (Nov 2 is a Monday).
+    let weeks = stats(&t, &c, &child, "intake", &format!("{WEEK}&bucket=week")).await;
+    assert_eq!(weeks[0]["target_ml"], json!(538));
+    // (Rounded once for the week, so within 1 ml of the rounded days.)
+    let week = weeks[1]["target_ml"].as_i64().unwrap();
+    assert!((week - (554 + 570 + nov4)).abs() <= 1, "{week}");
+}

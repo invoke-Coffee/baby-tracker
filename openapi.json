@@ -6,7 +6,7 @@
     "license": {
       "name": ""
     },
-    "version": "0.20.1"
+    "version": "0.21.0"
   },
   "paths": {
     "/api/v1/appointments": {
@@ -1963,7 +1963,7 @@
         "tags": [
           "stats"
         ],
-        "summary": "Bottle millilitres drunk by milk type, and minutes at the breast.",
+        "summary": "Bottle millilitres drunk by milk type, minutes at the breast, and the\nfeeding guide's target from the child's weight.",
         "operationId": "stats_intake",
         "parameters": [
           {
@@ -9709,6 +9709,14 @@
           "formula_ml": {
             "type": "integer",
             "format": "int32"
+          },
+          "target_ml": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "The feeding guide for the bucket (2.5 fl oz per lb a day, at most 32 fl oz),\nfrom the weight each day: interpolated between weigh-ins, projected along\nthe WHO percentile after the last. `null` without a weight."
           }
         }
       },
@@ -12035,6 +12043,14 @@
                 "formula_ml": {
                   "type": "integer",
                   "format": "int32"
+                },
+                "target_ml": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "format": "int32",
+                  "description": "The feeding guide for the bucket (2.5 fl oz per lb a day, at most 32 fl oz),\nfrom the weight each day: interpolated between weigh-ins, projected along\nthe WHO percentile after the last. `null` without a weight."
                 }
               }
             }
