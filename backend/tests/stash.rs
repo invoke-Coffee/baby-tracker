@@ -517,3 +517,63 @@ async fn the_stash_never_goes_below_zero() {
         .collect();
     assert_eq!(stash_by_day, [0, 80]);
 }
+
+#[tokio::test]
+async fn the_status_shows_the_last_pump_and_features_switch_off() {
+    let Some(t) = setup().await else { return };
+    let (c, kid) = with_child(&t).await;
+    let status = |c: String| {
+        let t = &t;
+        let kid = kid.clone();
+        async move {
+            call(t, &c, "GET", format!("/api/v1/children/{kid}/status"), None)
+                .await
+                .1
+        }
+    };
+    assert!(status(c.clone()).await["last_pump"].is_null());
+
+    // Settings saved before the switches existed read as all on.
+    let (_, s) = call(&t, &c, "GET", "/api/v1/settings", None).await;
+    for f in ["breastfeeding", "bottles", "pumping", "sleep", "diapers"] {
+        assert_eq!(s["features"][f], true, "{f}: {s}");
+    }
+
+    for (at, ml) in [("2026-11-02T06:00:00Z", 120), ("2026-11-02T09:00:00Z", 90)] {
+        let (s, v) = call(
+            &t,
+            &c,
+            "POST",
+            "/api/v1/pumps",
+            Some(json!({"started_at": at, "ended_at": at, "total_ml": ml})),
+        )
+        .await;
+        assert_eq!(s, 201, "{v}");
+    }
+    let st = status(c.clone()).await;
+    assert_eq!(st["last_pump"]["started_at"], "2026-11-02T09:00:00Z");
+    assert_eq!(st["last_pump"]["total_ml"], 90);
+    assert_eq!(st["milk_stash_ml"], 210);
+
+    // A pump started now is the latest, running.
+    let (s, _) = call(&t, &c, "POST", "/api/v1/pumps/start", Some(json!({}))).await;
+    assert_eq!(s, 201);
+    assert!(status(c.clone()).await["last_pump"]["ended_at"].is_null());
+
+    // Pumping off: no last pump, and no stash either.
+    let (s, v) = call(
+        &t,
+        &c,
+        "PATCH",
+        "/api/v1/settings",
+        Some(json!({"features": {"milk_stash": true, "medications": true, "milestones": true,
+            "breastfeeding": false, "bottles": true, "pumping": false, "sleep": false, "diapers": true}})),
+    )
+    .await;
+    assert_eq!(s, 200, "{v}");
+    assert_eq!(v["features"]["breastfeeding"], false);
+    assert_eq!(v["features"]["sleep"], false);
+    let st = status(c.clone()).await;
+    assert!(st["last_pump"].is_null(), "{st}");
+    assert!(st.get("milk_stash_ml").is_none(), "{st}");
+}

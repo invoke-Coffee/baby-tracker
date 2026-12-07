@@ -8,7 +8,7 @@ import { useActions } from '../actions'
 import { describeDiaper, type Kind } from '../diapers'
 import { bottleTotal } from '../bottle'
 import { describeEntry, doseAmount, entryNote, MEASURES, measureValue, sideLabel, type Entry, type Fmt, type MeasurementType, type Side } from '../records'
-import { useFmt } from '../settings'
+import { useFeatures, useFmt } from '../settings'
 import { useOutbox } from '../sync'
 import { clock, dayKey, dayLabel } from '../time'
 import { temperature, volume } from '../units'
@@ -77,6 +77,7 @@ export default function Timeline() {
   const queued = useOutbox().pending
   const [editing, setEditing] = useState<Entry | null>(null)
   const [pastSleep, setPastSleep] = useState(false)
+  const sleepOn = useFeatures().sleep
 
   if (!child) return <p className="center muted">No child yet.</p>
   const server = (pages.data?.pages ?? []).flatMap((p) => p.items)
@@ -97,7 +98,7 @@ export default function Timeline() {
     <main className="page">
       <div className="row-between">
         <h1>Timeline</h1>
-        <button onClick={() => setPastSleep(true)}>Add past sleep</button>
+        {sleepOn && <button onClick={() => setPastSleep(true)}>Add past sleep</button>}
       </div>
       {pages.isError && <p className="error">{describe(pages.error)}</p>}
       {rows.length === 0 && !pages.isPending && <p className="muted">Nothing logged yet.</p>}

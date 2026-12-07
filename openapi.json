@@ -6,7 +6,7 @@
     "license": {
       "name": ""
     },
-    "version": "0.21.0"
+    "version": "0.22.0"
   },
   "paths": {
     "/api/v1/appointments": {
@@ -9338,12 +9338,28 @@
       },
       "Features": {
         "type": "object",
+        "description": "What the household tracks. A switched-off feature hides its buttons,\ncards and charts; records already logged stay on the timeline.",
         "required": [
           "milk_stash",
           "medications",
-          "milestones"
+          "milestones",
+          "breastfeeding",
+          "bottles",
+          "pumping",
+          "sleep",
+          "diapers"
         ],
         "properties": {
+          "bottles": {
+            "type": "boolean"
+          },
+          "breastfeeding": {
+            "type": "boolean",
+            "description": "Missing means on: settings saved before these switches existed."
+          },
+          "diapers": {
+            "type": "boolean"
+          },
           "medications": {
             "type": "boolean"
           },
@@ -9351,6 +9367,12 @@
             "type": "boolean"
           },
           "milk_stash": {
+            "type": "boolean"
+          },
+          "pumping": {
+            "type": "boolean"
+          },
+          "sleep": {
             "type": "boolean"
           }
         }
@@ -12728,6 +12750,17 @@
               }
             ]
           },
+          "last_pump": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Pump",
+                "description": "The household's latest pump, running or finished; `null` when pumping\nis off or nobody has pumped yet."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "last_temperature": {
             "oneOf": [
               {
@@ -12751,7 +12784,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "The household's milk stash in ml; left out when the feature is off."
+            "description": "The household's milk stash in ml; left out when the stash or pumping is off."
           },
           "sleep": {
             "$ref": "#/components/schemas/SleepStatus"

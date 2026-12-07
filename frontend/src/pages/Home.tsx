@@ -9,7 +9,7 @@ import { MedsSheet } from '../components/MedsSheet'
 import { PumpSheet } from '../components/PumpSheet'
 import { StatusStrip } from '../components/StatusStrip'
 import { TimerBanner } from '../components/TimerBanner'
-import { useSettings, useTempUnit, useVolumeUnit } from '../settings'
+import { useFeatures, useTempUnit, useVolumeUnit } from '../settings'
 import { useTimers } from '../timers'
 import { useNames } from '../users'
 import { useOutbox } from '../sync'
@@ -21,7 +21,9 @@ export default function Home({ me }: { me: User }) {
   const { child, isPending } = useChild()
   const unit = useVolumeUnit()
   const temp = useTempUnit()
-  const medsOn = useSettings().data?.features.medications ?? true
+  const on = useFeatures()
+  const medsOn = on.medications
+  const feedsOn = on.breastfeeding || on.bottles
   const actions = useActions(child?.id, unit, temp)
   const names = useNames()
   const { status, timers } = useTimers(child?.id, me.id)
@@ -57,26 +59,35 @@ export default function Home({ me }: { me: User }) {
       <header className="home-head">
         <h1>{child.name}</h1>
       </header>
-      <StatusStrip childId={child.id} status={status.data} timers={timers} unit={unit} temp={temp} />
+      <StatusStrip childId={child.id} status={status.data} timers={timers} unit={unit} temp={temp} names={names} myId={me.id} />
       <TimerBanner timers={timers} actions={actions} names={names} onStopPump={(t) => openPumpStop(t.id)} />
       <div className="quick">
-        <button className="quick-btn" onClick={() => setSheet('feed')}>
-          <span aria-hidden>🍼</span>Feed
-        </button>
-        <button
-          className={sleeping ? 'quick-btn on' : 'quick-btn'}
-          onClick={() => (sleeping ? actions.stopSleep(sleeping.id) : actions.startSleep())}
-        >
-          <span aria-hidden>{sleeping ? '☀️' : '🌙'}</span>
-          {sleeping ? 'Woke up' : 'Sleep'}
-        </button>
-        <button className="quick-btn" onClick={() => setSheet('diaper')}>
-          <span aria-hidden>🧷</span>Diaper
-        </button>
-        <button className="quick-btn" onClick={() => (myPump ? openPumpStop(myPump.id) : setSheet('pump'))}>
-          <span aria-hidden>🥛</span>
-          {myPump ? 'Stop pump' : 'Pump'}
-        </button>
+        {feedsOn && (
+          <button className="quick-btn" onClick={() => setSheet('feed')}>
+            <span aria-hidden>🍼</span>Feed
+          </button>
+        )}
+        {/* A sleep or pump still running when its feature went off can still be stopped. */}
+        {(on.sleep || sleeping) && (
+          <button
+            className={sleeping ? 'quick-btn on' : 'quick-btn'}
+            onClick={() => (sleeping ? actions.stopSleep(sleeping.id) : actions.startSleep())}
+          >
+            <span aria-hidden>{sleeping ? '☀️' : '🌙'}</span>
+            {sleeping ? 'Woke up' : 'Sleep'}
+          </button>
+        )}
+        {on.diapers && (
+          <button className="quick-btn" onClick={() => setSheet('diaper')}>
+            <span aria-hidden>🧷</span>Diaper
+          </button>
+        )}
+        {(on.pumping || myPump) && (
+          <button className="quick-btn" onClick={() => (myPump ? openPumpStop(myPump.id) : setSheet('pump'))}>
+            <span aria-hidden>🥛</span>
+            {myPump ? 'Stop pump' : 'Pump'}
+          </button>
+        )}
         <button className="quick-btn wide" onClick={() => setSheet('meds')}>
           <span aria-hidden>{medsOn ? '💊' : '🌡️'}</span>
           {medsOn ? 'Meds & temperature' : 'Temperature'}
@@ -104,6 +115,8 @@ export default function Home({ me }: { me: User }) {
         last={last.bottle}
         initial={last.kind ?? 'breast'}
         unit={unit}
+        breast={on.breastfeeding}
+        bottle={on.bottles}
       />
       <PumpSheet
         open={sheet === 'pump'}

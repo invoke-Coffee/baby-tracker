@@ -10,6 +10,25 @@ export function useSettings() {
   return useQuery({ queryKey: ['settings'], queryFn: () => call(api.GET('/api/v1/settings')), staleTime: 60_000 })
 }
 
+export type Features = Settings['features']
+
+/** Everything on until settings load, so nothing flickers away on a cold start. */
+const ALL_ON: Features = {
+  breastfeeding: true,
+  bottles: true,
+  pumping: true,
+  sleep: true,
+  diapers: true,
+  medications: true,
+  milk_stash: true,
+  milestones: true,
+}
+
+/** What the household tracks. */
+export function useFeatures(): Features {
+  return useSettings().data?.features ?? ALL_ON
+}
+
 /** The household volume unit, `ml` until settings load. */
 export function useVolumeUnit() {
   return useSettings().data?.units.volume ?? 'ml'

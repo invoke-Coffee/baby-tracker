@@ -7,6 +7,7 @@ import { sideLabel, type Side, type Status } from '../records'
 import { useOutbox } from '../sync'
 import { clock, dayKey, since } from '../time'
 import type { Timer } from '../timers'
+import { useFeatures } from '../settings'
 import { temperature, volume, type TempUnit, type VolumeUnit } from '../units'
 
 
@@ -21,6 +22,13 @@ function newestQueued(pending: readonly Q[], pred: (q: Q) => boolean, time: stri
   return pending.filter(pred).sort((a, b) => String(b.body[time] ?? '').localeCompare(String(a.body[time] ?? '')))[0]
 }
 
+/** A pump's amount: the total, or left plus right; `null` when none was logged. */
+function pumpedMl(b: { total_ml?: unknown; left_ml?: unknown; right_ml?: unknown }): number | null {
+  if (b.total_ml != null) return Number(b.total_ml)
+  if (b.left_ml == null && b.right_ml == null) return null
+  return Number(b.left_ml ?? 0) + Number(b.right_ml ?? 0)
+}
+
 /** "Left side", or "L → R → L" when it changed sides. */
 function sideTrail(sides: Side[]): string {
   const runs = sides.filter((s, i) => s !== sides[i - 1])
@@ -33,14 +41,19 @@ export function StatusStrip({
   timers,
   unit,
   temp,
+  names,
+  myId,
 }: {
   childId: string
   status: Status | undefined
   timers: Timer[]
   unit: VolumeUnit
   temp: TempUnit
+  names?: Map<string, string>
+  myId?: string
 }) {
   const now = useNow()
+  const on = useFeatures()
   const pending = useOutbox().pending
   const mine = (q: Q) => q.body.child_id === childId
 
@@ -82,6 +95,18 @@ export function StatusStrip({
       ? { at: String(qDiaper.body.at), kind: qDiaper.body.kind as Kind, color: null, consistency: null, pending: true }
       : sd && { ...sd, pending: false }
 
+  // Last pump, the household's: a running one, else the newest logged (queued or not).
+  const pumpingNow = timers.find((t) => t.type === 'pump')
+  const qPump = newestQueued(pending, (q) => q.path === '/api/v1/pumps', 'started_at')
+  const sp = status?.last_pump
+  const queuedStop = sp && newestQueued(pending, (q) => q.path === `/api/v1/pumps/${sp.id}/stop`, 'ended_at')
+  const pump =
+    qPump && (!sp || String(qPump.body.started_at) > sp.started_at)
+      ? { at: String(qPump.body.started_at), ml: pumpedMl(qPump.body), by: myId, pending: true }
+      : sp && { at: sp.started_at, ml: pumpedMl(queuedStop ? queuedStop.body : sp), by: sp.pumped_by, pending: !!queuedStop }
+  // Name the pumper unless it's you.
+  const pumper = (id: string | null | undefined) => (id && id !== myId ? names?.get(id) : undefined)
+
   // Medicines: daily ones as done / not yet; others when given recently or waiting on a limit.
   const today = dayKey(new Date(now).toISOString())
   const meds = (status?.medications ?? []).map((m) => medView(m, pending, now, (iso) => dayKey(iso) === today))
@@ -98,44 +123,73 @@ export function StatusStrip({
 
   return (
     <section className="strip" aria-label="Status">
-      <div className="stat">
-        <span className="label">Last feed</span>
-        {feed ? (
-          <>
-            <strong>{ago(feed.at, now)}</strong>
-            <span className="muted small">
-              {feed.text}
-              {feed.pending && ' · waiting to send'}
-            </span>
-          </>
-        ) : (
-          <strong className="muted">{status ? 'None yet' : '…'}</strong>
-        )}
-      </div>
-      <div className="stat">
-        <span className="label">{sleeping ? 'Asleep' : 'Awake'}</span>
-        {sleeping ? (
-          <strong>{since(sleeping.started_at, now)}</strong>
-        ) : awakeSince ? (
-          <strong>{since(awakeSince, now)}</strong>
-        ) : (
-          <strong className="muted">{status ? 'No sleeps yet' : '…'}</strong>
-        )}
-      </div>
-      <div className="stat">
-        <span className="label">Last diaper</span>
-        {diaper ? (
-          <>
-            <strong>{ago(diaper.at, now)}</strong>
-            <span className="muted small">
-              {describeDiaper(diaper)}
-              {diaper.pending && ' · waiting to send'}
-            </span>
-          </>
-        ) : (
-          <strong className="muted">{status ? 'None yet' : '…'}</strong>
-        )}
-      </div>
+      {(on.breastfeeding || on.bottles) && (
+        <div className="stat">
+          <span className="label">Last feed</span>
+          {feed ? (
+            <>
+              <strong>{ago(feed.at, now)}</strong>
+              <span className="muted small">
+                {feed.text}
+                {feed.pending && ' · waiting to send'}
+              </span>
+            </>
+          ) : (
+            <strong className="muted">{status ? 'None yet' : '…'}</strong>
+          )}
+        </div>
+      )}
+      {(on.sleep || sleeping) && (
+        <div className="stat">
+          <span className="label">{sleeping ? 'Asleep' : 'Awake'}</span>
+          {sleeping ? (
+            <strong>{since(sleeping.started_at, now)}</strong>
+          ) : awakeSince ? (
+            <strong>{since(awakeSince, now)}</strong>
+          ) : (
+            <strong className="muted">{status ? 'No sleeps yet' : '…'}</strong>
+          )}
+        </div>
+      )}
+      {on.diapers && (
+        <div className="stat">
+          <span className="label">Last diaper</span>
+          {diaper ? (
+            <>
+              <strong>{ago(diaper.at, now)}</strong>
+              <span className="muted small">
+                {describeDiaper(diaper)}
+                {diaper.pending && ' · waiting to send'}
+              </span>
+            </>
+          ) : (
+            <strong className="muted">{status ? 'None yet' : '…'}</strong>
+          )}
+        </div>
+      )}
+      {on.pumping && (
+        <div className="stat">
+          <span className="label">{pumpingNow ? 'Pumping' : 'Last pumped'}</span>
+          {pumpingNow ? (
+            <>
+              <strong>{since(pumpingNow.started_at, now)}</strong>
+              <span className="muted small">
+                {pumper(pumpingNow.started_by) ? `${pumper(pumpingNow.started_by)} · ` : ''}started {clock(pumpingNow.started_at)}
+              </span>
+            </>
+          ) : pump ? (
+            <>
+              <strong>{ago(pump.at, now)}</strong>
+              <span className="muted small">
+                {[pump.ml == null ? 'No amount' : volume(pump.ml, unit), pumper(pump.by)].filter(Boolean).join(' · ')}
+                {pump.pending && ' · waiting to send'}
+              </span>
+            </>
+          ) : (
+            <strong className="muted">{status ? 'None yet' : '…'}</strong>
+          )}
+        </div>
+      )}
       {status?.milk_stash_ml != null && (
         <Link to="/stash" className="stat stat-link">
           <span className="label">Milk stash</span>

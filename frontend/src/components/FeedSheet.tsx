@@ -23,6 +23,8 @@ export function FeedSheet({
   last,
   unit,
   initial = 'breast',
+  breast = true,
+  bottle = true,
 }: {
   open: boolean
   onClose: () => void
@@ -37,10 +39,16 @@ export function FeedSheet({
   unit: VolumeUnit
   /** The tab it opens on: the kind of the child's last feed. */
   initial?: Mode
+  /** Which kinds the household tracks; a running breast feed shows either way. */
+  breast?: boolean
+  bottle?: boolean
 }) {
   // Until a tab is picked, follow `initial`, which arrives with the status.
   const [picked, setMode] = useState<Mode | null>(null)
-  const mode = picked ?? initial
+  const tabs = (['breast', 'bottle'] as const).filter((m) => (m === 'breast' ? breast || !!running : bottle))
+  const wanted = picked ?? initial
+  // A switched-off kind falls back to the other tab.
+  const mode: Mode = wanted === 'past' ? (breast ? 'past' : (tabs[0] ?? 'bottle')) : tabs.includes(wanted) ? wanted : (tabs[0] ?? 'bottle')
   const [startedAt, setStartedAt] = useState<string | undefined>()
   const close = () => {
     setMode(null)
@@ -49,13 +57,15 @@ export function FeedSheet({
   }
   return (
     <Sheet open={open} onClose={close} title="Feed">
-      <div className="segmented" role="tablist" aria-label="Feed type">
-        {(['breast', 'bottle'] as const).map((m) => (
-          <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>
-            {m === 'breast' ? 'Breast' : 'Bottle'}
-          </button>
-        ))}
-      </div>
+      {tabs.length > 1 && (
+        <div className="segmented" role="tablist" aria-label="Feed type">
+          {tabs.map((m) => (
+            <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>
+              {m === 'breast' ? 'Breast' : 'Bottle'}
+            </button>
+          ))}
+        </div>
+      )}
       {mode === 'breast' && running && (
         <div className="stack">
           <p>
