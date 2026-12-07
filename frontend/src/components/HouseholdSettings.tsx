@@ -3,6 +3,17 @@ import { useState } from 'react'
 import { describe, send, type User } from '../api'
 import { useSettings, type Settings } from '../settings'
 
+const FEATURES: [keyof Settings['features'], string][] = [
+  ['breastfeeding', 'Breastfeeding (timed feeds at the breast)'],
+  ['bottles', 'Bottles (breast milk and formula)'],
+  ['pumping', 'Pumping (the Pump button, last pump and pumping charts)'],
+  ['milk_stash', 'Milk stash (pumped milk minus breast-milk bottles; needs pumping)'],
+  ['sleep', 'Sleep (naps and night sleep)'],
+  ['diapers', 'Diapers'],
+  ['medications', 'Medicines (the Meds quick-log and doses on the status strip)'],
+  ['milestones', 'Milestones (CDC checklists on the Health tab)'],
+]
+
 const ZONES: string[] = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.('timeZone') ?? []
 
 /** Household settings: everyone sees them, admins change them. */
@@ -104,33 +115,21 @@ function Form({ settings, admin }: { settings: Settings; admin: boolean }) {
             <option value="f">°F</option>
           </select>
         </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            disabled={!admin}
-            checked={f.features.medications}
-            onChange={(e) => set('features', { ...f.features, medications: e.target.checked })}
-          />
-          Medicines (the Meds quick-log and doses on the status strip)
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            disabled={!admin}
-            checked={f.features.milk_stash}
-            onChange={(e) => set('features', { ...f.features, milk_stash: e.target.checked })}
-          />
-          Milk stash (pumped milk minus breast-milk bottles)
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            disabled={!admin}
-            checked={f.features.milestones}
-            onChange={(e) => set('features', { ...f.features, milestones: e.target.checked })}
-          />
-          Milestones (CDC checklists on the Health tab)
-        </label>
+        <fieldset className="stack">
+          <legend>What you track</legend>
+          <p className="muted small">Switching one off hides its buttons, cards and charts. Anything already logged stays on the timeline.</p>
+          {FEATURES.map(([k, label]) => (
+            <label key={k} className="check">
+              <input
+                type="checkbox"
+                disabled={!admin || (k === 'milk_stash' && !f.features.pumping)}
+                checked={f.features[k] && (k !== 'milk_stash' || f.features.pumping)}
+                onChange={(e) => set('features', { ...f.features, [k]: e.target.checked })}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
         <label>
           Suggested side for the next feed
           <select

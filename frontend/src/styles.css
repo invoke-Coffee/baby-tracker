@@ -66,6 +66,7 @@ label, .field { display: grid; gap: 4px; font-size: 0.95rem; }
 .datetime { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .chips .datetime { flex-basis: 100%; }
 label.check { display: flex; align-items: center; gap: 8px; }
+label.check input { flex: none; }
 input:not([type='checkbox']),
 select {
   font: inherit;

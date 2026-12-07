@@ -2206,10 +2206,20 @@ export interface components {
             details: Record<string, never>;
             message: string;
         };
+        /**
+         * @description What the household tracks. A switched-off feature hides its buttons,
+         *     cards and charts; records already logged stay on the timeline.
+         */
         Features: {
+            bottles: boolean;
+            /** @description Missing means on: settings saved before these switches existed. */
+            breastfeeding: boolean;
+            diapers: boolean;
             medications: boolean;
             milestones: boolean;
             milk_stash: boolean;
+            pumping: boolean;
+            sleep: boolean;
         };
         /**
          * @description A breast feed has `segments` and no bottle fields. A bottle has
@@ -3200,12 +3210,13 @@ export interface components {
             last_bottle?: components["schemas"]["Feed"] | null;
             last_diaper?: components["schemas"]["Diaper"] | null;
             last_feed?: components["schemas"]["Feed"] | null;
+            last_pump?: components["schemas"]["Pump"] | null;
             last_temperature?: components["schemas"]["Temperature"] | null;
             /** @description The child's current medicines (empty when the feature is off). */
             medications: components["schemas"]["MedStatus"][];
             /**
              * Format: int64
-             * @description The household's milk stash in ml; left out when the feature is off.
+             * @description The household's milk stash in ml; left out when the stash or pumping is off.
              */
             milk_stash_ml?: number | null;
             sleep: components["schemas"]["SleepStatus"];

@@ -94,6 +94,16 @@ pub async fn running(db: impl PgExecutor<'_>) -> sqlx::Result<Vec<Pump>> {
     .await
 }
 
+/// The household's most recent pump, running or not.
+pub async fn latest(db: impl PgExecutor<'_>) -> sqlx::Result<Option<Pump>> {
+    sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {} FROM pumps WHERE deleted_at IS NULL ORDER BY started_at DESC, id DESC LIMIT 1",
+        Pump::COLS
+    )))
+    .fetch_optional(db)
+    .await
+}
+
 pub async fn running_for(db: impl PgExecutor<'_>, user: Uuid) -> sqlx::Result<Option<Pump>> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT {} FROM pumps WHERE pumped_by = $1 AND ended_at IS NULL AND deleted_at IS NULL",

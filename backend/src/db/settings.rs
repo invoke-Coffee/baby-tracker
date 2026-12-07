@@ -50,11 +50,33 @@ pub struct TimerLimits {
     pub night: i32,
 }
 
+/// What the household tracks. A switched-off feature hides its buttons,
+/// cards and charts; records already logged stay on the timeline.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 pub struct Features {
     pub milk_stash: bool,
     pub medications: bool,
     pub milestones: bool,
+    /// Missing means on: settings saved before these switches existed.
+    #[serde(default = "on")]
+    #[schema(required = true)]
+    pub breastfeeding: bool,
+    #[serde(default = "on")]
+    #[schema(required = true)]
+    pub bottles: bool,
+    #[serde(default = "on")]
+    #[schema(required = true)]
+    pub pumping: bool,
+    #[serde(default = "on")]
+    #[schema(required = true)]
+    pub sleep: bool,
+    #[serde(default = "on")]
+    #[schema(required = true)]
+    pub diapers: bool,
+}
+
+fn on() -> bool {
+    true
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, FromRow, utoipa::ToSchema)]
