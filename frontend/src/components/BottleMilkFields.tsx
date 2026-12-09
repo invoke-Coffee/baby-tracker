@@ -40,25 +40,33 @@ export function BottleMilkFields({ value, onChange, unit, name, presets = [] }: 
       </fieldset>
       {mixed ? (
         <>
+          <Presets label="Recent breast milk amounts" name={`${name}-preset-breast`} presets={presets} value={value.breast} unit={unit} onPick={(breast) => set({ breast })} />
           <Volume label="Breast milk" ml={value.breast} unit={unit} onChange={(breast) => set({ breast })} />
+          <Presets label="Recent formula amounts" name={`${name}-preset-formula`} presets={presets} value={value.formula} unit={unit} onPick={(formula) => set({ formula })} />
           <Volume label="Formula" ml={value.formula} unit={unit} onChange={(formula) => set({ formula })} />
           <p className="muted small">Prepared in all: {volume((value.breast ?? 0) + (value.formula ?? 0), unit)}</p>
         </>
       ) : (
         <>
-          {presets.length > 0 && (
-            <fieldset className="chips" aria-label="Recent amounts">
-              {presets.map((p) => (
-                <label key={p} className={value.amount === p ? 'chip on' : 'chip'}>
-                  <input type="radio" name={`${name}-preset`} checked={value.amount === p} onChange={() => set({ amount: p })} />
-                  {volume(p, unit)}
-                </label>
-              ))}
-            </fieldset>
-          )}
+          <Presets label="Recent amounts" name={`${name}-preset`} presets={presets} value={value.amount} unit={unit} onPick={(amount) => set({ amount })} />
           <Volume label="Amount prepared" ml={value.amount} unit={unit} onChange={(amount) => set({ amount })} required />
         </>
       )}
     </>
+  )
+}
+
+/** Quick picks: the amounts of recent bottles. */
+function Presets({ label, name, presets, value, unit, onPick }: { label: string; name: string; presets: number[]; value: number | null; unit: VolumeUnit; onPick: (ml: number) => void }) {
+  if (!presets.length) return null
+  return (
+    <fieldset className="chips" aria-label={label}>
+      {presets.map((p) => (
+        <label key={p} className={value === p ? 'chip on' : 'chip'}>
+          <input type="radio" name={name} checked={value === p} onChange={() => onPick(p)} />
+          {volume(p, unit)}
+        </label>
+      ))}
+    </fieldset>
   )
 }

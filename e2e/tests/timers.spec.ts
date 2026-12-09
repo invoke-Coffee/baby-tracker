@@ -64,6 +64,13 @@ test('a bottle can hold breast milk and formula together', async ({ browser }) =
   await page.getByRole('button', { name: 'Feed' }).click()
   await page.getByRole('tab', { name: 'Bottle' }).click()
   await page.getByRole('group', { name: 'Milk' }).getByText('Both', { exact: true }).click()
+  // Each part has the quick picks too.
+  for (const [group, field] of [['Recent breast milk amounts', 'Breast milk (ml)'], ['Recent formula amounts', 'Formula (ml)']]) {
+    const chip = page.getByRole('group', { name: group }).locator('label').first()
+    const ml = (await chip.textContent())!.replace(' ml', '')
+    await chip.click()
+    await expect(page.getByLabel(field)).toHaveValue(ml)
+  }
   await page.getByLabel('Breast milk (ml)').fill('60')
   await page.getByLabel('Formula (ml)').fill('30')
   await expect(page.getByText('Prepared in all: 90 ml')).toBeVisible()
