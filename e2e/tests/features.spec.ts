@@ -48,6 +48,7 @@ test('switching features off in Settings hides their buttons, cards and charts',
   await track.getByLabel(/^Sleep/).uncheck()
   await track.getByLabel(/^Breastfeeding/).uncheck()
   await page.getByRole('button', { name: 'Save household settings' }).click()
+  await expect(page.getByText('Saved.')).toBeVisible()
   await expect
     .poll(async () => (await (await request.get('/api/v1/settings')).json()).features)
     .toMatchObject({ pumping: false, sleep: false, breastfeeding: false, bottles: true, diapers: true })

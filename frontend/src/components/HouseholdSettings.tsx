@@ -19,14 +19,16 @@ const ZONES: string[] = (Intl as unknown as { supportedValuesOf?: (k: string) =>
 /** Household settings: everyone sees them, admins change them. */
 export function HouseholdSettings({ me }: { me: User }) {
   const s = useSettings()
+  // Here, not in the form: the form remounts when the saved settings come back,
+  // and "Saved." has to outlive that.
+  const save = useSave()
   if (!s.data) return null
-  return <Form key={s.data.updated_at} settings={s.data} admin={me.is_admin} />
+  return <Form key={s.data.updated_at} settings={s.data} admin={me.is_admin} save={save} />
 }
 
-function Form({ settings, admin }: { settings: Settings; admin: boolean }) {
+function useSave() {
   const qc = useQueryClient()
-  const [f, setF] = useState(settings)
-  const save = useMutation({
+  return useMutation({
     mutationFn: (body: Partial<Settings>) => send<Settings>('PATCH', '/api/v1/settings', body),
     onSuccess: (s) => {
       qc.setQueryData(['settings'], s)
@@ -35,7 +37,14 @@ function Form({ settings, admin }: { settings: Settings; admin: boolean }) {
       qc.invalidateQueries({ queryKey: ['stats'] })
     },
   })
-  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setF({ ...f, [k]: v })
+}
+
+function Form({ settings, admin, save }: { settings: Settings; admin: boolean; save: ReturnType<typeof useSave> }) {
+  const [f, setF] = useState(settings)
+  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => {
+    save.reset()
+    setF({ ...f, [k]: v })
+  }
   const lim = (k: keyof Settings['timer_limits_minutes'], label: string) => (
     <label>
       {label} (minutes)
