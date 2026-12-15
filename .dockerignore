@@ -4,3 +4,4 @@
 frontend/dist
 *.md
 !data/**
+docs

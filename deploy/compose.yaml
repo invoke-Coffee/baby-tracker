@@ -1,0 +1,56 @@
+# Baby Tracker with Docker Compose. Copy .env.example to .env, fill it in, then:
+#   docker compose up -d --build
+name: baby-tracker
+services:
+  db:
+    image: postgres:17.12-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: baby
+      POSTGRES_USER: baby_owner
+      POSTGRES_PASSWORD: ${MIGRATION_DB_PASSWORD:?}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?}   # read by initdb/01-roles.sh on first start
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U baby_owner -d baby"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [db]
+
+  app:
+    build: ..
+    image: baby-tracker:local
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://baby_app:${APP_DB_PASSWORD:?}@db/baby
+      MIGRATION_DATABASE_URL: postgres://baby_owner:${MIGRATION_DB_PASSWORD:?}@db/baby
+      APP_ORIGIN: ${APP_ORIGIN:?}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}   # first start only; can be removed after
+    ports: ["${PORT:-8080}:8080"]
+    volumes:
+      - uploads:/data/uploads
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "/app/baby-tracker", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks: [db, default]
+
+volumes:
+  pgdata:
+  uploads:
+
+networks:
+  db:
+    internal: true

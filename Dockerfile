@@ -37,7 +37,8 @@ FROM debian:trixie-20261104-slim AS runtime
 # come with each new Debian base image.
 RUN apt-get update && apt-get install -y --no-install-recommends libheif1 libheif-plugin-libde265 \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd --system --uid 10001 --no-create-home app
+    && useradd --system --uid 10001 --no-create-home app \
+    && mkdir -p /data/uploads && chown 10001 /data/uploads
 WORKDIR /app
 COPY --from=server /src/backend/target/release/baby-tracker /app/baby-tracker
 COPY --from=web /web/dist /app/web
