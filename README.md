@@ -25,7 +25,7 @@ You need Docker with the Compose plugin, and a reverse proxy that serves HTTPS (
 Traefik, nginx…): sign-in cookies, passkeys and installing on a phone all need HTTPS.
 
 ```sh
-git clone <this repository> baby-tracker
+git clone https://github.com/OWNER/baby-tracker.git
 cd baby-tracker/deploy
 cp .env.example .env
 ```
@@ -34,22 +34,26 @@ Edit `.env`:
 
 | Variable | Set it to |
 | --- | --- |
+| `VERSION` | `latest`, or a release such as `0.23.0`. |
 | `APP_ORIGIN` | The exact URL people open, e.g. `https://baby.example.com`. Changes from any other origin are refused. |
 | `PORT` | The host port to publish (default `8080`). Point your proxy at it. |
 | `TRUSTED_PROXIES` | Your proxy's IP or CIDR, so logs and rate limits see real client IPs. |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | The first admin account. |
 | `MIGRATION_DB_PASSWORD`, `APP_DB_PASSWORD` | Two different random passwords, e.g. from `openssl rand -hex 24`. |
 
-Then build and start it:
+Then start it:
 
 ```sh
-docker compose up -d --build
+docker compose up -d
 docker compose logs -f app   # wait for "listening"
 ```
 
 The database is in the `pgdata` volume and uploaded documents are in `uploads`; back up
-both. To update, run `git pull` and `docker compose up -d --build` again. Database
-migrations run on startup.
+both. To update, run `docker compose pull` and `docker compose up -d` again (or set
+`VERSION` to a release to stay on it). Database migrations run on startup.
+
+To build the image from source instead of pulling it, run
+`docker compose -f compose.yaml -f compose.build.yaml up -d --build`.
 
 To try it without a proxy, set `APP_ORIGIN=http://localhost:8080` and open that URL on
 the same machine.
@@ -90,6 +94,14 @@ with your provider. `OIDC_DISPLAY_NAME`, `OIDC_ADMIN_GROUP`, `OIDC_AUTO_CREATE_U
 
 ## Development
 
-Rust (axum, sqlx) serves a React PWA on Postgres 17. `just db` starts a local database,
-`just dev` the server and `just web` the frontend; `just lint test` runs the checks. The
-design is in `docs/design.md`.
+Rust (axum, sqlx) serves a React PWA on Postgres 17. `just who` downloads the WHO growth
+tables, `just db` starts a local database, `just dev` the server and `just web` the
+frontend; `just lint test` runs the checks. The design is in `docs/design.md`.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The growth charts use the WHO Child Growth
+Standards, © World Health Organization, under
+[CC BY-NC-SA 3.0 IGO](https://creativecommons.org/licenses/by-nc-sa/3.0/igo/)
+(non-commercial use, with attribution). They're downloaded at build time and embedded in
+the server and the published images; see [data/who](data/who/README.md).

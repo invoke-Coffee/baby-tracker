@@ -1,0 +1,5 @@
+# Builds the app image from this checkout instead of pulling it. See compose.yaml.
+services:
+  app:
+    build: ..
+    image: baby-tracker:local

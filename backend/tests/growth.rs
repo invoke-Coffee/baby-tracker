@@ -207,12 +207,14 @@ async fn corrected_age_for_a_baby_born_early() {
 }
 
 fn who_median(sex: &str, age: usize) -> f64 {
-    let csv = include_str!("../../data/who/weight_for_age.csv");
-    let f: Vec<&str> = csv
+    let tsv = include_str!("../../data/who/weianthro.txt");
+    let code = if sex == "male" { 1 } else { 2 };
+    let f: Vec<&str> = tsv
         .lines()
-        .find(|l| l.starts_with(&format!("{sex},{age},")))
+        .find(|l| l.starts_with(&format!("{code}\t{age}\t")))
         .unwrap()
-        .split(',')
+        .trim()
+        .split('\t')
         .collect();
     f[3].parse().unwrap()
 }

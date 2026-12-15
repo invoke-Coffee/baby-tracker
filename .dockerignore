@@ -5,3 +5,4 @@ frontend/dist
 *.md
 !data/**
 docs
+data/who/*.txt
