@@ -18,14 +18,15 @@ jobs:
           POSTGRES_USER: baby_owner
           POSTGRES_PASSWORD: ci
     env:
-      SERVER: ${{ github.server_url }}
+      # The public clone URL; github.server_url is the runner's internal address.
+      REPO_URL: ${{ github.event.repository.clone_url }}
       CI: "true"
       TEST_DATABASE_URL: postgres://baby_owner:ci@postgres:5432/baby
       CARGO_TERM_COLOR: always
     steps:
       - name: Check out
         run: |
-          git clone -q "https://x:${{ secrets.GITHUB_TOKEN }}@${SERVER#*://}/${{ github.repository }}.git" .
+          git clone -q "https://x:${{ secrets.GITHUB_TOKEN }}@${REPO_URL#*://}" .
           git checkout -q "${{ github.sha }}"
       - name: WHO growth tables
         run: sh data/who/fetch.sh
@@ -53,11 +54,12 @@ jobs:
     container:
       image: node:24.22.3-trixie
     env:
-      SERVER: ${{ github.server_url }}
+      # The public clone URL; github.server_url is the runner's internal address.
+      REPO_URL: ${{ github.event.repository.clone_url }}
     steps:
       - name: Check out
         run: |
-          git clone -q "https://x:${{ secrets.GITHUB_TOKEN }}@${SERVER#*://}/${{ github.repository }}.git" .
+          git clone -q "https://x:${{ secrets.GITHUB_TOKEN }}@${REPO_URL#*://}" .
           git checkout -q "${{ github.sha }}"
       - name: Install
         working-directory: frontend
