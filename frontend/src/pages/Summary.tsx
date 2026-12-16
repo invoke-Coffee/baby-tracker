@@ -1,3 +1,4 @@
+import { dosesByAmount } from '../summary'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -11,15 +12,9 @@ const HOURS = [24, 48, 72] as const
 const t = (iso: string) => new Date(iso).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 const hm = (mins: number) => (mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, '0')} min`)
 
-type Dose = Summary['doses'][number]
 type Temp = Summary['temperatures'][number]
 
 /** Doses grouped by medicine, in the order first given: one line each keeps the page to one sheet. */
-function byMedicine(doses: Dose[]): [string, Dose[]][] {
-  const m = new Map<string, Dose[]>()
-  for (const d of doses) m.set(d.medication, [...(m.get(d.medication) ?? []), d])
-  return [...m]
-}
 
 const hottest = (ts: Temp[]) => ts.reduce((a, b) => (b.temp_cc > a.temp_cc ? b : a))
 
@@ -121,9 +116,9 @@ export default function SummaryPage() {
                 <p>None given.</p>
               ) : (
                 <ul>
-                  {byMedicine(s.doses).map(([name, ds]) => (
+                  {dosesByAmount(s.doses).map(([name, amounts]) => (
                     <li key={name}>
-                      {name} {ds[0].dose} {ds[0].dose_unit} × {ds.length}: {ds.map((d) => t(d.given_at)).join(', ')}
+                      {name}: {amounts.map(([amount, times]) => `${amount} × ${times.length} (${times.map(t).join(', ')})`).join('; ')}
                     </li>
                   ))}
                 </ul>

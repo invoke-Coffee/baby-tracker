@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ApiError, describe, send } from '../api'
-import { bottleMilk, bottleParts } from '../bottle'
+import { bottleError, bottleMilk, bottleParts } from '../bottle'
 import { BottleMilkFields } from './BottleMilkFields'
 import { DiaperForm, type DiaperFields } from './DiaperSheet'
 import type { Diaper } from '../diapers'
-import { basePath, MEASURES, sideMinutes, type Appointment, type Dose, type Entry, type Feed, type Fmt, type Measurement, type Pump, type Sleep, type Temperature, type Bath, type TestResult, type Document } from '../records'
+import { basePath, describeEntry, MEASURES, sideMinutes, type Appointment, type Dose, type Entry, type Feed, type Fmt, type Measurement, type Pump, type Sleep, type Temperature, type Bath, type TestResult, type Document } from '../records'
 import { invalidateRecords } from '../sync'
 import { useToast } from '../toast-context'
 import type { VolumeUnit } from '../units'
@@ -18,8 +18,8 @@ import { AppointmentForm, TestResultForm } from './VisitForms'
 import { DocumentEditForm } from './Documents'
 import { Sheet } from './Sheet'
 
-const TITLE = { diaper: 'Edit diaper', feed: 'Edit feed', sleep: 'Edit sleep', pump: 'Edit pump', dose: 'Edit dose', temperature: 'Edit temperature', bath: 'Edit bath', measurement: 'Edit measurement', appointment: 'Edit visit', test_result: 'Edit test result', document: 'Edit document' } as const
-const NAME = { diaper: 'Diaper', feed: 'Feed', sleep: 'Sleep', pump: 'Pump', dose: 'Dose', temperature: 'Temperature', bath: 'Bath', measurement: 'Measurement', appointment: 'Visit', test_result: 'Test result', document: 'Document' } as const
+const TITLE = { stash_adjustment: 'Milk stash change', diaper: 'Edit diaper', feed: 'Edit feed', sleep: 'Edit sleep', pump: 'Edit pump', dose: 'Edit dose', temperature: 'Edit temperature', bath: 'Edit bath', measurement: 'Edit measurement', appointment: 'Edit visit', test_result: 'Edit test result', document: 'Edit document' } as const
+const NAME = { stash_adjustment: 'Stash change', diaper: 'Diaper', feed: 'Feed', sleep: 'Sleep', pump: 'Pump', dose: 'Dose', temperature: 'Temperature', bath: 'Bath', measurement: 'Measurement', appointment: 'Visit', test_result: 'Test result', document: 'Document' } as const
 
 /** Edit or delete any timeline entry, with conflict handling and undo. */
 export function EditRecord({ entry, onClose, fmt }: { entry: Entry; onClose: () => void; fmt: Fmt }) {
@@ -49,7 +49,15 @@ export function EditRecord({ entry, onClose, fmt }: { entry: Entry; onClose: () 
       done()
       toast({
         message: `${NAME[entry.type]} deleted`,
-        actions: [{ label: 'Undo', run: () => void send('POST', `${base}/restore`).then(() => invalidateRecords(qc)) }],
+        actions: [
+          {
+            label: 'Undo',
+            run: () =>
+              void send('POST', `${base}/restore`)
+                .then(() => invalidateRecords(qc))
+                .catch((e: unknown) => toast({ message: `Couldn’t undo: ${describe(e)}` })),
+          },
+        ],
       })
     },
   })
@@ -58,6 +66,7 @@ export function EditRecord({ entry, onClose, fmt }: { entry: Entry; onClose: () 
     <Sheet open onClose={onClose} title={TITLE[entry.type]}>
       {conflict && <p className="notice">Someone changed this on another phone. This is the latest version; edit it again if needed.</p>}
       <div key={current.updated_at}>
+        {entry.type === 'stash_adjustment' && <p>{describeEntry(entry, fmt)}</p>}
         {entry.type === 'diaper' && (
           <DiaperForm
             initial={{ ...(current as Diaper), note: (current as Diaper).note ?? '' }}
@@ -87,7 +96,15 @@ export function EditRecord({ entry, onClose, fmt }: { entry: Entry; onClose: () 
             initial={current as TestResult}
             submitLabel="Save changes"
             busy={busy}
-            onSubmit={(f) => save.mutate({ taken_at: f.taken_at, method: f.method, note: f.note, values: f.values })}
+            onSubmit={(f) => {
+              // Unchanged method and values aren't sent: the test type may have
+              // changed since, and the server would check them again.
+              const r = current as TestResult
+              const c: Record<string, unknown> = { taken_at: f.taken_at, note: f.note }
+              if (f.method !== (r.method ?? null)) c.method = f.method
+              if (f.values) c.values = f.values
+              save.mutate(c)
+            }}
           />
         )}
         {entry.type === 'dose' && <DoseForm dose={current as Dose} fmt={fmt} busy={busy} onSave={save.mutate} />}
@@ -135,10 +152,10 @@ function FeedForm({ feed, unit, busy, onSave }: { feed: Feed; unit: VolumeUnit; 
   const [milk, setMilk] = useState(() => bottleMilk(feed))
   const [leftover, setLeftover] = useState<number | null>(feed.leftover_ml ?? null)
   const parts = bottleParts(milk)
-  const amount = parts ? parts.breast_milk_ml + parts.formula_ml : null
   const [note, setNote] = useState(feed.note ?? '')
   const bottle = feed.kind === 'bottle'
-  const bad = (!!end && end < start) || (bottle && (!amount || (leftover != null && leftover > amount)))
+  const problem = bottle ? (parts ? bottleError(parts, leftover) : 'Give an amount.') : null
+  const bad = (!!end && end < start) || problem != null
   const m = sideMinutes(feed.segments)
   return (
     <form
@@ -158,7 +175,7 @@ function FeedForm({ feed, unit, busy, onSave }: { feed: Feed; unit: VolumeUnit; 
           <When label="When" value={start} onChange={setStart} />
           <BottleMilkFields value={milk} onChange={setMilk} unit={unit} name="edit-milk" />
           <Volume label="Left over" ml={leftover} unit={unit} onChange={setLeftover} />
-          {leftover != null && amount != null && leftover > amount && <p className="error">Left over can’t be more than was prepared.</p>}
+          {problem && <p className="error">{problem}</p>}
         </>
       ) : (
         <>

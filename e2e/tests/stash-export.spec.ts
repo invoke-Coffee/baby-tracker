@@ -50,7 +50,10 @@ test('the milk stash: pumped milk adds, throwing out and correcting adjust it', 
   await ctx.close()
 })
 
-test('export downloads a zip of CSV files and a JSON file', async ({ browser }) => {
+test('export downloads a zip of CSV files and a JSON file', async ({ browser, request, baseURL }) => {
+  // Its own diaper, so the test doesn't depend on another having run first.
+  const res = await request.post('/api/v1/diapers', { headers: origin(baseURL!), data: { child_id: childId, kind: 'wet' } })
+  expect(res.status()).toBe(201)
   const { ctx, page } = await signedIn(browser)
   await page.getByRole('link', { name: 'Settings' }).click()
   const card = page.locator('#export')
@@ -100,7 +103,7 @@ test('the visit summary prints on one page, even for a busy, sick 72 hours', asy
   await page.route(`**/api/v1/children/${childId}/summary?hours=72`, (r) => r.fulfill({ json: heavy }))
   await page.getByText('24 hours').click()
   await page.getByText('72 hours').click()
-  await expect(page.getByText('Acetaminophen (infant) 2.5 ml × 18')).toBeVisible()
+  await expect(page.getByText(/Acetaminophen \(infant\): 2\.5 ml × 18 \(/)).toBeVisible()
   for (const format of ['Letter', 'A4']) {
     const pdf = (await page.pdf({ format })).toString('latin1')
     const pages = pdf.match(/\/Type\s*\/Page(?!s)/g) ?? []

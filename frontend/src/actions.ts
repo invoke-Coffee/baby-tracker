@@ -5,6 +5,7 @@ import type { DiaperFields } from './components/DiaperSheet'
 import { describeDiaper, type Kind } from './diapers'
 import { doseAmount, PATHS, type Medication, type RecordType, type Side, type TempMethod } from './records'
 import { invalidateRecords, outbox } from './sync'
+import { earlierSteps } from './timers'
 import { useToast, type ToastAction } from './toast-context'
 import { temperature, volume, type TempUnit, type VolumeUnit } from './units'
 
@@ -46,8 +47,9 @@ export function useActions(childId: string | undefined, unit: VolumeUnit = 'ml',
       refresh()
     }
 
-    const earlier = (type: Timed, queueId: string, recordId: string, field: 'started_at' | 'ended_at', from: string): ToastAction[] =>
-      [5, 10, 15].map((m) => ({ label: `${m} min earlier`, run: shift(type, queueId, recordId, field, minsAgo(from, m)) }))
+    /** "N min earlier" toasts; for a stop, only those still after `notBefore` (the start). */
+    const earlier = (type: Timed, queueId: string, recordId: string, field: 'started_at' | 'ended_at', from: string, notBefore?: string): ToastAction[] =>
+      earlierSteps(from, notBefore).map((m) => ({ label: `${m} min earlier`, run: shift(type, queueId, recordId, field, minsAgo(from, m)) }))
 
     const start = async (type: Timed, body: Body, label: string) => {
       const id = crypto.randomUUID()
@@ -60,11 +62,11 @@ export function useActions(childId: string | undefined, unit: VolumeUnit = 'ml',
       return id
     }
 
-    const stop = async (type: Timed, id: string, label: string, body: Body = {}) => {
+    const stop = async (type: Timed, id: string, label: string, body: Body = {}, startedAt?: string) => {
       const ended_at = (body.ended_at as string) ?? now()
       const qid = `stop:${id}`
       await queue(qid, `${PATHS[type]}/${id}/stop`, { ...body, ended_at })
-      toast({ message: label, actions: body.ended_at ? [] : earlier(type, qid, id, 'ended_at', ended_at) })
+      toast({ message: label, actions: body.ended_at ? [] : earlier(type, qid, id, 'ended_at', ended_at, startedAt) })
     }
 
     const online = async (path: string, body: Body = {}) => {
@@ -89,10 +91,10 @@ export function useActions(childId: string | undefined, unit: VolumeUnit = 'ml',
         await create('diaper', { child_id: childId, ...d, at: f.at ?? now(), note: f.note?.trim() || null }, `${describeDiaper(d)} logged`)
       },
       startSleep: (started_at?: string) => childId && start('sleep', { child_id: childId, started_at }, 'Sleep started'),
-      stopSleep: (id: string, ended_at?: string) => stop('sleep', id, 'Awake: sleep ended', { ended_at }),
+      stopSleep: (id: string, ended_at?: string, started_at?: string) => stop('sleep', id, 'Awake: sleep ended', { ended_at }, started_at),
       startFeed: (side: Side, started_at?: string) =>
         childId && start('feed', { child_id: childId, side, started_at }, `Feeding on the ${side} side`),
-      stopFeed: (id: string, ended_at?: string) => stop('feed', id, 'Feed ended', { ended_at }),
+      stopFeed: (id: string, ended_at?: string, started_at?: string) => stop('feed', id, 'Feed ended', { ended_at }, started_at),
       switchFeed: (id: string) => online(`/api/v1/feeds/${id}/switch`),
       pauseFeed: (id: string) => online(`/api/v1/feeds/${id}/pause`),
       resumeFeed: (id: string, side: Side) => online(`/api/v1/feeds/${id}/resume`, { side }),
@@ -108,7 +110,8 @@ export function useActions(childId: string | undefined, unit: VolumeUnit = 'ml',
       pastSleep: (s: { started_at: string; ended_at: string; note: string }) =>
         childId && create('sleep', { child_id: childId, ...s, note: s.note.trim() || null }, 'Sleep logged'),
       startPump: (started_at?: string) => start('pump', { started_at }, 'Pumping started'),
-      stopPump: (id: string, amounts: Body, ended_at?: string) => stop('pump', id, 'Pump ended', { ...amounts, ended_at }),
+      stopPump: (id: string, amounts: Body, ended_at?: string, started_at?: string) =>
+        stop('pump', id, 'Pump ended', { ...amounts, ended_at }, started_at),
       pastPump: (p: Body & { note: string }) => create('pump', { ...p, note: p.note.trim() || null }, 'Pump logged'),
       /** Log a dose; the server checks the limits again and keeps it either way. */
       dose: (m: Medication, d: { given_at?: string; dose?: number; note?: string } = {}) =>

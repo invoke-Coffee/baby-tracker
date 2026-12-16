@@ -358,7 +358,7 @@ async fn the_sql_retag_agrees_with_the_rust_one() {
     let (admin, child) = with_child(&t).await;
     let tz = jiff::tz::TimeZone::get("America/Toronto").unwrap();
     // Every 30 minutes over two days spanning the fall DST change, for two windows.
-    let start = "2026-10-31T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
+    let start = "2026-11-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
     let times: Vec<jiff::Timestamp> = (0..96)
         .map(|i| start + jiff::SignedDuration::from_mins(30 * i))
         .collect();

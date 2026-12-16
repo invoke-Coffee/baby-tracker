@@ -3570,6 +3570,7 @@ export interface components {
             time_zone?: string | null;
             timer_limits_minutes?: components["schemas"]["TimerLimits"] | null;
             units?: components["schemas"]["Units"] | null;
+            updated_at?: components["schemas"]["Ts"] | null;
         };
         UpdateSleep: {
             ended_at?: components["schemas"]["Ts"] | null;

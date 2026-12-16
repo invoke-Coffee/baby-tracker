@@ -296,8 +296,7 @@ pub async fn percentiles(
     let tz = db::settings::get(&state.pool).await?.tz();
     let all = db::measurements::all(&state.pool, child.id, None).await?;
     let today = age_days(&child, Ts::now(), &tz);
-    let (today_reading, corrected) = growth::reading_age(today, child.gestational_age_days);
-    let correction_days = today - today_reading;
+    let (today_reading, corrected_now) = growth::reading_age(today, child.gestational_age_days);
     let series = MeasurementType::ALL
         .into_iter()
         .map(|kind| {
@@ -331,7 +330,19 @@ pub async fn percentiles(
                 points,
             }
         })
-        .collect();
+        .collect::<Vec<Series>>();
+    // Past 24 months, earlier points are still plotted at corrected age, so
+    // the charts stay labelled corrected while they show any.
+    let corrected = corrected_now
+        || series
+            .iter()
+            .flat_map(|s| &s.points)
+            .any(|p| p.reading_age_days != p.age_days);
+    let correction_days = if corrected {
+        -growth::reading_age(0, child.gestational_age_days).0
+    } else {
+        0
+    };
     Ok(Json(Percentiles {
         sex: child.sex,
         corrected,

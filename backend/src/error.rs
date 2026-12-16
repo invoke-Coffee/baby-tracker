@@ -59,7 +59,7 @@ pub enum AppError {
     #[error("database unavailable")]
     DatabaseUnavailable(#[source] sqlx::Error),
     #[error("internal error")]
-    Database(#[from] sqlx::Error),
+    Database(sqlx::Error),
     #[error("internal error")]
     Internal(String),
 }
@@ -170,4 +170,31 @@ pub fn is_unique_violation(e: &sqlx::Error, constraint: &str) -> bool {
 /// One field's validation error.
 pub fn invalid(field: &str, msg: &str) -> AppError {
     AppError::Validation(json!({ field: msg }))
+}
+
+/// Our own SQLSTATEs from the triggers in migration 0016 become 4xx answers;
+/// anything else is a 500.
+impl From<sqlx::Error> for AppError {
+    fn from(e: sqlx::Error) -> Self {
+        if let sqlx::Error::Database(d) = &e {
+            match d.code().as_deref() {
+                Some("BT001") => {
+                    let col = d
+                        .try_downcast_ref::<sqlx::postgres::PgDatabaseError>()
+                        .and_then(|p| p.column())
+                        .unwrap_or("at")
+                        .to_owned();
+                    return invalid(&col, "can't be before the birth");
+                }
+                Some("BT002") => {
+                    return AppError::Conflict {
+                        code: "id_conflict",
+                        message: "that id is already used",
+                    };
+                }
+                _ => {}
+            }
+        }
+        AppError::Database(e)
+    }
 }

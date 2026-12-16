@@ -262,7 +262,7 @@ function GrowthChart({ s, corrected, fmt }: { s: Percentiles['series'][number]; 
               {...AXIS}
               label={corrected ? { value: 'corrected age', position: 'insideBottomRight', offset: -2, fill: 'var(--muted)', fontSize: 11 } : undefined}
             />
-            <YAxis type="number" domain={['auto', 'auto']} unit={` ${u.unit}`} width={60} {...AXIS} />
+            <YAxis type="number" domain={['auto', 'auto']} tickFormatter={(v: number) => `${+v.toFixed(1)} ${u.unit}`} width={68} {...AXIS} />
             <Tooltip
               {...TIP}
               labelFormatter={(d) => `${corrected ? 'Corrected age' : 'Age'} ${ageLabel(Number(d), hi - lo)}`}

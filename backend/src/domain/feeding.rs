@@ -154,6 +154,29 @@ pub fn valid(segs: &[Segment], started: Ts, ended: Option<Ts>) -> Result<(), &'s
     Ok(())
 }
 
+/// The sides after the feed's start or end moved: the first side starts with
+/// the feed (if it did, or if it would now start before it), the last ends
+/// with it (likewise), and sides wholly outside the new times are dropped.
+pub fn refit(segs: &[Segment], old: (Ts, Option<Ts>), new: (Ts, Option<Ts>)) -> Vec<Segment> {
+    let (start, end) = new;
+    let mut out: Vec<Segment> = segs
+        .iter()
+        .filter(|s| s.ended_at.is_none_or(|e| e > start) && end.is_none_or(|e| s.started_at < e))
+        .cloned()
+        .collect();
+    if let Some(first) = out.first_mut()
+        && (first.started_at == old.0 || first.started_at < start)
+    {
+        first.started_at = start;
+    }
+    if let (Some(last), Some(end)) = (out.last_mut(), end)
+        && (last.ended_at == old.1 || last.ended_at.is_some_and(|e| e > end))
+    {
+        last.ended_at = Some(end);
+    }
+    out
+}
+
 /// Seconds fed on each side, counting an open segment up to `now`.
 pub fn side_seconds(segs: &[Segment], now: Ts) -> (i64, i64) {
     segs.iter().fold((0, 0), |(l, r), s| {

@@ -76,3 +76,19 @@ export function toMm(value: number, unit: LengthUnit = 'cm'): number {
 export function fromMm(mm: number, unit: LengthUnit = 'cm'): number {
   return unit === 'in' ? Math.round((mm / MM_PER_IN) * 10) / 10 : mm / 10
 }
+
+/**
+ * The stored value, unless the user changed the rounded text it was shown as:
+ * re-reading "9 lb 8 oz" would move 4295 g to 4309 g.
+ */
+export function unlessEdited<T>(text: string, shown: string, original: T, parse: () => T): T {
+  return text === shown ? original : parse()
+}
+
+/** A typed number: null when empty, undefined when it isn't one. Takes a decimal comma. */
+export function parseNum(s: string): number | null | undefined {
+  const t = s.trim().replace(',', '.')
+  if (t === '') return null
+  const n = Number(t)
+  return Number.isFinite(n) ? n : undefined
+}

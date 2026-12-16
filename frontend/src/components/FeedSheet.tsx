@@ -3,7 +3,7 @@ import type { useActions } from '../actions'
 import { sideLabel, type Side } from '../records'
 import { since } from '../time'
 import type { Timer } from '../timers'
-import { bottleParts, bottleStart, type BottleMilk } from '../bottle'
+import { bottleError, bottleParts, bottleStart, type BottleMilk } from '../bottle'
 import type { VolumeUnit } from '../units'
 import { BottleMilkFields } from './BottleMilkFields'
 import { Note, Volume, When } from './Fields'
@@ -83,7 +83,7 @@ export function FeedSheet({
                 Resume
               </button>
             )}
-            <button className="big" onClick={() => (actions.stopFeed(running.id), close())}>
+            <button className="big" onClick={() => (actions.stopFeed(running.id, undefined, running.started_at), close())}>
               Stop feed
             </button>
           </div>
@@ -134,7 +134,9 @@ function BottleForm({
   const [at, setAt] = useState<string | undefined>()
   const [note, setNote] = useState('')
   const parts = bottleParts(milk)
-  const bad = leftover != null && parts != null && leftover > parts.breast_milk_ml + parts.formula_ml
+  // The server's rules, so a bottle it would refuse isn't shown as logged and then lost.
+  const problem = parts ? bottleError(parts, leftover) : null
+  const bad = problem != null
   return (
     <form
       className="stack"
@@ -147,7 +149,7 @@ function BottleForm({
       <BottleMilkFields value={milk} onChange={setMilk} unit={unit} name="milk" presets={presets} />
       <TimePicks label="When" value={at} onChange={setAt} />
       <Volume label="Left over" ml={leftover} unit={unit} onChange={setLeftover} />
-      {bad && <p className="error">Left over can’t be more than was prepared.</p>}
+      {problem && <p className="error">{problem}</p>}
       <Note value={note} onChange={setNote} />
       <button type="submit" className="primary" disabled={!parts || bad}>
         Save bottle

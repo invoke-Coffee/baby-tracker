@@ -14359,6 +14359,17 @@
                 "type": "null"
               }
             ]
+          },
+          "updated_at": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Ts",
+                "description": "The `updated_at` the change was made against. When given and the\nsettings have changed since, the answer is 409 `edit_conflict`."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { atMinute, localDate, minuteLabel, minuteOfDay, stepMinutes } from '../time'
 import { fromMl, toMl, type VolumeUnit } from '../units'
 
@@ -7,11 +8,23 @@ import { fromMl, toMl, type VolumeUnit } from '../units'
  */
 export function DateTime({ label, value, onChange }: { label: string; value: string; onChange: (iso: string) => void }) {
   const minute = minuteOfDay(value)
+  // Nothing in the future: the server refuses it, and the entry would be lost.
+  const [now] = useState(() => new Date().toISOString())
+  const today = localDate(now)
+  const day = localDate(value)
+  const latest = day < today ? Infinity : minuteOfDay(now)
   return (
     <span className="datetime">
-      <input type="date" required aria-label={`${label} date`} value={localDate(value)} onChange={(e) => e.target.value && onChange(atMinute(e.target.value, minute))} />
-      <select aria-label={`${label} time`} value={minute} onChange={(e) => onChange(atMinute(localDate(value), Number(e.target.value)))}>
-        {stepMinutes(15, minute).map((m) => (
+      <input
+        type="date"
+        required
+        aria-label={`${label} date`}
+        max={today}
+        value={day}
+        onChange={(e) => e.target.value && e.target.value <= today && onChange(atMinute(e.target.value, e.target.value < today ? minute : Math.min(minute, minuteOfDay(now))))}
+      />
+      <select aria-label={`${label} time`} value={minute} onChange={(e) => onChange(atMinute(day, Number(e.target.value)))}>
+        {stepMinutes(15, minute).filter((m) => m <= latest || m === minute).map((m) => (
           <option key={m} value={m}>
             {minuteLabel(m)}
           </option>
@@ -51,7 +64,7 @@ export function Volume({
         type="number"
         inputMode="decimal"
         min={0}
-        step={unit === 'oz' ? 0.1 : 5}
+        step={unit === 'oz' ? 0.1 : 1}
         required={required}
         value={ml == null ? '' : fromMl(ml, unit)}
         onChange={(e) => onChange(e.target.value === '' ? null : toMl(Number(e.target.value), unit))}

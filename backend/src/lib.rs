@@ -86,10 +86,15 @@ pub async fn migrate(owner_url: &str) -> anyhow_like::Result<()> {
 }
 
 pub async fn app_pool(url: &str) -> Result<PgPool, sqlx::Error> {
+    // JIT costs more than it saves on our small queries: the pumping stats
+    // took ~10x longer with it on.
+    let opts = url
+        .parse::<sqlx::postgres::PgConnectOptions>()?
+        .options([("jit", "off")]);
     PgPoolOptions::new()
         .max_connections(10)
         .acquire_timeout(Duration::from_secs(5))
-        .connect(url)
+        .connect_with(opts)
         .await
 }
 
@@ -206,7 +211,9 @@ pub fn spawn_cleanup(pool: PgPool, upload_dir: std::path::PathBuf) {
 pub fn app(state: AppState) -> Router {
     let dir = state.config.static_dir.clone();
     let spa = ServeDir::new(&dir).fallback(ServeFile::new(dir.join("index.html")));
-    let mut router = routes::api(state).fallback_service(spa);
+    let mut router = routes::api(state)
+        .layer(axum::middleware::map_response(extract::json_rejections))
+        .fallback_service(spa);
     for layer in security::layers() {
         router = router.layer(layer);
     }

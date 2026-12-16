@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useDeferredValue, useState, type ReactNode } from 'react'
+import { cloneElement, useDeferredValue, useState, type ReactNode } from 'react'
 import {
   Bar,
   BarChart,
@@ -18,7 +18,7 @@ import { api, call, describe } from '../api'
 import type { components } from '../api-types'
 import { useChild } from '../child'
 import { useFeatures, useSettings } from '../settings'
-import { average, axisHours, bucketLabel, hm, localDate, rangeQuery, type RangeName } from '../trends'
+import { average, axisHours, bucketLabel, fullBuckets, hm, localDate, rangeQuery, type RangeName } from '../trends'
 import { fromMl, volume } from '../units'
 
 type Q = { from: string; to: string; bucket: 'day' | 'week' }
@@ -119,24 +119,26 @@ export default function Trends() {
   const days = [...new Set((times.data?.items ?? []).map((f) => f.day))]
   const timeRows = (times.data?.items ?? []).map((f) => ({ x: days.indexOf(f.day), y: f.minute / 60, kind: f.kind }))
 
-  const sleepAvg = average((sleep.data?.items ?? []).map((r) => r.nap_minutes + r.night_minutes))
+  // Averages leave out today and part-weeks, which would read low.
+  const whole = <T extends { bucket: string }>(items: T[] | undefined) => (q ? fullBuckets(items ?? [], q, q.to) : (items ?? []))
+  const sleepAvg = average(whole(sleep.data?.items).map((r) => r.nap_minutes + r.night_minutes))
   const longestMax = Math.max(0, ...(longest.data?.items ?? []).map((r) => r.minutes ?? 0))
-  const gaps = (intervals.data?.items ?? []).filter((r) => r.average_minutes != null)
+  const gaps = whole(intervals.data?.items).filter((r) => r.average_minutes != null)
   const gapAvg = average(gaps.map((r) => r.average_minutes!))
-  const drunk = average((intake.data?.items ?? []).map((r) => r.breast_milk_ml + r.formula_ml))
-  const targets = (intake.data?.items ?? []).filter((r) => r.target_ml != null)
+  const drunk = average(whole(intake.data?.items).map((r) => r.breast_milk_ml + r.formula_ml))
+  const targets = whole(intake.data?.items).filter((r) => r.target_ml != null)
   const target = targets.length ? average(targets.map((r) => r.target_ml!)) : null
-  const pumpedAvg = average(pumpItems.map((r) => r.left_ml + r.right_ml + r.unsplit_ml))
-  const sessionsAvg = average(pumpItems.map((r) => r.sessions))
+  const pumpedAvg = average(whole(pumpItems).map((r) => r.left_ml + r.right_ml + r.unsplit_ml))
+  const sessionsAvg = average(whole(pumpItems).map((r) => r.sessions))
   const stashNow = pumpItems.at(-1)?.stash_ml
-  const diaperAvg = average((diapers.data?.items ?? []).map((r) => r.total))
+  const diaperAvg = average(whole(diapers.data?.items).map((r) => r.total))
 
   return (
     <main className="page trends">
       <h1>Trends</h1>
-      <div className="segmented" role="radiogroup" aria-label="Range">
+      <div className="segmented" role="group" aria-label="Range">
         {RANGES.map((r) => (
-          <button key={r.name} role="radio" aria-checked={range === r.name} className={range === r.name ? 'on' : ''} onClick={() => setRange(r.name)}>
+          <button key={r.name} aria-pressed={range === r.name} className={range === r.name ? 'on' : ''} onClick={() => setRange(r.name)}>
             {r.label}
           </button>
         ))}
@@ -183,7 +185,14 @@ export default function Trends() {
                 {...AXIS}
               />
               <YAxis type="number" dataKey="y" domain={[0, 24]} ticks={[0, 6, 12, 18, 24]} reversed tickFormatter={(h) => `${String(h).padStart(2, '0')}:00`} width={52} {...AXIS} />
-              <Tooltip {...TIP} formatter={(v, n) => (n === 'y' ? `${Math.floor(Number(v))}:${String(Math.round((Number(v) % 1) * 60)).padStart(2, '0')}` : v)} />
+              <Tooltip
+                {...TIP}
+                formatter={(v, n) =>
+                  n === 'y'
+                    ? [`${Math.floor(Number(v))}:${String(Math.round((Number(v) % 1) * 60)).padStart(2, '0')}`, 'Time']
+                    : [days[Number(v)] ? bucketLabel(days[Number(v)], 'day') : '', 'Day']
+                }
+              />
               <Legend />
               <Scatter name="Breast" data={timeRows.filter((r) => r.kind === 'breast')} fill="var(--chart-1)" isAnimationActive={false} />
               <Scatter name="Bottle" data={timeRows.filter((r) => r.kind === 'bottle')} fill="var(--chart-3)" isAnimationActive={false} />
@@ -289,7 +298,8 @@ function Chart({ title, summary, children }: { title: string; summary: ReactNode
       </figcaption>
       <div className="chart-box">
         <ResponsiveContainer width="100%" height={220}>
-          {children}
+          {/* The SVG's name and description, for screen readers. */}
+          {cloneElement(children as React.ReactElement<{ title?: string; desc?: string }>, { title, desc: typeof summary === 'string' ? summary : undefined })}
         </ResponsiveContainer>
       </div>
     </figure>

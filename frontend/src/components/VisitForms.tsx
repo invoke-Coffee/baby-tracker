@@ -55,7 +55,8 @@ export type ResultFields = {
   method: string | null
   note: string | null
   appointment_id: string | null
-  values: { reading_key: string; numeric_value?: number; passed?: boolean }[]
+  /** Left out of an edit that didn't touch the values. */
+  values?: { reading_key: string; numeric_value?: number; passed?: boolean }[]
 }
 
 type Val = { text: string; passed: boolean | null }
@@ -81,17 +82,26 @@ export function TestResultForm({
   const [at, setAt] = useState(() => initial?.taken_at ?? new Date().toISOString())
   const [method, setMethod] = useState(initial?.method ?? '')
   const [note, setNote] = useState(initial?.note ?? '')
-  const [vals, setVals] = useState<Record<string, Val>>(() =>
+  // An edit that leaves the values alone keeps them, even if the test has
+  // since gained a reading.
+  const [touched, setTouched] = useState(false)
+  const [vals, setValsRaw] = useState<Record<string, Val>>(() =>
     Object.fromEntries((initial?.values ?? []).map((v) => [v.reading_key, { text: v.numeric_value != null ? String(v.numeric_value) : '', passed: v.passed ?? null }])),
   )
+  const setVals = (v: Record<string, Val>) => {
+    setTouched(true)
+    setValsRaw(v)
+  }
   const methods = type?.readings.flatMap((r) => ((r.options as { methods?: string[] } | null)?.methods ?? [])) ?? []
   const parsed = (type?.readings ?? []).map((r) => {
     const v = vals[r.key] ?? { text: '', passed: null }
     if (r.result_kind === 'pass_fail') return v.passed == null ? null : { reading_key: r.key, passed: v.passed }
     const n = Number(v.text.replace(',', '.'))
-    return v.text.trim() === '' || !Number.isFinite(n) || n < 0 ? null : { reading_key: r.key, numeric_value: n }
+    // Numbers can be negative (base excess); scores can't.
+    return v.text.trim() === '' || !Number.isFinite(n) || (r.result_kind === 'score' && n < 0) ? null : { reading_key: r.key, numeric_value: n }
   })
-  const complete = !!type && parsed.every(Boolean)
+  const keepValues = !!initial && !touched
+  const complete = !!type && (keepValues || parsed.every(Boolean))
   return (
     <form
       className="stack"
@@ -104,7 +114,7 @@ export function TestResultForm({
           method: method || null,
           note: note.trim() || null,
           appointment_id: initial ? (initial.appointment_id ?? null) : (appointmentId ?? null),
-          values: parsed as ResultFields['values'],
+          values: keepValues ? undefined : (parsed as NonNullable<ResultFields['values']>),
         })
       }}
     >

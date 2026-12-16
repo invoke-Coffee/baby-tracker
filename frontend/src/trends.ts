@@ -40,6 +40,17 @@ export function bucketLabel(date: string, bucket: 'day' | 'week'): string {
     : d.toLocaleDateString([], { weekday: 'short', day: 'numeric', timeZone: 'UTC' })
 }
 
+/**
+ * The buckets wholly inside the range: not today (still going), not a week
+ * that started before `from` or hasn't ended. All of them if none is whole.
+ */
+export function fullBuckets<T extends { bucket: string }>(items: T[], q: { from: string; bucket: 'day' | 'week' }, today: string): T[] {
+  const whole = items.filter((r) =>
+    q.bucket === 'day' ? r.bucket.slice(0, 10) < today : r.bucket.slice(0, 10) >= q.from && addDays(r.bucket.slice(0, 10), 6) < today,
+  )
+  return whole.length ? whole : items
+}
+
 export const average = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
 
 /** Short axis label for hours: "45m", "2h", "1h30". */

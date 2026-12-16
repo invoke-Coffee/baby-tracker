@@ -48,7 +48,11 @@ function Account({ me }: { me: User }) {
           body: { display_name: name, email: email.trim() === '' ? null : email.trim() },
         }),
       ),
-    onSuccess: (u) => qc.setQueryData(meKey, u),
+    onSuccess: (u) => {
+      qc.setQueryData(meKey, u)
+      // The household list shows names too.
+      qc.invalidateQueries({ queryKey: ['users'] })
+    },
   })
   return (
     <section className="card">

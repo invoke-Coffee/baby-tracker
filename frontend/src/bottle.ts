@@ -77,3 +77,12 @@ export function lastUsed(
     bottle: bottle?.body ? partsOf(bottle.body) : null,
   }
 }
+
+/** What the server would refuse about a bottle, in words, or null. */
+export function bottleError(p: { breast_milk_ml: number; formula_ml: number }, leftover: number | null | undefined): string | null {
+  if (p.breast_milk_ml < 0 || p.formula_ml < 0) return 'Amounts can’t be negative.'
+  const total = p.breast_milk_ml + p.formula_ml
+  if (!(total >= 1 && total <= 1000)) return 'A bottle holds between 1 and 1000 ml.'
+  if (leftover != null && (leftover < 0 || leftover > total)) return 'What’s left can’t be more than the bottle.'
+  return null
+}

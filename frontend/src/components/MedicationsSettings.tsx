@@ -5,6 +5,7 @@ import { useChild } from '../child'
 import { doseAmount, type Medication } from '../records'
 import { useMedications, useSettings } from '../settings'
 import { invalidateRecords } from '../sync'
+import { parseNum } from '../units'
 
 type Fields = { name: string; dose: string; dose_unit: string; min_gap_hours: string; max_per_day: string; daily: boolean }
 
@@ -21,7 +22,7 @@ function toFields(m: Medication): Fields {
   }
 }
 
-const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')))
+const num = (s: string) => parseNum(s) ?? null
 
 function toBody(f: Fields) {
   const gap = num(f.min_gap_hours)
@@ -125,18 +126,19 @@ function MedForm({ childId, med, onDone, onCancel }: { childId: string; med: Med
         : send('POST', '/api/v1/medications', { child_id: childId, ...toBody(f) }),
     onSuccess: onDone,
   })
+  const badNumber = [f.dose, f.min_gap_hours, f.max_per_day].some((s) => parseNum(s) === undefined)
   const set = (k: keyof Fields) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
   return (
     <form
       className="stack"
       onSubmit={(e) => {
         e.preventDefault()
-        save.mutate()
+        if (!badNumber) save.mutate()
       }}
     >
       <label>
         Name
-        <input required maxLength={100} value={f.name} onChange={set('name')} />
+        <input required autoFocus maxLength={100} value={f.name} onChange={set('name')} />
       </label>
       <div className="row-fields even">
         <label>
@@ -167,9 +169,10 @@ function MedForm({ childId, med, onDone, onCancel }: { childId: string; med: Med
         <input type="checkbox" checked={f.daily} onChange={set('daily')} />
         Once a day (shows done or not done for today)
       </label>
+      {badNumber && <p className="error">The dose and limits need numbers, like 2.5.</p>}
       {save.isError && <p className="error">{describe(save.error)}</p>}
       <div className="btns">
-        <button type="submit" className="primary" disabled={save.isPending}>
+        <button type="submit" className="primary" disabled={save.isPending || badNumber}>
           {med ? 'Save medicine' : 'Add medicine'}
         </button>
         <button type="button" onClick={onCancel}>

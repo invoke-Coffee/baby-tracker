@@ -75,7 +75,8 @@ pub fn check(rules: &[ReadingRule], values: &[ValueIn]) -> Result<Vec<ValueOut>,
                     (Some(n), None) if n.is_finite() => n,
                     _ => return Err(format!("{}: give a number", r.key)),
                 };
-                if n < 0.0 || n > 1e9 {
+                // Numbers can be negative (base excess); scores can't.
+                if n.abs() > 1e9 || (r.kind == ResultKind::Score && n < 0.0) {
                     return Err(format!("{}: out of range", r.key));
                 }
                 if r.kind == ResultKind::Score && (n.fract() != 0.0 || r.max.is_some_and(|m| n > m))

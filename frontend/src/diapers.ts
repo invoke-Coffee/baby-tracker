@@ -36,3 +36,8 @@ export function describeDiaper(d: Pick<Diaper, 'kind' | 'color' | 'consistency'>
   if (d.consistency) parts.push(d.consistency)
   return parts.join(' · ')
 }
+
+/** A wet diaper has no stool: drop the colour and consistency the form hid. */
+export function cleanDiaper<T extends { kind: Kind; color?: Color | null; consistency?: Consistency | null }>(f: T): T {
+  return f.kind === 'wet' ? { ...f, color: null, consistency: null } : f
+}

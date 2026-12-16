@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { inRange } from '../growth'
 import type { MeasurementSource, MeasurementType } from '../records'
-import { fromLbOz, fromMm, toLbOz, toMm, type LengthUnit, type WeightUnit } from '../units'
+import { fromLbOz, fromMm, toLbOz, toMm, unlessEdited, type LengthUnit, type WeightUnit } from '../units'
 import { Note, When } from './Fields'
 import { Sheet } from './Sheet'
 
@@ -12,7 +12,10 @@ export function WeightInput({ unit, g, onChange, label = 'Weight' }: { unit: Wei
   const init = g == null ? null : unit === 'lb_oz' ? toLbOz(g) : null
   const [a, setA] = useState(g == null ? '' : unit === 'kg' ? String(g / 1000) : unit === 'g' ? String(g) : String(init!.lb))
   const [b, setB] = useState(init ? String(init.oz) : '')
+  // The texts shown at first: typed back unchanged, the stored grams stay.
+  const [shown] = useState(() => `${a}|${b}`)
   const emit = (x: string, y: string) => {
+    if (g != null && `${x}|${unit === 'lb_oz' ? y : b}` === shown) return onChange(g)
     if (unit !== 'lb_oz') {
       const v = num(x)
       return onChange(v == null ? null : Math.round(unit === 'kg' ? v * 1000 : v))
@@ -66,6 +69,7 @@ export function WeightInput({ unit, g, onChange, label = 'Weight' }: { unit: Wei
 
 export function LengthInput({ unit, mm, onChange, label }: { unit: LengthUnit; mm: number | null; onChange: (mm: number | null) => void; label: string }) {
   const [a, setA] = useState(mm == null ? '' : String(fromMm(mm, unit)))
+  const [shown] = useState(a)
   return (
     <label>
       {label} ({unit})
@@ -75,7 +79,7 @@ export function LengthInput({ unit, mm, onChange, label }: { unit: LengthUnit; m
         onChange={(e) => {
           setA(e.target.value)
           const v = num(e.target.value)
-          onChange(v == null ? null : toMm(v, unit))
+          onChange(unlessEdited(e.target.value, shown, mm, () => (v == null ? null : toMm(v, unit))))
         }}
       />
     </label>

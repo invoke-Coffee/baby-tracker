@@ -88,6 +88,14 @@ fn check_readings(rs: &[ReadingIn]) -> Result<(), AppError> {
                 "each needs a label (up to 100) and a unit up to 20 characters",
             ));
         }
+        if let Some(o) = &r.options
+            && !valid_options(o)
+        {
+            return Err(invalid(
+                "readings",
+                "options take `methods` (a list of names) and `max` (a whole number above 0)",
+            ));
+        }
         if let (Some(lo), Some(hi)) = (r.normal_low, r.normal_high)
             && lo > hi
         {
@@ -98,6 +106,27 @@ fn check_readings(rs: &[ReadingIn]) -> Result<(), AppError> {
         }
     }
     Ok(())
+}
+
+/// A reading's options: `methods`, names to pick from, and `max`, a score's
+/// highest value. Nothing else.
+fn valid_options(o: &serde_json::Value) -> bool {
+    let Some(o) = o.as_object() else {
+        return o.is_null();
+    };
+    o.iter().all(|(k, v)| match k.as_str() {
+        "methods" => v.as_array().is_some_and(|a| {
+            a.len() <= 20
+                && a.iter().all(|m| {
+                    m.as_str()
+                        .is_some_and(|m| !m.trim().is_empty() && m.chars().count() <= 50)
+                })
+        }),
+        "max" => v
+            .as_f64()
+            .is_some_and(|m| (1.0..=1000.0).contains(&m) && m.fract() == 0.0),
+        _ => false,
+    })
 }
 
 fn name(n: &str) -> Result<String, AppError> {

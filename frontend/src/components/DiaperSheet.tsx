@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { COLORS, CONSISTENCIES, KINDS, PALE_NOTICE, RED_NOTICE, type Color, type Consistency, type Kind } from '../diapers'
+import { cleanDiaper, COLORS, CONSISTENCIES, KINDS, PALE_NOTICE, RED_NOTICE, type Color, type Consistency, type Kind } from '../diapers'
 import { Sheet } from './Sheet'
 import { When } from './Fields'
 
@@ -86,7 +86,7 @@ export function DiaperForm({
       className="stack"
       onSubmit={(e) => {
         e.preventDefault()
-        onSubmit(f)
+        onSubmit(cleanDiaper(f))
       }}
     >
       <fieldset className="chips caps" aria-label="Kind">

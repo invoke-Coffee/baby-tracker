@@ -8,7 +8,7 @@ pub const PRETERM_DAYS: i32 = 259;
 /// A full-term pregnancy (40 weeks), which the correction counts from.
 pub const TERM_DAYS: i32 = 280;
 /// Corrected age is used until this age (two years).
-pub const CORRECT_UNTIL_DAYS: i64 = 730;
+pub use super::growth::CORRECT_UNTIL_DAYS;
 /// Days in an average month, for whole months of age.
 const MONTH_DAYS: f64 = 30.4375;
 

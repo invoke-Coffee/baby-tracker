@@ -41,8 +41,8 @@ export function medView(s: MedStatus, queued: readonly Q[], now: number, isToday
 }
 
 /** "Next dose after 02:30", with the day if it isn't today. */
-export function nextText(nextAt: string, now = Date.now()): string {
+export function nextText(nextAt: string, now = Date.now(), lead: 'Next' | 'next' = 'Next'): string {
   const same = dayKey(nextAt) === dayKey(new Date(now).toISOString())
   const day = same ? '' : ` ${new Date(nextAt).toLocaleDateString([], { weekday: 'short' })}`
-  return `Next dose after ${clock(nextAt)}${day}`
+  return `${lead} dose after ${clock(nextAt)}${day}`
 }

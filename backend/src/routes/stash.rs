@@ -39,7 +39,9 @@ pub struct Adjust {
 }
 
 async fn enabled(state: &AppState) -> Result<(), AppError> {
-    if db::settings::get(&state.pool).await?.features.milk_stash {
+    // The stash is filled by pumping: off with it.
+    let f = db::settings::get(&state.pool).await?.features;
+    if f.milk_stash && f.pumping {
         Ok(())
     } else {
         Err(AppError::FeatureDisabled)
@@ -67,7 +69,7 @@ pub async fn adjust(
     ApiJson(b): ApiJson<Adjust>,
 ) -> Result<(StatusCode, Json<Adjustment>), AppError> {
     enabled(&state).await?;
-    if b.delta_ml == 0 || b.delta_ml.abs() > 50_000 {
+    if b.delta_ml == 0 || b.delta_ml.unsigned_abs() > 50_000 {
         return Err(invalid("delta_ml", "between -50000 and 50000, not 0"));
     }
     let reason = b.reason.trim();

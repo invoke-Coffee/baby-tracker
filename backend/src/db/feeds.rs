@@ -352,6 +352,12 @@ pub async fn update(
                     ));
                 }
                 p.segments = v;
+            } else if c.started_at.is_some() || c.ended_at.is_some() {
+                p.segments = feeding::refit(
+                    &p.segments,
+                    (before.started_at, before.ended_at),
+                    (p.started_at, p.ended_at),
+                );
             }
         }
     }
