@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { medView, nextText } from '../meds'
 import { useNow } from '../now'
-import { describeDiaper, type Kind } from '../diapers'
+import { describeDiaper, type Diaper, type Kind } from '../diapers'
 import { bottleTotal } from '../bottle'
 import { sideLabel, type Side, type Status } from '../records'
 import { useOutbox } from '../sync'
@@ -92,7 +92,13 @@ export function StatusStrip({
   const sd = status?.last_diaper
   const diaper =
     qDiaper && (!sd || String(qDiaper.body.at) > sd.at)
-      ? { at: String(qDiaper.body.at), kind: qDiaper.body.kind as Kind, color: null, consistency: null, pending: true }
+      ? {
+          at: String(qDiaper.body.at),
+          kind: qDiaper.body.kind as Kind,
+          color: (qDiaper.body.color ?? null) as Diaper['color'],
+          consistency: (qDiaper.body.consistency ?? null) as Diaper['consistency'],
+          pending: true,
+        }
       : sd && { ...sd, pending: false }
 
   // Last bath: the server's, unless a queued one is newer.
@@ -105,12 +111,14 @@ export function StatusStrip({
 
   // Last pump, the household's: a running one, else the newest logged (queued or not).
   const pumpingNow = timers.find((t) => t.type === 'pump')
-  const qPump = newestQueued(pending, (q) => q.path === '/api/v1/pumps', 'started_at')
+  // A past pump, or one started and stopped while offline.
+  const qPump = newestQueued(pending, (q) => q.path === '/api/v1/pumps' || (q.path === '/api/v1/pumps/start' && pending.some((p) => p.path === `/api/v1/pumps/${q.body.id}/stop`)), 'started_at')
+  const qPumpStop = qPump && pending.find((p) => p.path === `/api/v1/pumps/${qPump.body.id}/stop`)
   const sp = status?.last_pump
   const queuedStop = sp && newestQueued(pending, (q) => q.path === `/api/v1/pumps/${sp.id}/stop`, 'ended_at')
   const pump =
     qPump && (!sp || String(qPump.body.started_at) > sp.started_at)
-      ? { at: String(qPump.body.started_at), ml: pumpedMl(qPump.body), by: myId, pending: true }
+      ? { at: String(qPump.body.started_at), ml: pumpedMl(qPumpStop ? qPumpStop.body : qPump.body), by: myId, pending: true }
       : sp && { at: sp.started_at, ml: pumpedMl(queuedStop ? queuedStop.body : sp), by: sp.pumped_by, pending: !!queuedStop }
   // Name the pumper unless it's you.
   const pumper = (id: string | null | undefined) => (id && id !== myId ? names?.get(id) : undefined)

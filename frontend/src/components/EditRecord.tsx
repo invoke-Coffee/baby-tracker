@@ -96,7 +96,15 @@ export function EditRecord({ entry, onClose, fmt }: { entry: Entry; onClose: () 
             initial={current as TestResult}
             submitLabel="Save changes"
             busy={busy}
-            onSubmit={(f) => save.mutate({ taken_at: f.taken_at, method: f.method, note: f.note, values: f.values })}
+            onSubmit={(f) => {
+              // Unchanged method and values aren't sent: the test type may have
+              // changed since, and the server would check them again.
+              const r = current as TestResult
+              const c: Record<string, unknown> = { taken_at: f.taken_at, note: f.note }
+              if (f.method !== (r.method ?? null)) c.method = f.method
+              if (f.values) c.values = f.values
+              save.mutate(c)
+            }}
           />
         )}
         {entry.type === 'dose' && <DoseForm dose={current as Dose} fmt={fmt} busy={busy} onSave={save.mutate} />}

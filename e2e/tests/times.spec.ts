@@ -7,10 +7,11 @@ test('times are picked in 15-minute steps', async ({ browser, request, baseURL }
   await page.getByRole('button', { name: 'Diaper' }).click()
   await page.getByRole('button', { name: /Add details/ }).click()
   const time = page.getByRole('combobox', { name: 'When time' })
-  // Every quarter hour, plus the exact time the form opened with.
+  // Every quarter hour up to now (none in the future), plus the exact time the form opened with.
   const minutes = await time.locator('option').evaluateAll((os) => os.map((o) => Number((o as HTMLOptionElement).value)))
-  expect(minutes.filter((m) => m % 15 === 0)).toHaveLength(96)
-  expect(minutes.length).toBeLessThanOrEqual(97)
+  const now = await page.evaluate(() => new Date().getHours() * 60 + new Date().getMinutes())
+  expect(minutes.filter((m) => m % 15 === 0)).toEqual(Array.from({ length: Math.floor(now / 15) + 1 }, (_, i) => i * 15))
+  expect(minutes.length).toBeLessThanOrEqual(Math.floor(now / 15) + 2)
   await page.screenshot({ path: 'test-results/quarter-hours.png' })
 
   // Midnight today: a quarter hour that is never in the future.

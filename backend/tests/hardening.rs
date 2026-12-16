@@ -652,3 +652,45 @@ async fn a_link_must_parse_as_a_url() {
     .await;
     assert_eq!(s, 201, "{v}");
 }
+
+#[tokio::test]
+async fn a_preterm_childs_chart_stays_labelled_corrected_after_two_years() {
+    let Some(t) = setup().await else { return };
+    let (c, kid) = with_child(&t).await;
+    as_owner(
+        &t,
+        "UPDATE children SET born_at = '2024-01-01T12:00:00Z', gestational_age_days = 224 WHERE id = $1",
+        &kid,
+    )
+    .await;
+    let (s, v) = call(
+        &t,
+        &c,
+        "POST",
+        "/api/v1/measurements",
+        Some(json!({"child_id": kid, "measured_at": "2024-06-01T12:00:00Z", "type": "weight_g", "value": 5200, "source": "doctor"})),
+    )
+    .await;
+    assert_eq!(s, 201, "{v}");
+    let (s, p) = call(
+        &t,
+        &c,
+        "GET",
+        format!("/api/v1/measurements/percentiles?child_id={kid}"),
+        None,
+    )
+    .await;
+    assert_eq!(s, 200, "{p}");
+    let pt = &p["series"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["type"] == "weight_g")
+        .unwrap()["points"][0];
+    assert!(
+        pt["reading_age_days"].as_i64() < pt["age_days"].as_i64(),
+        "{pt}"
+    );
+    // The point is plotted at corrected age, so the chart says so.
+    assert_eq!(p["corrected"], true, "{p}");
+}
