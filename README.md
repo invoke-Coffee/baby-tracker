@@ -25,7 +25,7 @@ You need Docker with the Compose plugin, and a reverse proxy that serves HTTPS (
 Traefik, nginx…): sign-in cookies, passkeys and installing on a phone all need HTTPS.
 
 ```sh
-git clone https://github.com/OWNER/baby-tracker.git
+git clone https://github.com/invoke-Coffee/baby-tracker.git
 cd baby-tracker/deploy
 cp .env.example .env
 ```

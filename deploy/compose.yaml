@@ -23,7 +23,7 @@ services:
     networks: [db]
 
   app:
-    image: ghcr.io/OWNER/baby-tracker:${VERSION:-latest}
+    image: ghcr.io/invoke-coffee/baby-tracker:${VERSION:-latest}
     restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }
