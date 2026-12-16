@@ -12,6 +12,7 @@ use crate::{
     auth::CurrentUser,
     db::{
         self, Ts,
+        baths::Bath,
         children::{Child, Sex},
         diapers::Diaper,
         feeds::Feed,
@@ -232,6 +233,8 @@ pub struct Status {
     /// The household's latest pump, running or finished; `null` when pumping
     /// is off or nobody has pumped yet.
     pub last_pump: Option<Pump>,
+    /// The child's latest bath; `null` when baths are off or none is logged.
+    pub last_bath: Option<Bath>,
 }
 
 /// A medicine on the status strip and in the Meds sheet.
@@ -337,6 +340,11 @@ pub async fn status(
         },
         last_pump: if settings.features.pumping {
             db::pumps::latest(p).await?
+        } else {
+            None
+        },
+        last_bath: if settings.features.baths {
+            db::baths::latest(p, id).await?
         } else {
             None
         },

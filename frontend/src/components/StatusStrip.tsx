@@ -5,7 +5,7 @@ import { describeDiaper, type Kind } from '../diapers'
 import { bottleTotal } from '../bottle'
 import { sideLabel, type Side, type Status } from '../records'
 import { useOutbox } from '../sync'
-import { clock, dayKey, since } from '../time'
+import { clock, dayKey, dayLabel, since } from '../time'
 import type { Timer } from '../timers'
 import { useFeatures } from '../settings'
 import { temperature, volume, type TempUnit, type VolumeUnit } from '../units'
@@ -95,6 +95,14 @@ export function StatusStrip({
       ? { at: String(qDiaper.body.at), kind: qDiaper.body.kind as Kind, color: null, consistency: null, pending: true }
       : sd && { ...sd, pending: false }
 
+  // Last bath: the server's, unless a queued one is newer.
+  const qBath = newestQueued(pending, (q) => mine(q) && q.path === '/api/v1/baths', 'bathed_at')
+  const sb = status?.last_bath
+  const bath =
+    qBath && (!sb || String(qBath.body.bathed_at) > sb.bathed_at)
+      ? { at: String(qBath.body.bathed_at), pending: true }
+      : sb && { at: sb.bathed_at, pending: false }
+
   // Last pump, the household's: a running one, else the newest logged (queued or not).
   const pumpingNow = timers.find((t) => t.type === 'pump')
   const qPump = newestQueued(pending, (q) => q.path === '/api/v1/pumps', 'started_at')
@@ -183,6 +191,22 @@ export function StatusStrip({
               <span className="muted small">
                 {[pump.ml == null ? 'No amount' : volume(pump.ml, unit), pumper(pump.by)].filter(Boolean).join(' · ')}
                 {pump.pending && ' · waiting to send'}
+              </span>
+            </>
+          ) : (
+            <strong className="muted">{status ? 'None yet' : '…'}</strong>
+          )}
+        </div>
+      )}
+      {on.baths && (
+        <div className="stat">
+          <span className="label">Last bath</span>
+          {bath ? (
+            <>
+              <strong>{ago(bath.at, now)}</strong>
+              <span className="muted small">
+                {dayLabel(bath.at, new Date(now))}, {clock(bath.at)}
+                {bath.pending && ' · waiting to send'}
               </span>
             </>
           ) : (

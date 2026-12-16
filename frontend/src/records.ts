@@ -15,6 +15,7 @@ export type Side = S['Side']
 export type Segment = S['Segment']
 export type Dose = S['Dose']
 export type Temperature = S['Temperature']
+export type Bath = S['Bath']
 export type TempMethod = S['Method']
 export type Medication = S['Medication']
 export type MedStatus = S['MedStatus']
@@ -42,6 +43,7 @@ export const PATHS: Record<RecordType, string> = {
   pump: '/api/v1/pumps',
   dose: '/api/v1/medication-doses',
   temperature: '/api/v1/temperatures',
+  bath: '/api/v1/baths',
   measurement: '/api/v1/measurements',
   appointment: '/api/v1/appointments',
   // Child-scoped: see `basePath`.
@@ -206,6 +208,8 @@ export function describeEntry(e: Entry | Deleted, fmt: Fmt): string {
       return describeDose(e.data, fmt)
     case 'temperature':
       return describeTemperature(e.data, fmt.temp)
+    case 'bath':
+      return 'Bath'
     case 'measurement':
       return describeMeasurement(e.data, fmt)
     case 'appointment':
@@ -228,6 +232,8 @@ export function entryAt(e: Entry | Deleted): string {
       return e.data.given_at
     case 'temperature':
       return e.data.taken_at
+    case 'bath':
+      return e.data.bathed_at
     case 'measurement':
       return e.data.measured_at
     case 'appointment':

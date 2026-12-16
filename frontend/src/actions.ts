@@ -126,6 +126,8 @@ export function useActions(childId: string | undefined, unit: VolumeUnit = 'ml',
         }
         toast({ message: ms.length === 1 ? 'Measurement logged' : `${ms.length} measurements logged` })
       },
+      bath: (b: { bathed_at?: string; note?: string }) =>
+        childId && create('bath', { child_id: childId, bathed_at: b.bathed_at ?? now(), note: b.note?.trim() || null }, 'Bath logged'),
       temperature: (t: { temp_cc: number; method: TempMethod; taken_at: string; note: string }) =>
         childId &&
         create('temperature', { child_id: childId, ...t, note: t.note.trim() || null }, `Temperature ${temperature(t.temp_cc, temp)} logged`),

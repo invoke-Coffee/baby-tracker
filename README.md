@@ -13,7 +13,7 @@ whole household logs into one place.
 </p>
 
 - One-tap logging: breast feeds with side timers, bottles (breast milk, formula or both),
-  sleep, diapers, pumping, medicines and temperature.
+  sleep, diapers, pumping, baths, medicines and temperature.
 - Live sync between phones, and offline logging that sends when you're back online.
 - Trends: sleep, feed times, intake against a weight-based guide, diapers and pumping.
 - Health: WHO growth charts, visits, test results, documents and a printable visit summary.
@@ -66,7 +66,7 @@ the same machine.
    age for the growth charts).
 3. **Settings → Household settings**: time zone, night hours, units, and *What you
    track*, to switch off what you don't use (breastfeeding, bottles, pumping, sleep,
-   diapers, medicines, milk stash, milestones).
+   diapers, baths, medicines, milk stash, milestones).
 4. **Settings → Household → Add someone**: an account for each caregiver.
 5. Optional: **Settings → Passkeys** on each phone, to sign in with Face ID or a
    fingerprint.

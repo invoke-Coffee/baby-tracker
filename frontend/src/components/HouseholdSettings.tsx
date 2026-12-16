@@ -10,6 +10,7 @@ const FEATURES: [keyof Settings['features'], string][] = [
   ['milk_stash', 'Milk stash (pumped milk minus breast-milk bottles; needs pumping)'],
   ['sleep', 'Sleep (naps and night sleep)'],
   ['diapers', 'Diapers'],
+  ['baths', 'Baths (the Bath button and last bath)'],
   ['medications', 'Medicines (the Meds quick-log and doses on the status strip)'],
   ['milestones', 'Milestones (CDC checklists on the Health tab)'],
 ]

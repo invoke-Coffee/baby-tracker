@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import { ensureChild, origin, signedIn, stopTimers } from './helpers'
 
-const ALL_ON = { milk_stash: true, medications: true, milestones: true, breastfeeding: true, bottles: true, pumping: true, sleep: true, diapers: true }
+const ALL_ON = { milk_stash: true, medications: true, milestones: true, breastfeeding: true, bottles: true, pumping: true, sleep: true, diapers: true, baths: true }
 
 async function features(request: APIRequestContext, baseURL: string, f: Partial<typeof ALL_ON>) {
   const res = await request.patch('/api/v1/settings', { headers: origin(baseURL), data: { features: { ...ALL_ON, ...f } } })

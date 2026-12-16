@@ -14,6 +14,7 @@ use crate::{
     db::{
         self, Ts,
         appointments::Appointment,
+        baths::Bath,
         diapers::Diaper,
         documents::Document,
         feeds::Feed,
@@ -41,6 +42,7 @@ pub enum Entry {
     Pump { id: Uuid, at: Ts, data: Pump },
     Dose { id: Uuid, at: Ts, data: Dose },
     Temperature { id: Uuid, at: Ts, data: Temperature },
+    Bath { id: Uuid, at: Ts, data: Bath },
     Measurement { id: Uuid, at: Ts, data: Measurement },
     Appointment { id: Uuid, at: Ts, data: Appointment },
     TestResult { id: Uuid, at: Ts, data: TestResult },
@@ -57,6 +59,7 @@ impl Entry {
             | Entry::Pump { at, id, .. }
             | Entry::Dose { at, id, .. }
             | Entry::Temperature { at, id, .. }
+            | Entry::Bath { at, id, .. }
             | Entry::Measurement { at, id, .. }
             | Entry::Appointment { at, id, .. }
             | Entry::TestResult { at, id, .. }
@@ -80,19 +83,21 @@ pub async fn timeline(
     // Each type's newest `limit` before the cursor; the merged top `limit` is
     // then exactly the next page.
     let c = Some(id);
-    let (diapers, feeds, sleeps, pumps, doses, temps, sizes, visits, results, docs, stash) = tokio::try_join!(
-        db::diapers::page(p, id, q.from, q.to, before, limit),
-        g::page::<Feed>(p, c, q.from, q.to, before, limit),
-        g::page::<Sleep>(p, c, q.from, q.to, before, limit),
-        g::page::<Pump>(p, None, q.from, q.to, before, limit),
-        g::page::<Dose>(p, c, q.from, q.to, before, limit),
-        g::page::<Temperature>(p, c, q.from, q.to, before, limit),
-        g::page::<Measurement>(p, c, q.from, q.to, before, limit),
-        g::page::<Appointment>(p, c, q.from, q.to, before, limit),
-        g::page::<TestResult>(p, c, q.from, q.to, before, limit),
-        g::page::<Document>(p, c, q.from, q.to, before, limit),
-        g::page::<Adjustment>(p, None, q.from, q.to, before, limit),
-    )?;
+    let (diapers, feeds, sleeps, pumps, doses, temps, baths, sizes, visits, results, docs, stash) =
+        tokio::try_join!(
+            db::diapers::page(p, id, q.from, q.to, before, limit),
+            g::page::<Feed>(p, c, q.from, q.to, before, limit),
+            g::page::<Sleep>(p, c, q.from, q.to, before, limit),
+            g::page::<Pump>(p, None, q.from, q.to, before, limit),
+            g::page::<Dose>(p, c, q.from, q.to, before, limit),
+            g::page::<Temperature>(p, c, q.from, q.to, before, limit),
+            g::page::<Bath>(p, c, q.from, q.to, before, limit),
+            g::page::<Measurement>(p, c, q.from, q.to, before, limit),
+            g::page::<Appointment>(p, c, q.from, q.to, before, limit),
+            g::page::<TestResult>(p, c, q.from, q.to, before, limit),
+            g::page::<Document>(p, c, q.from, q.to, before, limit),
+            g::page::<Adjustment>(p, None, q.from, q.to, before, limit),
+        )?;
     let mut items: Vec<Entry> = diapers
         .into_iter()
         .map(|d| Entry::Diaper {
@@ -121,6 +126,11 @@ pub async fn timeline(
             data: x,
         }))
         .chain(temps.into_iter().map(|x| Entry::Temperature {
+            id: x.id,
+            at: x.at(),
+            data: x,
+        }))
+        .chain(baths.into_iter().map(|x| Entry::Bath {
             id: x.id,
             at: x.at(),
             data: x,
@@ -191,6 +201,11 @@ pub enum Deleted {
         deleted_at: Ts,
         data: Temperature,
     },
+    Bath {
+        id: Uuid,
+        deleted_at: Ts,
+        data: Bath,
+    },
     Measurement {
         id: Uuid,
         deleted_at: Ts,
@@ -227,6 +242,7 @@ impl Deleted {
             | Deleted::Pump { deleted_at, .. }
             | Deleted::Dose { deleted_at, .. }
             | Deleted::Temperature { deleted_at, .. }
+            | Deleted::Bath { deleted_at, .. }
             | Deleted::Measurement { deleted_at, .. }
             | Deleted::Appointment { deleted_at, .. }
             | Deleted::TestResult { deleted_at, .. }
@@ -244,19 +260,21 @@ fn gone<R: Record>(r: &R) -> Ts {
 #[utoipa::path(operation_id = "timeline_trash", get, path = "/api/v1/trash", security(("session" = [])), responses((status = 200, body = Vec<Deleted>)))]
 pub async fn trash(State(state): State<AppState>) -> Result<Json<Vec<Deleted>>, AppError> {
     let p = &state.pool;
-    let (diapers, feeds, sleeps, pumps, doses, temps, sizes, visits, results, docs, stash) = tokio::try_join!(
-        db::diapers::trash(p, TRASH_DAYS),
-        g::trash::<Feed>(p, TRASH_DAYS),
-        g::trash::<Sleep>(p, TRASH_DAYS),
-        g::trash::<Pump>(p, TRASH_DAYS),
-        g::trash::<Dose>(p, TRASH_DAYS),
-        g::trash::<Temperature>(p, TRASH_DAYS),
-        g::trash::<Measurement>(p, TRASH_DAYS),
-        g::trash::<Appointment>(p, TRASH_DAYS),
-        g::trash::<TestResult>(p, TRASH_DAYS),
-        g::trash::<Document>(p, TRASH_DAYS),
-        g::trash::<Adjustment>(p, TRASH_DAYS),
-    )?;
+    let (diapers, feeds, sleeps, pumps, doses, temps, baths, sizes, visits, results, docs, stash) =
+        tokio::try_join!(
+            db::diapers::trash(p, TRASH_DAYS),
+            g::trash::<Feed>(p, TRASH_DAYS),
+            g::trash::<Sleep>(p, TRASH_DAYS),
+            g::trash::<Pump>(p, TRASH_DAYS),
+            g::trash::<Dose>(p, TRASH_DAYS),
+            g::trash::<Temperature>(p, TRASH_DAYS),
+            g::trash::<Bath>(p, TRASH_DAYS),
+            g::trash::<Measurement>(p, TRASH_DAYS),
+            g::trash::<Appointment>(p, TRASH_DAYS),
+            g::trash::<TestResult>(p, TRASH_DAYS),
+            g::trash::<Document>(p, TRASH_DAYS),
+            g::trash::<Adjustment>(p, TRASH_DAYS),
+        )?;
     let mut items: Vec<Deleted> = diapers
         .into_iter()
         .map(|d| Deleted::Diaper {
@@ -285,6 +303,11 @@ pub async fn trash(State(state): State<AppState>) -> Result<Json<Vec<Deleted>>, 
             data: x,
         }))
         .chain(temps.into_iter().map(|x| Deleted::Temperature {
+            id: x.id,
+            deleted_at: gone(&x),
+            data: x,
+        }))
+        .chain(baths.into_iter().map(|x| Deleted::Bath {
             id: x.id,
             deleted_at: gone(&x),
             data: x,

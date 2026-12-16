@@ -73,6 +73,9 @@ pub struct Features {
     #[serde(default = "on")]
     #[schema(required = true)]
     pub diapers: bool,
+    #[serde(default = "on")]
+    #[schema(required = true)]
+    pub baths: bool,
 }
 
 fn on() -> bool {

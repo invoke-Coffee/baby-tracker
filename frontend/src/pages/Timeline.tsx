@@ -17,7 +17,7 @@ import type { Queued } from '../outbox'
 
 type Row = { id: string; at: string; entry: Entry | null; pendingText?: string }
 
-const CREATE = /^\/api\/v1\/(diapers|feeds|sleeps|pumps|medication-doses|temperatures|measurements)(\/start)?$/
+const CREATE = /^\/api\/v1\/(diapers|feeds|sleeps|pumps|medication-doses|temperatures|baths|measurements)(\/start)?$/
 
 /** A queued create or start, described from its body. */
 function queuedRow(q: Queued, childId: string, fmt: Fmt): Row | null {
@@ -28,7 +28,7 @@ function queuedRow(q: Queued, childId: string, fmt: Fmt): Row | null {
   // A dose names its medicine, not the child; this child's medicines are in `fmt`.
   const med = m[1] === 'medication-doses' ? fmt.meds.get(String(b.medication_id)) : undefined
   if (m[1] === 'medication-doses' ? med?.child_id !== childId : m[1] !== 'pumps' && b.child_id !== childId) return null
-  const at = String(b.at ?? b.started_at ?? b.given_at ?? b.taken_at ?? b.measured_at ?? q.queuedAt)
+  const at = String(b.at ?? b.started_at ?? b.given_at ?? b.taken_at ?? b.bathed_at ?? b.measured_at ?? q.queuedAt)
   let text: string
   switch (m[1]) {
     case 'diapers':
@@ -50,6 +50,9 @@ function queuedRow(q: Queued, childId: string, fmt: Fmt): Row | null {
     }
     case 'temperatures':
       text = `Temperature · ${temperature(Number(b.temp_cc), fmt.temp)}`
+      break
+    case 'baths':
+      text = 'Bath'
       break
     default:
       text = 'Pump'

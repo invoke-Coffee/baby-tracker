@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useActions } from '../actions'
 import type { User } from '../api'
 import { useChild } from '../child'
+import { BathSheet } from '../components/BathSheet'
 import { DiaperSheet } from '../components/DiaperSheet'
 import { FeedSheet } from '../components/FeedSheet'
 import { MedsSheet } from '../components/MedsSheet'
@@ -15,7 +16,7 @@ import { useNames } from '../users'
 import { useOutbox } from '../sync'
 import { lastUsed } from '../bottle'
 
-type SheetName = 'diaper' | 'feed' | 'pump' | 'meds' | null
+type SheetName = 'diaper' | 'feed' | 'pump' | 'bath' | 'meds' | null
 
 export default function Home({ me }: { me: User }) {
   const { child, isPending } = useChild()
@@ -49,6 +50,8 @@ export default function Home({ me }: { me: User }) {
   const sleeping = timers.find((t) => t.type === 'sleep')
   const last = lastUsed(child.id, status.data, pending)
   const myPump = timers.find((t) => t.type === 'pump' && t.started_by === me.id)
+  // In two columns, the Meds button fills its own row only after an even number of buttons.
+  const buttons = [feedsOn, on.sleep || sleeping, on.diapers, on.pumping || myPump, on.baths].filter(Boolean).length
   const openPumpStop = (id: string) => {
     setStoppingPump(id)
     setSheet('pump')
@@ -88,7 +91,12 @@ export default function Home({ me }: { me: User }) {
             {myPump ? 'Stop pump' : 'Pump'}
           </button>
         )}
-        <button className="quick-btn wide" onClick={() => setSheet('meds')}>
+        {on.baths && (
+          <button className="quick-btn" onClick={() => setSheet('bath')}>
+            <span aria-hidden>🛁</span>Bath
+          </button>
+        )}
+        <button className={buttons % 2 ? 'quick-btn' : 'quick-btn wide'} onClick={() => setSheet('meds')}>
           <span aria-hidden>{medsOn ? '💊' : '🌡️'}</span>
           {medsOn ? 'Meds & temperature' : 'Temperature'}
         </button>
@@ -104,6 +112,7 @@ export default function Home({ me }: { me: User }) {
         startOn="meds"
       />
       <DiaperSheet open={sheet === 'diaper'} onClose={() => setSheet(null)} onSave={actions.diaper} />
+      <BathSheet open={sheet === 'bath'} onClose={() => setSheet(null)} onSave={actions.bath} />
       <FeedSheet
         open={sheet === 'feed'}
         onClose={() => setSheet(null)}

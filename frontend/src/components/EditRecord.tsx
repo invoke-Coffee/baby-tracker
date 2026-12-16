@@ -5,7 +5,7 @@ import { bottleMilk, bottleParts } from '../bottle'
 import { BottleMilkFields } from './BottleMilkFields'
 import { DiaperForm, type DiaperFields } from './DiaperSheet'
 import type { Diaper } from '../diapers'
-import { basePath, MEASURES, sideMinutes, type Appointment, type Dose, type Entry, type Feed, type Fmt, type Measurement, type Pump, type Sleep, type Temperature, type TestResult, type Document } from '../records'
+import { basePath, MEASURES, sideMinutes, type Appointment, type Dose, type Entry, type Feed, type Fmt, type Measurement, type Pump, type Sleep, type Temperature, type Bath, type TestResult, type Document } from '../records'
 import { invalidateRecords } from '../sync'
 import { useToast } from '../toast-context'
 import type { VolumeUnit } from '../units'
@@ -13,12 +13,13 @@ import { Note, Volume, When } from './Fields'
 import { inRange } from '../growth'
 import { LengthInput, SourcePick, WeightInput } from './MeasurementSheet'
 import { TemperatureForm } from './MedsSheet'
+import { BathForm } from './BathSheet'
 import { AppointmentForm, TestResultForm } from './VisitForms'
 import { DocumentEditForm } from './Documents'
 import { Sheet } from './Sheet'
 
-const TITLE = { diaper: 'Edit diaper', feed: 'Edit feed', sleep: 'Edit sleep', pump: 'Edit pump', dose: 'Edit dose', temperature: 'Edit temperature', measurement: 'Edit measurement', appointment: 'Edit visit', test_result: 'Edit test result', document: 'Edit document' } as const
-const NAME = { diaper: 'Diaper', feed: 'Feed', sleep: 'Sleep', pump: 'Pump', dose: 'Dose', temperature: 'Temperature', measurement: 'Measurement', appointment: 'Visit', test_result: 'Test result', document: 'Document' } as const
+const TITLE = { diaper: 'Edit diaper', feed: 'Edit feed', sleep: 'Edit sleep', pump: 'Edit pump', dose: 'Edit dose', temperature: 'Edit temperature', bath: 'Edit bath', measurement: 'Edit measurement', appointment: 'Edit visit', test_result: 'Edit test result', document: 'Edit document' } as const
+const NAME = { diaper: 'Diaper', feed: 'Feed', sleep: 'Sleep', pump: 'Pump', dose: 'Dose', temperature: 'Temperature', bath: 'Bath', measurement: 'Measurement', appointment: 'Visit', test_result: 'Test result', document: 'Document' } as const
 
 /** Edit or delete any timeline entry, with conflict handling and undo. */
 export function EditRecord({ entry, onClose, fmt }: { entry: Entry; onClose: () => void; fmt: Fmt }) {
@@ -90,6 +91,14 @@ export function EditRecord({ entry, onClose, fmt }: { entry: Entry; onClose: () 
           />
         )}
         {entry.type === 'dose' && <DoseForm dose={current as Dose} fmt={fmt} busy={busy} onSave={save.mutate} />}
+        {entry.type === 'bath' && (
+          <BathForm
+            initial={{ bathed_at: (current as Bath).bathed_at, note: (current as Bath).note ?? '' }}
+            submitLabel="Save changes"
+            busy={busy}
+            onSubmit={(b) => save.mutate({ bathed_at: b.bathed_at, note: b.note.trim() || null })}
+          />
+        )}
         {entry.type === 'temperature' && (
           <TemperatureForm
             unit={fmt.temp}
