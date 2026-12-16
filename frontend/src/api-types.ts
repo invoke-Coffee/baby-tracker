@@ -369,6 +369,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/baths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["baths_list"];
+        put?: never;
+        post: operations["baths_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/baths/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["baths_get"];
+        put?: never;
+        post?: never;
+        delete: operations["baths_delete"];
+        options?: never;
+        head?: never;
+        patch: operations["baths_update"];
+        trace?: never;
+    };
+    "/api/v1/baths/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["baths_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/children": {
         parameters: {
             query?: never;
@@ -1665,6 +1713,19 @@ export interface components {
             /** Format: double */
             p97: number;
         };
+        Bath: {
+            bathed_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            child_id: string;
+            created_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            created_by: string;
+            deleted_at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            id: string;
+            note?: string | null;
+            updated_at: components["schemas"]["Ts"];
+        };
         /** @enum {string} */
         Bucket: "day" | "week";
         /**
@@ -1777,6 +1838,14 @@ export interface components {
             provider?: string | null;
             reason?: string | null;
             visited_at: components["schemas"]["Ts"];
+        };
+        CreateBath: {
+            bathed_at?: components["schemas"]["Ts"] | null;
+            /** Format: uuid */
+            child_id: string;
+            /** Format: uuid */
+            id?: string | null;
+            note?: string | null;
         };
         CreateChild: {
             born_at: components["schemas"]["Ts"];
@@ -1985,6 +2054,13 @@ export interface components {
             /** @enum {string} */
             type: "temperature";
         } | {
+            data: components["schemas"]["Bath"];
+            deleted_at: components["schemas"]["Ts"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "bath";
+        } | {
             data: components["schemas"]["Measurement"];
             deleted_at: components["schemas"]["Ts"];
             /** Format: uuid */
@@ -2163,6 +2239,13 @@ export interface components {
             type: "temperature";
         } | {
             at: components["schemas"]["Ts"];
+            data: components["schemas"]["Bath"];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "bath";
+        } | {
+            at: components["schemas"]["Ts"];
             data: components["schemas"]["Measurement"];
             /** Format: uuid */
             id: string;
@@ -2211,6 +2294,7 @@ export interface components {
          *     cards and charts; records already logged stay on the timeline.
          */
         Features: {
+            baths: boolean;
             bottles: boolean;
             /** @description Missing means on: settings saved before these switches existed. */
             breastfeeding: boolean;
@@ -2490,6 +2574,22 @@ export interface components {
             }[];
             next_cursor?: string | null;
         };
+        Page_Bath: {
+            items: {
+                bathed_at: components["schemas"]["Ts"];
+                /** Format: uuid */
+                child_id: string;
+                created_at: components["schemas"]["Ts"];
+                /** Format: uuid */
+                created_by: string;
+                deleted_at?: components["schemas"]["Ts"] | null;
+                /** Format: uuid */
+                id: string;
+                note?: string | null;
+                updated_at: components["schemas"]["Ts"];
+            }[];
+            next_cursor?: string | null;
+        };
         Page_Diaper: {
             items: {
                 at: components["schemas"]["Ts"];
@@ -2598,6 +2698,13 @@ export interface components {
                 id: string;
                 /** @enum {string} */
                 type: "temperature";
+            } | {
+                at: components["schemas"]["Ts"];
+                data: components["schemas"]["Bath"];
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                type: "bath";
             } | {
                 at: components["schemas"]["Ts"];
                 data: components["schemas"]["Measurement"];
@@ -3207,6 +3314,7 @@ export interface components {
             active_timers: components["schemas"]["ActiveTimer"][];
             /** @description Amounts of recent bottles, most used first. */
             bottle_presets_ml: number[];
+            last_bath?: components["schemas"]["Bath"] | null;
             last_bottle?: components["schemas"]["Feed"] | null;
             last_diaper?: components["schemas"]["Diaper"] | null;
             last_feed?: components["schemas"]["Feed"] | null;
@@ -3354,6 +3462,11 @@ export interface components {
             reason?: string | null;
             updated_at: components["schemas"]["Ts"];
             visited_at?: components["schemas"]["Ts"] | null;
+        };
+        UpdateBath: {
+            bathed_at?: components["schemas"]["Ts"] | null;
+            note?: string | null;
+            updated_at: components["schemas"]["Ts"];
         };
         UpdateChild: {
             born_at?: components["schemas"]["Ts"] | null;
@@ -4313,6 +4426,218 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    baths_list: {
+        parameters: {
+            query: {
+                child_id: string;
+                /** @description Only entries at or after this time. */
+                from?: components["schemas"]["Ts"] | null;
+                /** @description Only entries before this time. */
+                to?: components["schemas"]["Ts"] | null;
+                /** @description Up to 200; default 50. */
+                limit?: number | null;
+                /** @description `next_cursor` from the previous page. */
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_Bath"];
+                };
+            };
+        };
+    };
+    baths_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBath"];
+            };
+        };
+        responses: {
+            /** @description Already logged with this id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bath"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bath"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    baths_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bath"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    baths_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    baths_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBath"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bath"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description edit_conflict, with details.current */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    baths_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bath"];
+                };
             };
             404: {
                 headers: {

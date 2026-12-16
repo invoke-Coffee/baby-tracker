@@ -141,6 +141,12 @@ const TABLES: &[Table] = &[
         ],
     },
     Table {
+        name: "baths",
+        from: "baths x WHERE x.child_id = $CHILD AND x.deleted_at IS NULL",
+        order: "x.bathed_at",
+        cols: &[("time", "x.bathed_at", T), ("note", "x.note", F)],
+    },
+    Table {
         name: "measurements",
         from: "measurements x WHERE x.child_id = $CHILD AND x.deleted_at IS NULL",
         order: "x.measured_at",

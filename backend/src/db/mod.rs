@@ -2,6 +2,7 @@
 
 pub mod appointments;
 pub mod audit;
+pub mod baths;
 pub mod children;
 pub mod diapers;
 pub mod documents;

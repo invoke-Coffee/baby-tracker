@@ -182,6 +182,7 @@ pub fn spawn_cleanup(pool: PgPool, upload_dir: std::path::PathBuf) {
                         + purge::<db::pumps::Pump>(&pool, days).await?
                         + purge::<db::medications::Dose>(&pool, days).await?
                         + purge::<db::temperatures::Temperature>(&pool, days).await?
+                        + purge::<db::baths::Bath>(&pool, days).await?
                         + purge::<db::measurements::Measurement>(&pool, days).await?
                         + purge::<db::test_results::TestResult>(&pool, days).await?
                         + purge::<db::stash::Adjustment>(&pool, days).await?

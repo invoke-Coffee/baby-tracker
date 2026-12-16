@@ -2,6 +2,7 @@
 
 pub mod appointments;
 pub mod auth;
+pub mod baths;
 pub mod children;
 pub mod diapers;
 pub mod documents;
@@ -82,6 +83,7 @@ pub const PUBLIC: &[(&str, &str)] = &[
         tests::list_types, tests::create_type, tests::update_type,
         tests::list_results, tests::create_result, tests::get_result, tests::update_result, tests::delete_result, tests::restore_result,
         temperatures::list, temperatures::create, temperatures::get, temperatures::update, temperatures::delete, temperatures::restore,
+        baths::list, baths::create, baths::get, baths::update, baths::delete, baths::restore,
         stats::sleep_total, stats::sleep_longest, stats::feed_intervals, stats::feed_times, stats::intake, stats::diapers, stats::temperature, stats::pumping,
     ),
     components(schemas(Health, Version, crate::error::ErrorBody, crate::error::ErrorDetail))
@@ -310,6 +312,12 @@ pub fn api(state: AppState) -> Router {
             "/api/v1/temperatures/{id}/restore",
             post(temperatures::restore),
         )
+        .route("/api/v1/baths", get(baths::list).post(baths::create))
+        .route(
+            "/api/v1/baths/{id}",
+            get(baths::get).patch(baths::update).delete(baths::delete),
+        )
+        .route("/api/v1/baths/{id}/restore", post(baths::restore))
         .route("/api/v1/sleeps", get(sleeps::list).post(sleeps::create))
         .route("/api/v1/sleeps/start", post(sleeps::start))
         .route(

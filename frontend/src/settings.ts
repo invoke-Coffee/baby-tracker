@@ -19,6 +19,7 @@ const ALL_ON: Features = {
   pumping: true,
   sleep: true,
   diapers: true,
+  baths: true,
   medications: true,
   milk_stash: true,
   milestones: true,
