@@ -1,6 +1,6 @@
 //! Export everything recorded for a child: JSON, or CSV files in a zip. The
 //! CSV is written by Postgres (`COPY ... CSV HEADER`), times in the household's
-//! zone as `YYYY-MM-DD HH:MM`, which spreadsheets read as dates.
+//! zone as `YYYY-MM-DD HH:MM ±HH:MM`.
 
 use axum::{
     Extension,
@@ -211,14 +211,16 @@ fn zone(name: &str) -> &str {
     }
 }
 
-fn select(t: &Table, child: Uuid, tz: Option<&str>) -> String {
+fn select(t: &Table, child: Uuid, csv: bool) -> String {
     let cols: Vec<String> = t
         .cols
         .iter()
-        .map(|(h, sql, time)| match (time, tz) {
-            (true, Some(tz)) => {
-                format!("to_char({sql} AT TIME ZONE '{tz}', 'YYYY-MM-DD HH24:MI') AS \"{h}\"")
-            }
+        .map(|(h, sql, time)| match (time, csv) {
+            // In the session's zone (the household's), with its offset, so
+            // the hour repeated when the clocks go back isn't ambiguous.
+            (true, true) => format!("to_char({sql}, 'YYYY-MM-DD HH24:MI TZH:TZM') AS \"{h}\""),
+            // Text a spreadsheet would run as a formula gets a leading quote.
+            (false, true) => format!("csv_safe(({sql})::text) AS \"{h}\""),
             _ => format!("{sql} AS \"{h}\""),
         })
         .collect();
@@ -282,7 +284,7 @@ pub async fn export(
             for t in TABLES {
                 let rows: String = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
                     "SELECT coalesce(json_agg(r), '[]')::text FROM ({}) r",
-                    select(t, child.id, None)
+                    select(t, child.id, false)
                 )))
                 .fetch_one(&mut *tx)
                 .await?;
@@ -293,11 +295,17 @@ pub async fn export(
         }
         Format::Csv => {
             let tzname = zone(&settings.time_zone);
+            // Safe to splice: zone() passes only valid IANA names.
+            sqlx::query(sqlx::AssertSqlSafe(format!(
+                "SET LOCAL TimeZone = '{tzname}'"
+            )))
+            .execute(&mut *tx)
+            .await?;
             let mut files = Vec::new();
             for t in TABLES {
                 let sql = format!(
                     "COPY ({}) TO STDOUT (FORMAT csv, HEADER)",
-                    select(t, child.id, Some(tzname))
+                    select(t, child.id, true)
                 );
                 // A byte-order mark, so Excel reads the file as UTF-8.
                 let mut csv = vec![0xEF, 0xBB, 0xBF];
@@ -309,7 +317,7 @@ pub async fn export(
                 files.push((format!("{}.csv", t.name), csv));
             }
             let readme = format!(
-                "Baby tracker export for {} on {}.\r\nTimes are local ({}), as YYYY-MM-DD HH:MM. Deleted records are left out.\r\nUploaded files aren't included: documents.csv lists them.\r\n",
+                "Baby tracker export for {} on {}.\r\nTimes are local ({}), as YYYY-MM-DD HH:MM with the UTC offset. Deleted records are left out.\r\nUploaded files aren't included: documents.csv lists them.\r\n",
                 child.name,
                 now.strftime("%Y-%m-%d %H:%M"),
                 settings.time_zone

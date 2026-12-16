@@ -178,7 +178,10 @@ async fn export_has_every_live_record_and_survives_awkward_text() {
     assert_eq!(rows[0], ["time", "kind", "color", "consistency", "note"]);
     assert_eq!(rows.len(), 2);
     // 08:15 UTC is 03:15 in Toronto (EST) on 2026-11-02.
-    assert_eq!(rows[1], ["2026-11-02 03:15", "both", "yellow", "", AWKWARD]);
+    assert_eq!(
+        rows[1],
+        ["2026-11-02 03:15 -05:00", "both", "yellow", "", AWKWARD]
+    );
     let temps = csv(std::str::from_utf8(
         &files
             .iter()

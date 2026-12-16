@@ -177,7 +177,7 @@ pub async fn intake(db: impl PgExecutor<'_>, q: &Query<'_>) -> sqlx::Result<Vec<
     run!(db, q, "bottles AS (
         SELECT days.b,
                coalesce(sum(f.breast_milk_ml - coalesce(f.leftover_ml, 0)::numeric * f.breast_milk_ml / f.amount_ml), 0) AS bm,
-               coalesce(sum(f.formula_ml - coalesce(f.leftover_ml, 0)::numeric * f.formula_ml / f.amount_ml), 0) AS fm
+               coalesce(sum(f.amount_ml - coalesce(f.leftover_ml, 0)), 0) AS drunk
         FROM days LEFT JOIN feeds f
           ON f.child_id = $1 AND f.deleted_at IS NULL AND f.kind = 'bottle'
          AND f.started_at >= days.ds AND f.started_at < days.de
@@ -192,7 +192,7 @@ pub async fn intake(db: impl PgExecutor<'_>, q: &Query<'_>) -> sqlx::Result<Vec<
         FROM days LEFT JOIN segs ON segs.started_at >= days.ds AND segs.started_at < days.de
         GROUP BY days.b
     )
-    SELECT to_char(b, 'YYYY-MM-DD') AS bucket, bm::int AS breast_milk_ml, fm::int AS formula_ml,
+    SELECT to_char(b, 'YYYY-MM-DD') AS bucket, round(bm)::int AS breast_milk_ml, (drunk - round(bm))::int AS formula_ml,
            round(breast.secs / 60)::int AS breast_minutes
     FROM bottles JOIN breast USING (b) ORDER BY b")
 }

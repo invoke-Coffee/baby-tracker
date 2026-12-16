@@ -67,7 +67,7 @@ pub async fn adjust(
     ApiJson(b): ApiJson<Adjust>,
 ) -> Result<(StatusCode, Json<Adjustment>), AppError> {
     enabled(&state).await?;
-    if b.delta_ml == 0 || b.delta_ml.abs() > 50_000 {
+    if b.delta_ml == 0 || b.delta_ml.unsigned_abs() > 50_000 {
         return Err(invalid("delta_ml", "between -50000 and 50000, not 0"));
     }
     let reason = b.reason.trim();

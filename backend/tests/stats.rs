@@ -47,7 +47,7 @@ fn rows(items: &[Value], keys: &[&str]) -> Vec<Vec<Value>> {
 const WEEK: &str = "from=2026-10-29&to=2026-11-04";
 
 async fn fall_week(t: &T) -> (String, String) {
-    let (c, child) = with_child(t).await;
+    let (c, child) = born_early(t).await;
     let sleep = |s: &str, e: &str| json!({"child_id": child, "started_at": s, "ended_at": e});
     // S1: Oct 30 21:00 -> Oct 31 05:30 EDT, across midnight: 180 + 330 min.
     post(
@@ -357,7 +357,7 @@ async fn diapers_by_local_day_and_by_week() {
 #[tokio::test]
 async fn the_spring_change_makes_a_23_hour_day() {
     let Some(t) = setup().await else { return };
-    let (c, child) = with_child(&t).await;
+    let (c, child) = born_early(&t).await;
     // Mar 7 23:00 EST -> Mar 8 07:00 EDT: 7 real hours, 60 + 360.
     post(&t, &c, "/api/v1/sleeps", json!({"child_id": child, "started_at": "2026-03-08T04:00:00Z", "ended_at": "2026-03-08T11:00:00Z"})).await;
     post(
@@ -401,7 +401,7 @@ async fn the_spring_change_makes_a_23_hour_day() {
 #[tokio::test]
 async fn ranges_are_checked() {
     let Some(t) = setup().await else { return };
-    let (c, child) = with_child(&t).await;
+    let (c, child) = born_early(&t).await;
     // Defaults: the last seven days, ending today.
     let (s, v, _) = req("GET", format!("/api/v1/children/{child}/stats/diapers"))
         .cookie(&c)
@@ -441,7 +441,7 @@ async fn ranges_are_checked() {
 #[tokio::test]
 async fn pumping_counts_sessions_and_amounts_and_tracks_the_stash() {
     let Some(t) = setup().await else { return };
-    let (c, child) = with_child(&t).await;
+    let (c, child) = born_early(&t).await;
     let pump = |s: &str, e: &str, amounts: Value| {
         let mut b = json!({"started_at": s, "ended_at": e});
         b.as_object_mut()
@@ -592,4 +592,17 @@ async fn intake_has_a_target_from_the_weight() {
     // (Rounded once for the week, so within 1 ml of the rounded days.)
     let week = weeks[1]["target_ml"].as_i64().unwrap();
     assert!((week - (554 + 570 + nov4)).abs() <= 1, "{week}");
+}
+
+/// A child born at the start of 2026, so these fixtures (from March on) come
+/// after the birth.
+async fn born_early(t: &T) -> (String, String) {
+    let (c, child) = with_child(t).await;
+    as_owner(
+        t,
+        "UPDATE children SET born_at = '2026-01-01T00:00:00Z' WHERE id = $1",
+        &child,
+    )
+    .await;
+    (c, child)
 }
