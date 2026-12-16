@@ -80,3 +80,12 @@ export function useFmt(childId: string | undefined): Fmt {
     [s, current.data, archived.data, tt.current.data, tt.archived.data],
   )
 }
+
+const FIELDS = ['time_zone', 'night_start', 'night_end', 'units', 'side_suggestion', 'timer_limits_minutes', 'features'] as const
+
+/** The fields of `f` that differ from `base`. */
+export function changedSettings(f: Settings, base: Settings): Partial<Settings> {
+  const out: Partial<Settings> = {}
+  for (const k of FIELDS) if (JSON.stringify(f[k]) !== JSON.stringify(base[k])) Object.assign(out, { [k]: f[k] })
+  return out
+}

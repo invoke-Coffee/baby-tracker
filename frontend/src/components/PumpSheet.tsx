@@ -8,7 +8,10 @@ import { TimePicks } from './TimePicks'
 
 type Amounts = { left_ml: number | null; right_ml: number | null; total_ml: number | null }
 
-/** Start a pump, stop one (`stopping` is its id) with amounts, or log a past one. */
+/** A pump being stopped: `ended_at` when it ended earlier than now. */
+export type Stopping = { id: string; started_at: string; ended_at?: string }
+
+/** Start a pump, stop one (`stopping`) with amounts, or log a past one. */
 export function PumpSheet({
   open,
   onClose,
@@ -21,7 +24,7 @@ export function PumpSheet({
   onClose: () => void
   actions: ReturnType<typeof useActions>
   unit: VolumeUnit
-  stopping: string | null
+  stopping: Stopping | null
   /** The milk stash, when the feature is on. */
   stashMl?: number
 }) {
@@ -39,7 +42,7 @@ export function PumpSheet({
           unit={unit}
           submit="Stop and save"
           onSave={(a) => {
-            void actions.stopPump(stopping, a)
+            void actions.stopPump(stopping.id, a, stopping.ended_at, stopping.started_at)
             close()
           }}
         />

@@ -4,8 +4,8 @@ import { medView, nextText, type MedView } from '../meds'
 import { doseAmount, METHODS, type MedStatus, type TempMethod, type Temperature } from '../records'
 import { useNow } from '../now'
 import { useOutbox } from '../sync'
-import { dayKey, since } from '../time'
-import { fromCc, temperature, toCc, type TempUnit } from '../units'
+import { ago, dayKey } from '../time'
+import { fromCc, temperature, toCc, unlessEdited, type TempUnit } from '../units'
 import { Note, When } from './Fields'
 import { Sheet } from './Sheet'
 
@@ -70,7 +70,7 @@ export function MedsSheet({
         <>
           {lastTemperature && (
             <p className="muted small">
-              Last: {temperature(lastTemperature.temp_cc, temp)}, {since(lastTemperature.taken_at)} ago
+              Last: {temperature(lastTemperature.temp_cc, temp)}, {ago(lastTemperature.taken_at)}
             </p>
           )}
           <TemperatureForm
@@ -106,7 +106,7 @@ function MedRow({ v, now, onGive }: { v: MedView; now: number; onGive: () => voi
               ? 'Done today'
               : 'Not yet today'
             : v.lastGivenAt
-              ? `Last ${since(v.lastGivenAt, now)} ago`
+              ? `Last ${ago(v.lastGivenAt, now)}`
               : 'Not given yet'}
           {v.pending && ' · waiting to send'}
         </div>
@@ -134,7 +134,8 @@ export function TemperatureForm({
   onSubmit: (t: TemperatureFields) => void
   busy?: boolean
 }) {
-  const [text, setText] = useState(initial?.temp_cc != null ? fromCc(initial.temp_cc, unit).toFixed(1) : '')
+  const shown = initial?.temp_cc != null ? fromCc(initial.temp_cc, unit).toFixed(1) : ''
+  const [text, setText] = useState(shown)
   const [method, setMethod] = useState<TempMethod>(initial?.method ?? 'armpit')
   const [at, setAt] = useState(() => initial?.taken_at ?? new Date().toISOString())
   const [note, setNote] = useState(initial?.note ?? '')
@@ -146,7 +147,8 @@ export function TemperatureForm({
       className="stack"
       onSubmit={(e) => {
         e.preventDefault()
-        if (ok) onSubmit({ temp_cc: toCc(value, unit), method, taken_at: at, note })
+        // Untouched, the stored value stays: re-reading "99.0" °F would move it.
+        if (ok) onSubmit({ temp_cc: unlessEdited(text, shown, initial?.temp_cc ?? 0, () => toCc(value, unit)), method, taken_at: at, note })
       }}
     >
       <label>

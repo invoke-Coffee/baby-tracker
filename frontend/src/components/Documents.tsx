@@ -1,3 +1,4 @@
+import { linkHost } from '../links'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { describe, send, sendForm } from '../api'
@@ -101,7 +102,7 @@ export function DocumentList({ docs, onEdit }: { docs: Document[]; onEdit: (d: D
               <strong>{d.title}</strong>
               <span className="muted small meta">
                 {new Date(d.dated_at).toLocaleDateString([], { dateStyle: 'medium' })}
-                {d.size_bytes ? ` · ${kb(d.size_bytes)}` : d.url ? ` · ${new URL(d.url).hostname}` : ''}
+                {d.size_bytes ? ` · ${kb(d.size_bytes)}` : d.url ? ` · ${linkHost(d.url)}` : ''}
               </span>
             </span>
           </a>

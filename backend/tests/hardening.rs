@@ -499,3 +499,156 @@ async fn the_app_pool_runs_without_jit() {
         .unwrap();
     assert_eq!(jit, "off");
 }
+
+#[tokio::test]
+async fn moving_a_breast_feeds_times_moves_its_sides() {
+    let Some(t) = setup().await else { return };
+    let (c, kid) = with_child(&t).await;
+    // A feed left running: left 10:00–10:15, right 10:15–12:00.
+    let (s, f) = call(
+        &t,
+        &c,
+        "POST",
+        "/api/v1/feeds",
+        Some(json!({"child_id": kid, "kind": "breast", "started_at": "2026-11-03T10:00:00Z", "ended_at": "2026-11-03T12:00:00Z",
+            "segments": [
+                {"side": "left", "started_at": "2026-11-03T10:00:00Z", "ended_at": "2026-11-03T10:15:00Z"},
+                {"side": "right", "started_at": "2026-11-03T10:15:00Z", "ended_at": "2026-11-03T12:00:00Z"}
+            ]})),
+    )
+    .await;
+    assert_eq!(s, 201, "{f}");
+    let id = f["id"].as_str().unwrap();
+    // It really ended at 10:30.
+    let (s, f) = call(
+        &t,
+        &c,
+        "PATCH",
+        format!("/api/v1/feeds/{id}"),
+        Some(json!({"updated_at": f["updated_at"], "ended_at": "2026-11-03T10:30:00Z"})),
+    )
+    .await;
+    assert_eq!(s, 200, "{f}");
+    assert_eq!(f["segments"][1]["ended_at"], "2026-11-03T10:30:00Z", "{f}");
+    // And started at 09:55: the first side starts with it.
+    let (s, f) = call(
+        &t,
+        &c,
+        "PATCH",
+        format!("/api/v1/feeds/{id}"),
+        Some(json!({"updated_at": f["updated_at"], "started_at": "2026-11-03T09:55:00Z"})),
+    )
+    .await;
+    assert_eq!(s, 200, "{f}");
+    assert_eq!(
+        f["segments"][0]["started_at"], "2026-11-03T09:55:00Z",
+        "{f}"
+    );
+    // Shortened to before the second side: that side goes.
+    let (s, f) = call(
+        &t,
+        &c,
+        "PATCH",
+        format!("/api/v1/feeds/{id}"),
+        Some(json!({"updated_at": f["updated_at"], "ended_at": "2026-11-03T10:10:00Z"})),
+    )
+    .await;
+    assert_eq!(s, 200, "{f}");
+    let segs = f["segments"].as_array().unwrap();
+    assert_eq!(segs.len(), 1, "{f}");
+    assert_eq!(segs[0]["ended_at"], "2026-11-03T10:10:00Z", "{f}");
+}
+
+#[tokio::test]
+async fn the_milk_stash_is_off_while_pumping_is() {
+    let Some(t) = setup().await else { return };
+    let c = login(&t, "admin", ADMIN_PW).await;
+    let (_, st) = call(&t, &c, "GET", "/api/v1/settings", None).await;
+    let mut features = st["features"].clone();
+    features["pumping"] = json!(false);
+    let (s, v) = call(
+        &t,
+        &c,
+        "PATCH",
+        "/api/v1/settings",
+        Some(json!({"features": features})),
+    )
+    .await;
+    assert_eq!(s, 200, "{v}");
+    let (s, v) = call(&t, &c, "GET", "/api/v1/milk-stash", None).await;
+    assert_eq!(
+        (s, v["error"]["code"].as_str()),
+        (404, Some("feature_disabled")),
+        "{v}"
+    );
+    let (s, _) = call(
+        &t,
+        &c,
+        "POST",
+        "/api/v1/milk-stash/adjust",
+        Some(json!({"delta_ml": 100, "reason": "x"})),
+    )
+    .await;
+    assert_eq!(s, 404);
+}
+
+#[tokio::test]
+async fn household_settings_edits_conflict_like_records_do() {
+    let Some(t) = setup().await else { return };
+    let c = login(&t, "admin", ADMIN_PW).await;
+    let (_, st) = call(&t, &c, "GET", "/api/v1/settings", None).await;
+    let seen = st["updated_at"].clone();
+    let (s, v) = call(
+        &t,
+        &c,
+        "PATCH",
+        "/api/v1/settings",
+        Some(json!({"updated_at": seen, "night_start": "20:00"})),
+    )
+    .await;
+    assert_eq!(s, 200, "{v}");
+    // A second admin, still looking at the old settings.
+    let (s, v) = call(
+        &t,
+        &c,
+        "PATCH",
+        "/api/v1/settings",
+        Some(json!({"updated_at": seen, "night_end": "06:00"})),
+    )
+    .await;
+    assert_eq!(
+        (s, v["error"]["code"].as_str()),
+        (409, Some("edit_conflict")),
+        "{v}"
+    );
+    assert_eq!(
+        v["error"]["details"]["current"]["night_start"], "20:00",
+        "{v}"
+    );
+}
+
+#[tokio::test]
+async fn a_link_must_parse_as_a_url() {
+    let Some(t) = setup().await else { return };
+    let (c, kid) = with_child(&t).await;
+    for bad in ["https://[x", "http://exa mple.com", "https://:80"] {
+        let (s, v) = call(
+            &t,
+            &c,
+            "POST",
+            format!("/api/v1/children/{kid}/documents"),
+            Some(json!({"title": "Clinic", "url": bad})),
+        )
+        .await;
+        assert_eq!(s, 422, "{bad}: {v}");
+    }
+    let (s, v) = call(
+        &t,
+        &c,
+        "POST",
+        format!("/api/v1/children/{kid}/documents"),
+        Some(json!({"title": "Clinic", "url": "https://clinic.example/results?id=4"})),
+    )
+    .await;
+    assert_eq!(s, 201, "{v}");
+}

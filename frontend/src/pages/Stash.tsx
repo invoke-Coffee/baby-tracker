@@ -84,11 +84,24 @@ function AdjustForm({ mode, totalMl, onDone }: { mode: 'out' | 'correct'; totalM
   const n = Number(amount.replace(',', '.'))
   const ml = amount.trim() === '' || !Number.isFinite(n) || n < 0 ? null : toMl(n, unit)
   const delta = ml == null ? null : mode === 'out' ? -ml : ml - totalMl
+  const toast = useToast()
   const save = useMutation({
-    mutationFn: () => send('POST', '/api/v1/milk-stash/adjust', { id: crypto.randomUUID(), delta_ml: delta, reason: reason.trim() }),
-    onSuccess: () => {
+    mutationFn: () => send<{ id: string }>('POST', '/api/v1/milk-stash/adjust', { id: crypto.randomUUID(), delta_ml: delta, reason: reason.trim() }),
+    onSuccess: (a) => {
       invalidateRecords(qc)
       onDone()
+      toast({
+        message: 'Stash updated',
+        actions: [
+          {
+            label: 'Undo',
+            run: () =>
+              void send('DELETE', `/api/v1/milk-stash/adjustments/${a.id}`)
+                .then(() => invalidateRecords(qc))
+                .catch((e: unknown) => toast({ message: `Couldn’t undo: ${describe(e)}` })),
+          },
+        ],
+      })
     },
   })
   return (

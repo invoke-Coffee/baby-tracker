@@ -7,7 +7,7 @@ import { BathSheet } from '../components/BathSheet'
 import { DiaperSheet } from '../components/DiaperSheet'
 import { FeedSheet } from '../components/FeedSheet'
 import { MedsSheet } from '../components/MedsSheet'
-import { PumpSheet } from '../components/PumpSheet'
+import { PumpSheet, type Stopping } from '../components/PumpSheet'
 import { StatusStrip } from '../components/StatusStrip'
 import { TimerBanner } from '../components/TimerBanner'
 import { useFeatures, useTempUnit, useVolumeUnit } from '../settings'
@@ -29,7 +29,7 @@ export default function Home({ me }: { me: User }) {
   const names = useNames()
   const { status, timers } = useTimers(child?.id, me.id)
   const [sheet, setSheet] = useState<SheetName>(null)
-  const [stoppingPump, setStoppingPump] = useState<string | null>(null)
+  const [stoppingPump, setStoppingPump] = useState<Stopping | null>(null)
   const pending = useOutbox().pending
 
   if (isPending) return <p className="center muted">Loading…</p>
@@ -52,8 +52,8 @@ export default function Home({ me }: { me: User }) {
   const myPump = timers.find((t) => t.type === 'pump' && t.started_by === me.id)
   // In two columns, the Meds button fills its own row only after an even number of buttons.
   const buttons = [feedsOn, on.sleep || sleeping, on.diapers, on.pumping || myPump, on.baths].filter(Boolean).length
-  const openPumpStop = (id: string) => {
-    setStoppingPump(id)
+  const openPumpStop = (s: Stopping) => {
+    setStoppingPump(s)
     setSheet('pump')
   }
 
@@ -63,7 +63,7 @@ export default function Home({ me }: { me: User }) {
         <h1>{child.name}</h1>
       </header>
       <StatusStrip childId={child.id} status={status.data} timers={timers} unit={unit} temp={temp} names={names} myId={me.id} />
-      <TimerBanner timers={timers} actions={actions} names={names} onStopPump={(t) => openPumpStop(t.id)} />
+      <TimerBanner timers={timers} actions={actions} names={names} onStopPump={(t, ended_at) => openPumpStop({ id: t.id, started_at: t.started_at, ended_at })} />
       <div className="quick">
         {feedsOn && (
           <button className="quick-btn" onClick={() => setSheet('feed')}>
@@ -74,7 +74,7 @@ export default function Home({ me }: { me: User }) {
         {(on.sleep || sleeping) && (
           <button
             className={sleeping ? 'quick-btn on' : 'quick-btn'}
-            onClick={() => (sleeping ? actions.stopSleep(sleeping.id) : actions.startSleep())}
+            onClick={() => (sleeping ? actions.stopSleep(sleeping.id, undefined, sleeping.started_at) : actions.startSleep())}
           >
             <span aria-hidden>{sleeping ? '☀️' : '🌙'}</span>
             {sleeping ? 'Woke up' : 'Sleep'}
@@ -86,7 +86,7 @@ export default function Home({ me }: { me: User }) {
           </button>
         )}
         {(on.pumping || myPump) && (
-          <button className="quick-btn" onClick={() => (myPump ? openPumpStop(myPump.id) : setSheet('pump'))}>
+          <button className="quick-btn" onClick={() => (myPump ? openPumpStop({ id: myPump.id, started_at: myPump.started_at }) : setSheet('pump'))}>
             <span aria-hidden>🥛</span>
             {myPump ? 'Stop pump' : 'Pump'}
           </button>

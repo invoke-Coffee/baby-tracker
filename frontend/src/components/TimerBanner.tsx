@@ -30,15 +30,16 @@ export function TimerBanner({
   timers: Timer[]
   actions: ReturnType<typeof useActions>
   names: Map<string, string>
-  onStopPump: (t: Timer) => void
+  onStopPump: (t: Timer, endedAt?: string) => void
 }) {
   const now = useSecond()
   const [ending, setEnding] = useState<Timer | null>(null)
   const [endAt, setEndAt] = useState<string | undefined>(undefined)
   if (timers.length === 0) return null
   const stop = (t: Timer, at?: string) => {
-    if (t.type === 'sleep') void actions.stopSleep(t.id, at)
-    else if (t.type === 'feed') void actions.stopFeed(t.id, at)
+    if (t.type === 'sleep') void actions.stopSleep(t.id, at, t.started_at)
+    else if (t.type === 'feed') void actions.stopFeed(t.id, at, t.started_at)
+    else onStopPump(t, at)
   }
   return (
     <section className="timers" aria-label="Running timers">
@@ -86,11 +87,11 @@ export function TimerBanner({
               <button
                 className="primary"
                 onClick={() => {
-                  if (t.type === 'pump') onStopPump(t)
-                  else if (t.overdue) {
+                  if (t.overdue) {
                     setEndAt(undefined)
                     setEnding(t)
-                  } else stop(t)
+                  } else if (t.type === 'pump') onStopPump(t)
+                  else stop(t)
                 }}
               >
                 Stop
@@ -107,8 +108,14 @@ export function TimerBanner({
               while ago, pick when.
             </p>
             <TimePicks label="Ended" minutes={[10, 20, 30]} value={endAt} onChange={setEndAt} />
+            {endAt && endAt < ending.started_at && (
+              <p className="error" role="alert">
+                That’s before it started.
+              </p>
+            )}
             <button
               className="primary"
+              disabled={!!endAt && endAt < ending.started_at}
               onClick={() => {
                 stop(ending, endAt)
                 setEnding(null)

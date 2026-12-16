@@ -237,6 +237,17 @@ pub fn weight_on(weights: &[Weighed], age: i64, sex: Sex, ga: Option<i32>) -> Op
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn growth_and_milestones_stop_correcting_on_the_same_day() {
+        let born: jiff::civil::Date = "2026-01-01".parse().unwrap();
+        for days in [729_i64, 730, 731, 732] {
+            let today = born + jiff::Span::new().days(days);
+            let m = crate::domain::milestones::age(born, today, Some(220));
+            let (_, g) = reading_age(days, Some(220));
+            assert_eq!(m.corrected_days.is_some(), g, "day {days}");
+        }
+    }
+
     use super::*;
 
     #[test]

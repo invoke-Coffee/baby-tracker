@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { describe, send, type User } from '../api'
-import { useSettings, type Settings } from '../settings'
+import { ApiError, describe, send, type User } from '../api'
+import { changedSettings, useSettings, type Settings } from '../settings'
 
 const FEATURES: [keyof Settings['features'], string][] = [
   ['breastfeeding', 'Breastfeeding (timed feeds at the breast)'],
@@ -20,12 +20,11 @@ const ZONES: string[] = (Intl as unknown as { supportedValuesOf?: (k: string) =>
 /** Household settings: everyone sees them, admins change them. */
 export function HouseholdSettings({ me }: { me: User }) {
   const s = useSettings()
-  // Here, not in the form: the form remounts when the saved settings come back,
-  // and "Saved." has to outlive that.
   const save = useSave()
   if (!s.data) return null
-  return <Form key={s.data.updated_at} settings={s.data} admin={me.is_admin} save={save} />
+  return <Form settings={s.data} admin={me.is_admin} save={save} />
 }
+
 
 function useSave() {
   const qc = useQueryClient()
@@ -41,7 +40,17 @@ function useSave() {
 }
 
 function Form({ settings, admin, save }: { settings: Settings; admin: boolean; save: ReturnType<typeof useSave> }) {
+  // `base` is what the form was loaded from. A change from another phone
+  // replaces it only while nothing here is being edited; a save sends just the
+  // changed fields, and the server refuses it if `base` is out of date.
+  const [base, setBase] = useState(settings)
   const [f, setF] = useState(settings)
+  const [conflict, setConflict] = useState(false)
+  const editing = Object.keys(changedSettings(f, base)).length > 0
+  if (settings.updated_at !== base.updated_at && (!editing || Object.keys(changedSettings(f, settings)).length === 0)) {
+    setBase(settings)
+    setF(settings)
+  }
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => {
     save.reset()
     setF({ ...f, [k]: v })
@@ -67,8 +76,21 @@ function Form({ settings, admin, save }: { settings: Settings; admin: boolean; s
         className="stack"
         onSubmit={(e) => {
           e.preventDefault()
-          const { time_zone, night_start, night_end, units, side_suggestion, timer_limits_minutes, features } = f
-          save.mutate({ time_zone, night_start, night_end, units, side_suggestion, timer_limits_minutes, features })
+          setConflict(false)
+          save.mutate(
+            { updated_at: base.updated_at, ...changedSettings(f, base) },
+            {
+              onError: (err) => {
+                if (err instanceof ApiError && err.code === 'edit_conflict') {
+                  const current = err.details.current as Settings
+                  setBase(current)
+                  setF(current)
+                  setConflict(true)
+                  save.reset()
+                }
+              },
+            },
+          )
         }}
       >
         <label>
@@ -169,6 +191,7 @@ function Form({ settings, admin, save }: { settings: Settings; admin: boolean; s
         )}
         {save.isSuccess && <p className="ok">Saved.</p>}
         {save.isError && <p className="error">{describe(save.error)}</p>}
+        {conflict && <p className="notice">Someone else changed these settings just now. Here they are; make your change again.</p>}
       </form>
     </section>
   )

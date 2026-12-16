@@ -8,7 +8,7 @@ import { useActions } from '../actions'
 import { describeDiaper, type Kind } from '../diapers'
 import { bottleTotal } from '../bottle'
 import { describeEntry, doseAmount, entryNote, MEASURES, measureValue, sideLabel, type Entry, type Fmt, type MeasurementType, type Side } from '../records'
-import { useFeatures, useFmt } from '../settings'
+import { useFeatures, useFmt, useSettings } from '../settings'
 import { useOutbox } from '../sync'
 import { clock, dayKey, dayLabel } from '../time'
 import { temperature, volume } from '../units'
@@ -81,6 +81,8 @@ export default function Timeline() {
   const [editing, setEditing] = useState<Entry | null>(null)
   const [pastSleep, setPastSleep] = useState(false)
   const sleepOn = useFeatures().sleep
+  // Days and times in the household's zone, like stats and trends.
+  const tz = useSettings().data?.time_zone
 
   if (!child) return <p className="center muted">No child yet.</p>
   const server = (pages.data?.pages ?? []).flatMap((p) => p.items)
@@ -92,8 +94,8 @@ export default function Timeline() {
 
   const days: { key: string; label: string; rows: Row[] }[] = []
   for (const r of rows) {
-    const key = dayKey(r.at)
-    if (days.at(-1)?.key !== key) days.push({ key, label: dayLabel(r.at), rows: [] })
+    const key = dayKey(r.at, tz)
+    if (days.at(-1)?.key !== key) days.push({ key, label: dayLabel(r.at, undefined, tz), rows: [] })
     days.at(-1)!.rows.push(r)
   }
 
@@ -112,7 +114,7 @@ export default function Timeline() {
             {d.rows.map((r) => (
               <li key={r.id}>
                 <button data-id={r.id} className={`entry ${r.entry?.type ?? ''}`} disabled={!r.entry} onClick={() => r.entry && setEditing(r.entry)}>
-                  <span className="when">{clock(r.at)}</span>
+                  <span className="when">{clock(r.at, tz)}</span>
                   <span className="what">
                     {r.entry ? describeEntry(r.entry, fmt) : r.pendingText}
                     {r.entry && entryNote(r.entry) && <span className="muted small"> · {entryNote(r.entry)}</span>}

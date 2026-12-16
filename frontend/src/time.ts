@@ -9,23 +9,30 @@ export function since(iso: string, now = Date.now()): string {
   return h % 24 ? `${d} d ${h % 24} h` : `${d} d`
 }
 
-export function clock(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+/** "5 min ago", or "just now". */
+export function ago(iso: string, now = Date.now()): string {
+  const s = since(iso, now)
+  return s === 'just now' ? s : `${s} ago`
 }
 
-/** Local calendar day, as a stable key and a label ("Today", "Yesterday", "Mon 24 Nov"). */
-export function dayKey(iso: string): string {
-  const d = new Date(iso)
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
+/** The time of day, in `tz` (the household's zone) when given, else the phone's. */
+export function clock(iso: string, tz?: string): string {
+  return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: tz })
 }
 
-export function dayLabel(iso: string, now = new Date()): string {
-  const key = dayKey(iso)
-  if (key === dayKey(now.toISOString())) return 'Today'
-  const y = new Date(now)
-  y.setDate(y.getDate() - 1)
-  if (key === dayKey(y.toISOString())) return 'Yesterday'
-  return new Date(iso).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })
+/** The calendar day (`YYYY-MM-DD`) in `tz` when given, else the phone's zone. */
+export function dayKey(iso: string, tz?: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
+}
+
+/** "Today", "Yesterday", "Mon 24 Nov", by the day in `tz` (or the phone's zone). */
+export function dayLabel(iso: string, now = new Date(), tz?: string): string {
+  const key = dayKey(iso, tz)
+  const today = dayKey(now.toISOString(), tz)
+  if (key === today) return 'Today'
+  const [y, m, d] = today.split('-').map(Number)
+  if (key === new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10)) return 'Yesterday'
+  return new Date(iso).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', timeZone: tz })
 }
 
 /** For <input type="datetime-local">, in local time. */

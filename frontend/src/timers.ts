@@ -60,3 +60,8 @@ export function useTimers(childId: string | undefined, me: string) {
   const timers = childId ? mergeTimers(status.data?.active_timers ?? [], pending, childId, me) : []
   return { status, timers }
 }
+
+/** The "N min earlier" steps that keep a stop after its start. */
+export function earlierSteps(from: string, notBefore?: string): number[] {
+  return [5, 10, 15].filter((m) => !notBefore || Date.parse(from) - m * 60_000 >= Date.parse(notBefore))
+}

@@ -103,7 +103,9 @@ fn link(u: &str) -> Result<String, AppError> {
             if !r.is_empty()
                 && !r.starts_with('/')
                 && u.len() <= 2000
-                && !u.chars().any(|c| c.is_whitespace() || c.is_control()) =>
+                && !u.chars().any(|c| c.is_whitespace() || c.is_control())
+                // Browsers parse it with the WHATWG rules, as the url crate does.
+                && url::Url::parse(u).is_ok_and(|p| p.host_str().is_some_and(|h| !h.is_empty())) =>
         {
             Ok(u.to_owned())
         }

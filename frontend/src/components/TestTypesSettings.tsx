@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { describe, send } from '../api'
 import type { Reading, TestType } from '../records'
 import { useTestTypes } from '../settings'
-import { slug } from '../slug'
+import { slug, uniqueKey } from '../slug'
+import { parseNum } from '../units'
 
 type R = { key: string; label: string; result_kind: Reading['result_kind']; unit: string; low: string; high: string; options: Reading['options']; isNew: boolean }
 
@@ -24,7 +25,7 @@ const toR = (r: Reading): R => ({
   isNew: false,
 })
 const blankR = (): R => ({ key: '', label: '', result_kind: 'number', unit: '', low: '', high: '', options: null, isNew: true })
-const num = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')))
+const num = (s: string) => parseNum(s) ?? null
 
 function readingsBody(rs: R[]) {
   const used = new Set<string>()
@@ -123,12 +124,16 @@ function TypeForm({ type, onDone, onCancel }: { type: TestType | null; onDone: (
   const [name, setName] = useState(type?.name ?? '')
   const [description, setDescription] = useState(type?.description ?? '')
   const [rs, setRs] = useState<R[]>(() => (type ? type.readings.map(toR) : [blankR()]))
+  const all = useTestTypes()
+  // Archived tests keep their keys too.
+  const taken = [...(all.current.data ?? []), ...(all.archived.data ?? [])].map((t) => t.key)
+  const badNumber = rs.some((r) => r.result_kind !== 'pass_fail' && (parseNum(r.low) === undefined || parseNum(r.high) === undefined))
   const save = useMutation({
     mutationFn: () => {
       const body = { name: name.trim(), description: description.trim() || null, readings: readingsBody(rs) }
       return type
         ? send('PATCH', `/api/v1/test-types/${type.id}`, { updated_at: type.updated_at, ...body })
-        : send('POST', '/api/v1/test-types', { key: slug(name) || 'test', ...body })
+        : send('POST', '/api/v1/test-types', { key: uniqueKey(name, taken), ...body })
     },
     onSuccess: onDone,
   })
@@ -138,12 +143,12 @@ function TypeForm({ type, onDone, onCancel }: { type: TestType | null; onDone: (
       className="stack"
       onSubmit={(e) => {
         e.preventDefault()
-        save.mutate()
+        if (!badNumber) save.mutate()
       }}
     >
       <label>
         Name
-        <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+        <input required autoFocus maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <label>
         Description (optional)
@@ -194,9 +199,10 @@ function TypeForm({ type, onDone, onCancel }: { type: TestType | null; onDone: (
           Add a reading
         </button>
       )}
+      {badNumber && <p className="error">A normal range needs numbers, like 4.5.</p>}
       {save.isError && <p className="error">{describe(save.error)}</p>}
       <div className="btns">
-        <button type="submit" className="primary" disabled={save.isPending}>
+        <button type="submit" className="primary" disabled={save.isPending || badNumber}>
           {type ? 'Save test' : 'Add test'}
         </button>
         <button type="button" onClick={onCancel}>

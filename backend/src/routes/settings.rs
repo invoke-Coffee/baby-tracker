@@ -18,6 +18,9 @@ use crate::{
 /// Only the fields present change.
 #[derive(Deserialize, utoipa::ToSchema)]
 pub struct UpdateSettings {
+    /// The `updated_at` the change was made against. When given and the
+    /// settings have changed since, the answer is 409 `edit_conflict`.
+    pub updated_at: Option<db::Ts>,
     pub time_zone: Option<String>,
     /// `HH:MM`.
     pub night_start: Option<String>,
@@ -54,6 +57,9 @@ pub async fn update(
         .execute(&mut *tx)
         .await?;
     let old = db::settings::get(&mut *tx).await?;
+    if b.updated_at.is_some_and(|seen| seen != old.updated_at) {
+        return Err(super::record::conflict(old));
+    }
     let mut s = old.clone();
     if let Some(tz) = b.time_zone {
         TimeZone::get(&tz)

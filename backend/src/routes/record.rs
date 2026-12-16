@@ -75,15 +75,20 @@ where
     }
 }
 
+/// 409 `edit_conflict`, with the current version for the client to merge.
+pub fn conflict<R: Serialize>(current: R) -> AppError {
+    AppError::ConflictWith {
+        code: "edit_conflict",
+        message: "someone changed this entry; here is the current version",
+        details: json!({ "current": current }),
+    }
+}
+
 pub fn edited<R: Serialize>(e: Edit<R>) -> Result<R, AppError> {
     match e {
         Edit::Done(r) => Ok(r),
         Edit::NotFound => Err(AppError::NotFound),
-        Edit::Conflict(current) => Err(AppError::ConflictWith {
-            code: "edit_conflict",
-            message: "someone changed this entry; here is the current version",
-            details: json!({ "current": current }),
-        }),
+        Edit::Conflict(current) => Err(conflict(current)),
         Edit::Invalid(field, msg) => Err(invalid(field, msg)),
     }
 }

@@ -39,7 +39,9 @@ pub struct Adjust {
 }
 
 async fn enabled(state: &AppState) -> Result<(), AppError> {
-    if db::settings::get(&state.pool).await?.features.milk_stash {
+    // The stash is filled by pumping: off with it.
+    let f = db::settings::get(&state.pool).await?.features;
+    if f.milk_stash && f.pumping {
         Ok(())
     } else {
         Err(AppError::FeatureDisabled)

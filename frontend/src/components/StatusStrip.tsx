@@ -124,7 +124,7 @@ export function StatusStrip({
       const m = v.status.medication
       if (m.daily) return { id: m.id, text: `${m.name}: ${v.givenToday ? 'done today' : 'not yet today'}`, warn: !v.givenToday }
       const last = v.lastGivenAt ? `${m.name} ${ago(v.lastGivenAt, now)}` : m.name
-      return { id: m.id, text: v.nextAt ? `${last} · ${nextText(v.nextAt, now).toLowerCase()}` : last, warn: false }
+      return { id: m.id, text: v.nextAt ? `${last} · ${nextText(v.nextAt, now, 'next')}` : last, warn: false }
     })
   const t = status?.last_temperature
   const recentTemp = t && now - Date.parse(t.taken_at) < 24 * 3600_000 ? t : null
