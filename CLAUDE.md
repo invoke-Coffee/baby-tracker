@@ -1,7 +1,7 @@
 # baby-tracker
 
 Self-hosted baby tracker: Rust (axum, sqlx) serving a React PWA, on Postgres 17.
-The design is `docs/design.md`; the iteration plan, with findings, is `docs/plan.md`.
+The design is `docs/design.md`.
 
 ## Layout
 
@@ -10,7 +10,9 @@ The design is `docs/design.md`; the iteration plan, with findings, is `docs/plan
 - `frontend/`: Vite + React + TS. `src/api-types.ts` is generated from `openapi.json`.
 - `migrations/`: forward-only SQL, run at startup as the schema owner.
 - `deploy/initdb/`: first-start script that creates the app role.
-- `.forgejo/workflows/`: `ci.yml` (every push), `image.yml` (main and `v*` tags).
+- `data/who/`: the WHO growth tables are downloaded by `just who`, not committed.
+- `.forgejo/workflows/` and `.github/workflows/`: the same `ci.yml` (every push) and
+  `image.yml` (main and `v*` tags) for each forge. Change both together.
 
 ## Rules
 
@@ -22,4 +24,6 @@ The design is `docs/design.md`; the iteration plan, with findings, is `docs/plan
 - Keep the CSP strict: no inline scripts, no third-party origins. Anything that loads a
   script URL goes through the Trusted Types `default` policy in `src/trusted-types.ts`.
 - Logs never contain passwords, tokens or health details.
-- Deploys happen from the deployment repository, never by hand on the host.
+- This repository is published: no hostnames, IPs, names or other private details in
+  code, docs, tests or commit messages. Deploys are configured outside it, never by hand
+  on the host.

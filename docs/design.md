@@ -355,7 +355,7 @@ Events sent while a phone's stream is closed (iOS closes it when the app is in t
 
 - **Seed test types:** bilirubin (number, with method TcB or TSB, and no normal range; see "Test results"), blood glucose (number), pulse oximetry (right hand and foot readings, plus pass or fail), metabolic blood spot screen (pass or fail), hearing screen (pass or fail for each ear), and Apgar score (0 to 10, at 1 and 5 minutes).
 - **Extending tests:** test types are data, not code. Each type has a name, unit, result kind (number, pass or fail, or score), optional sub-readings (such as left and right ear), and an optional normal range. New types are added in the app with no schema change. The seed list is a data file loaded at startup.
-- **Growth percentiles:** the WHO growth standard tables are bundled as data files (`data/who/*.csv`) and embedded in the server binary, which calculates percentiles from them. (Changed 2026-11-24 from loading them into Postgres: they never change and nothing queries them in SQL.)
+- **Growth percentiles:** the WHO growth standard tables are downloaded from the WHO at build time (`data/who/fetch.sh`, checked by SHA-256) and embedded in the server binary, which calculates percentiles from them. (Changed 2026-11-24 from loading them into Postgres: they never change and nothing queries them in SQL.)
 - **Child's sex:** required, because the WHO curves differ by sex.
 - **Birth time and gestational age:** stored on the child, because bilirubin is read against age in hours and a preterm baby's percentiles use corrected age.
 
@@ -644,7 +644,7 @@ A test is one `test_types` row plus one or more `test_type_readings`. Bilirubin 
 
 ```sql
 -- The WHO growth tables (L, M, S by day, sex and indicator) are embedded in the
--- server binary from data/who/*.csv, not stored here.
+-- server binary from data/who/*.txt, not stored here.
 
 CREATE TABLE milestones (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

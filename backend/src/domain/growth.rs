@@ -1,6 +1,7 @@
 //! WHO growth percentiles. The WHO tables give L, M and S for each day of age;
 //! a measurement becomes a z-score with the LMS formula, and a percentile from
-//! the normal distribution. The tables are embedded from `data/who/*.csv`.
+//! the normal distribution. The tables are embedded from `data/who/*.txt`, which
+//! `data/who/fetch.sh` (`just who`) downloads from the WHO.
 //!
 //! Weight follows the WHO's "restricted application" beyond ±3 SD (its
 //! distribution is skewed, so the LMS tail is replaced with a straight line
@@ -42,19 +43,20 @@ struct Table {
     female: Vec<Lms>,
 }
 
-fn parse(csv: &str) -> Table {
+/// The WHO's tab-separated `sex age l m s`, sex 1 male and 2 female.
+fn parse(tsv: &str) -> Table {
     let mut t = Table {
         male: vec![],
         female: vec![],
     };
-    for line in csv.lines().skip(1).filter(|l| !l.is_empty()) {
-        let f: Vec<&str> = line.split(',').collect();
+    for line in tsv.lines().skip(1).map(str::trim).filter(|l| !l.is_empty()) {
+        let f: Vec<&str> = line.split('\t').collect();
         let lms = Lms {
             l: f[2].parse().unwrap(),
             m: f[3].parse().unwrap(),
             s: f[4].parse().unwrap(),
         };
-        let v = if f[0] == "male" {
+        let v = if f[0] == "1" {
             &mut t.male
         } else {
             &mut t.female
@@ -79,14 +81,12 @@ fn table(i: Indicator) -> &'static Table {
     static H: OnceLock<Table> = OnceLock::new();
     match i {
         Indicator::Weight => {
-            W.get_or_init(|| parse(include_str!("../../../data/who/weight_for_age.csv")))
+            W.get_or_init(|| parse(include_str!("../../../data/who/weianthro.txt")))
         }
         Indicator::Length => {
-            L.get_or_init(|| parse(include_str!("../../../data/who/length_for_age.csv")))
+            L.get_or_init(|| parse(include_str!("../../../data/who/lenanthro.txt")))
         }
-        Indicator::Head => {
-            H.get_or_init(|| parse(include_str!("../../../data/who/head_for_age.csv")))
-        }
+        Indicator::Head => H.get_or_init(|| parse(include_str!("../../../data/who/hcanthro.txt"))),
     }
 }
 

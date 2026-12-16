@@ -12,7 +12,9 @@ jobs:
     container:
       image: docker:29.1-cli
     env:
-      IMAGE: git.example.com/owner/baby-tracker
+      # The public clone URL; github.server_url is the runner's internal address.
+      REPO_URL: ${{ github.event.repository.clone_url }}
+      OWNER: ${{ github.repository_owner }}
     steps:
       - name: Find the daemon
         run: |
@@ -25,10 +27,15 @@ jobs:
             fi
           done
           echo "no Docker daemon reachable"; exit 1
+      - name: Image name
+        run: |
+          h="${REPO_URL#*://}"; h="${h%%/*}"
+          echo "REGISTRY=$h" >> "$GITHUB_ENV"
+          echo "IMAGE=$h/${{ github.repository }}" >> "$GITHUB_ENV"
       - name: Check out
         run: |
           apk add -q --no-cache git
-          git clone -q "https://x:${{ secrets.GITHUB_TOKEN }}@git.example.com/${{ github.repository }}.git" src
+          git clone -q "https://x:${{ secrets.GITHUB_TOKEN }}@${REPO_URL#*://}" src
           cd src && git checkout -q "${{ github.sha }}"
       - name: Tags
         run: |
@@ -42,7 +49,7 @@ jobs:
           REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
         run: |
           [ -n "$REGISTRY_TOKEN" ] || { echo "REGISTRY_TOKEN secret is not set for this repo"; exit 1; }
-          echo "$REGISTRY_TOKEN" | docker login git.example.com -u owner --password-stdin
+          echo "$REGISTRY_TOKEN" | docker login "$REGISTRY" -u "$OWNER" --password-stdin
       - name: Build and push
         run: |
           docker buildx create --name ci --driver docker-container --use >/dev/null
