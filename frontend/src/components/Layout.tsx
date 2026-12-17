@@ -5,6 +5,7 @@ import { useNightPalette } from '../night'
 import type { Queued } from '../outbox'
 import { invalidateRecords, useLiveUpdates, useOutbox, useOutboxWiring } from '../sync'
 import { useToast } from '../toast-context'
+import { ChildPicker } from './ChildPicker'
 
 const TABS = [
   { to: '/', label: 'Home', icon: '⌂' },
@@ -43,7 +44,10 @@ export function Layout({ children }: { children: ReactNode }) {
           {waiting > 0 && ` ${waiting} ${waiting === 1 ? 'entry' : 'entries'} waiting to send.`}
         </div>
       )}
-      <div className="content">{children}</div>
+      <div className="content">
+        <ChildPicker />
+        {children}
+      </div>
       <nav className="tabs" aria-label="Main">
         {TABS.map((t) => (
           <NavLink key={t.to} to={t.to} end className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>

@@ -23,11 +23,15 @@ export function ChildrenSettings({ me }: { me: User }) {
   const qc = useQueryClient()
   const children = useChildren()
   const [editing, setEditing] = useState<Child | null>(null)
+  const [adding, setAdding] = useState(false)
   const refresh = () => qc.invalidateQueries({ queryKey: ['children'] })
   const add = useMutation({
     mutationFn: (f: Fields) =>
       call(api.POST('/api/v1/children', { body: { name: f.name, born_at: fromLocalInput(f.born), sex: f.sex, gestational_age_days: gestation(f) } })),
-    onSuccess: refresh,
+    onSuccess: () => {
+      setAdding(false)
+      refresh()
+    },
   })
   const list = children.data ?? []
   return (
@@ -51,12 +55,16 @@ export function ChildrenSettings({ me }: { me: User }) {
           </li>
         ))}
       </ul>
-      {me.is_admin && list.length === 0 && (
-        <>
-          <h3>Add your baby</h3>
-          <ChildForm initial={blank} submitLabel="Add" busy={add.isPending} error={add.error} onSubmit={(f) => add.mutate(f)} />
-        </>
-      )}
+      {me.is_admin &&
+        (list.length === 0 || adding ? (
+          <>
+            <h3>{list.length === 0 ? 'Add your baby' : 'Add another child'}</h3>
+            <ChildForm initial={blank} submitLabel="Add" busy={add.isPending} error={add.error} onSubmit={(f) => add.mutate(f)} />
+            {adding && <button onClick={() => setAdding(false)}>Cancel</button>}
+          </>
+        ) : (
+          <button onClick={() => setAdding(true)}>Add another child</button>
+        ))}
       <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing ? `Edit ${editing.name}` : ''}>
         {editing && (
           <EditChild
