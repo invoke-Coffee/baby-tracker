@@ -205,7 +205,21 @@ pub async fn callback(
         return Ok((jar, Redirect::to("/settings?oidc=linked#sign-in-with")).into_response());
     }
 
-    let Some(mut user) = find_or_link(&state, &claims, ip).await? else {
+    let found = find_or_link(&state, &claims, ip).await?;
+    if let Some(u) = found.as_ref().filter(|u| u.disabled) {
+        return Ok((
+            jar,
+            refuse(
+                &state,
+                ip,
+                "disabled",
+                format!("{} is disabled", u.username),
+            )
+            .await?,
+        )
+            .into_response());
+    }
+    let Some(mut user) = found else {
         return Ok((
             jar,
             refuse(

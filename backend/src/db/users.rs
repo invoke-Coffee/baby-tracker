@@ -9,9 +9,12 @@ pub struct User {
     pub display_name: String,
     pub email: Option<String>,
     pub is_admin: bool,
+    /// Can't sign in; kept so their records still name them.
+    pub disabled: bool,
 }
 
-const COLS: &str = "id, username, display_name, email, is_admin";
+const COLS: &str =
+    "id, username, display_name, email, is_admin, disabled_at IS NOT NULL AS disabled";
 
 pub async fn count(db: impl PgExecutor<'_>) -> sqlx::Result<i64> {
     sqlx::query_scalar("SELECT count(*) FROM users")
@@ -20,7 +23,7 @@ pub async fn count(db: impl PgExecutor<'_>) -> sqlx::Result<i64> {
 }
 
 pub async fn admin_count(db: impl PgExecutor<'_>) -> sqlx::Result<i64> {
-    sqlx::query_scalar("SELECT count(*) FROM users WHERE is_admin")
+    sqlx::query_scalar("SELECT count(*) FROM users WHERE is_admin AND disabled_at IS NULL")
         .fetch_one(db)
         .await
 }
@@ -54,7 +57,7 @@ pub async fn for_login(
         password_hash: Option<String>,
     }
     let row: Option<Row> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "SELECT {COLS}, password_hash FROM users WHERE username = lower($1)"
+        "SELECT {COLS}, password_hash FROM users WHERE username = lower($1) AND disabled_at IS NULL"
     )))
     .bind(username)
     .fetch_optional(db)
@@ -90,6 +93,7 @@ pub struct Changes<'a> {
     pub email: Option<Option<&'a str>>,
     pub password_hash: Option<&'a str>,
     pub is_admin: Option<bool>,
+    pub disabled: Option<bool>,
 }
 
 pub async fn update(
@@ -102,7 +106,8 @@ pub async fn update(
            display_name = COALESCE($2, display_name),
            email = CASE WHEN $3 THEN $4 ELSE email END,
            password_hash = COALESCE($5, password_hash),
-           is_admin = COALESCE($6, is_admin)
+           is_admin = COALESCE($6, is_admin),
+           disabled_at = CASE WHEN $7 THEN coalesce(disabled_at, now()) WHEN NOT $7 THEN NULL ELSE disabled_at END
          WHERE id = $1 RETURNING {COLS}"
     )))
     .bind(id)
@@ -111,6 +116,7 @@ pub async fn update(
     .bind(c.email.flatten())
     .bind(c.password_hash)
     .bind(c.is_admin)
+    .bind(c.disabled)
     .fetch_optional(db)
     .await
 }

@@ -351,7 +351,8 @@ async fn check(
     let changed = passkey.update_credential(&result) == Some(true);
     db::passkeys::used(&state.pool, id, changed.then_some(&passkey)).await?;
     match db::users::get(&state.pool, user_id).await? {
-        Some(user) => Ok(Ok((user, id))),
+        Some(user) if !user.disabled => Ok(Ok((user, id))),
+        Some(_) => Ok(Err("user disabled".into())),
         None => Ok(Err("user gone".into())),
     }
 }

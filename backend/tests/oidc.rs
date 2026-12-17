@@ -611,3 +611,55 @@ async fn an_unreachable_provider_only_affects_its_button() {
         (503, Some("oidc_unavailable"))
     );
 }
+
+#[tokio::test]
+async fn a_disabled_person_cant_sign_in_through_the_provider() {
+    let p = Provider::start().await;
+    let Some(t) = with_oidc(oidc_config(&p)).await else {
+        return;
+    };
+    let admin = login(&t, "admin", ADMIN_PW).await;
+    add_user(&t, &admin, "sam", None).await;
+    let s = start(&t).await;
+    let (to, _) = finish(
+        &t,
+        &p,
+        &s,
+        claims(
+            &p,
+            &s,
+            json!({"sub": "sam-sub", "preferred_username": "sam"}),
+        ),
+    )
+    .await;
+    assert_eq!(to, "/");
+    let (_, users, _) = req("GET", "/api/v1/users").cookie(&admin).send(&t).await;
+    let sam = users
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|u| u["username"] == "sam")
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let (st, _, _) = req("PATCH", format!("/api/v1/users/{sam}"))
+        .cookie(&admin)
+        .json(json!({"disabled": true}))
+        .send(&t)
+        .await;
+    assert_eq!(st, 200);
+    let s = start(&t).await;
+    let (to, cookie) = finish(
+        &t,
+        &p,
+        &s,
+        claims(
+            &p,
+            &s,
+            json!({"sub": "sam-sub", "preferred_username": "sam"}),
+        ),
+    )
+    .await;
+    assert_eq!((to.as_str(), cookie), ("/login?oidc_error=disabled", None));
+}
