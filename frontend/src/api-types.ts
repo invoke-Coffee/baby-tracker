@@ -3612,6 +3612,11 @@ export interface components {
         UpdateUser: {
             /** @description Required when changing your own password. */
             current_password?: string | null;
+            /**
+             * @description Admins only, not for yourself. Disabling ends the user's sessions and
+             *     stops every way of signing in; enabling lets them back.
+             */
+            disabled?: boolean | null;
             display_name?: string | null;
             email?: string | null;
             /** @description Admins only. */
@@ -3636,6 +3641,8 @@ export interface components {
             title?: string | null;
         };
         User: {
+            /** @description Can't sign in; kept so their records still name them. */
+            disabled: boolean;
             display_name: string;
             email?: string | null;
             /** Format: uuid */

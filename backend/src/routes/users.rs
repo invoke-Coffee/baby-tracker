@@ -38,6 +38,9 @@ pub struct UpdateUser {
     pub current_password: Option<String>,
     /// Admins only.
     pub is_admin: Option<bool>,
+    /// Admins only, not for yourself. Disabling ends the user's sessions and
+    /// stops every way of signing in; enabling lets them back.
+    pub disabled: Option<bool>,
 }
 
 /// Tell "absent" (None) from "null" (Some(None)).
@@ -181,8 +184,14 @@ pub async fn update(
     if !is_self {
         me.require_admin()?;
     }
-    if b.is_admin.is_some() {
+    if b.is_admin.is_some() || b.disabled.is_some() {
         me.require_admin()?;
+    }
+    if is_self && b.disabled == Some(true) {
+        return Err(crate::error::invalid(
+            "disabled",
+            "you can't disable yourself",
+        ));
     }
     let email = b
         .email
@@ -239,6 +248,7 @@ pub async fn update(
         email,
         password_hash: hash.as_deref(),
         is_admin: b.is_admin,
+        disabled: b.disabled,
     };
     let user = db::users::update(&mut *tx, id, changes)
         .await
@@ -257,8 +267,13 @@ pub async fn update(
     if b.is_admin.is_some() {
         fields.push("is_admin");
     }
+    if b.disabled.is_some() {
+        fields.push("disabled");
+    }
     let mut ended = 0;
-    if hash.is_some() {
+    if b.disabled == Some(true) {
+        ended = db::sessions::delete_others(&mut *tx, id, None).await?;
+    } else if hash.is_some() {
         let keep = is_self.then_some(me.session_id.as_str());
         ended = db::sessions::delete_others(&mut *tx, id, keep).await?;
     }

@@ -17,7 +17,8 @@ pub struct Identity {
 }
 
 const COLS: &str = "id, issuer, email, linked_at, last_used_at";
-const USER: &str = "u.id, u.username, u.display_name, u.email, u.is_admin";
+const USER: &str =
+    "u.id, u.username, u.display_name, u.email, u.is_admin, u.disabled_at IS NOT NULL AS disabled";
 
 pub async fn list(db: impl PgExecutor<'_>, user_id: Uuid) -> sqlx::Result<Vec<Identity>> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
@@ -149,7 +150,7 @@ pub async fn create_user(
         "INSERT INTO users (username, display_name, email, password_hash, is_admin)
          VALUES (lower($1), $2, $3, NULL, false)
          ON CONFLICT DO NOTHING
-         RETURNING id, username, display_name, email, is_admin",
+         RETURNING id, username, display_name, email, is_admin, false AS disabled",
     )
     .bind(username)
     .bind(display_name)

@@ -383,3 +383,35 @@ async fn passkeys_are_off_when_the_origin_cannot_be_a_relying_party() {
     let state = baby_tracker::AppState::new(t.pool.clone(), config);
     assert!(state.passkeys.is_none());
 }
+
+#[tokio::test]
+async fn a_disabled_persons_passkey_is_refused() {
+    let Some(t) = setup().await else { return };
+    let admin = login(&t, "admin", ADMIN_PW).await;
+    let (s, v, _) = req("POST", "/api/v1/users")
+        .cookie(&admin)
+        .json(json!({"username": "carol", "display_name": "Carol", "password": "carol long password"}))
+        .send(&t)
+        .await;
+    assert_eq!(s, 201, "{v}");
+    let carol = login(&t, "carol", "carol long password").await;
+    let mut phone = Authenticator::new(11);
+    let (s, info) = register(&t, &carol, &mut phone, "phone").await;
+    assert_eq!(s, 201, "{info}");
+    let (s, _, _) = req(
+        "PATCH",
+        format!("/api/v1/users/{}", v["id"].as_str().unwrap()),
+    )
+    .cookie(&admin)
+    .json(json!({"disabled": true}))
+    .send(&t)
+    .await;
+    assert_eq!(s, 200);
+    let ch = start_login(&t).await;
+    let (s, b, _) = finish_login(&t, &ch, phone.get(&ch["options"])).await;
+    assert_eq!(
+        (s, b["error"]["code"].as_str()),
+        (401, Some("passkey_failed")),
+        "{b}"
+    );
+}

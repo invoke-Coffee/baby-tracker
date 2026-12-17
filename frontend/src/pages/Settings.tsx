@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { api, call, describe, type User } from '../api'
 import { deviceName } from '../device'
 import { ChildrenSettings } from '../components/ChildrenSettings'
+import { PersonSheet } from '../components/PersonSheet'
 import { DeviceSettings } from '../components/DeviceSettings'
 import { HouseholdSettings } from '../components/HouseholdSettings'
 import { MedicationsSettings } from '../components/MedicationsSettings'
@@ -29,7 +30,7 @@ export default function Settings({ me }: { me: User }) {
       <PasskeysSettings />
       <OidcSettings />
       <Sessions />
-      {me.is_admin && <Users />}
+      {me.is_admin && <Users me={me} />}
       <RecentlyDeleted />
       <SignOut />
     </main>
@@ -184,8 +185,9 @@ function Sessions() {
   )
 }
 
-function Users() {
+function Users({ me }: { me: User }) {
   const qc = useQueryClient()
+  const [editing, setEditing] = useState<User | null>(null)
   const users = useQuery({ queryKey: ['users'], queryFn: () => call(api.GET('/api/v1/users')) })
   const [form, setForm] = useState({ username: '', display_name: '', password: '', is_admin: false })
   const add = useMutation({
@@ -204,10 +206,17 @@ function Users() {
             <div>
               <strong>{u.display_name}</strong> <span className="muted">@{u.username}</span>
               {u.is_admin && <span className="tag">Admin</span>}
+              {u.disabled && <span className="tag">Disabled</span>}
             </div>
+            {u.id !== me.id && (
+              <button aria-label={`Edit ${u.display_name}`} onClick={() => setEditing(u)}>
+                Edit
+              </button>
+            )}
           </li>
         ))}
       </ul>
+      <PersonSheet user={editing} onClose={() => setEditing(null)} />
       <h3>Add someone</h3>
       <form
         className="stack"

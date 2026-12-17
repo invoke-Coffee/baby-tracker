@@ -142,6 +142,30 @@ pub async fn update(
         b.gestational_age_days.flatten(),
     )?;
     let mut tx = state.pool.begin().await?;
+    // The birth can't move after anything already logged for the child.
+    if let Some(born) = b.born_at {
+        let first: Option<Ts> = sqlx::query_scalar(
+            "SELECT min(t) FROM (
+               SELECT min(at) AS t FROM diapers WHERE child_id = $1
+               UNION ALL SELECT min(started_at) FROM feeds WHERE child_id = $1
+               UNION ALL SELECT min(started_at) FROM sleeps WHERE child_id = $1
+               UNION ALL SELECT min(bathed_at) FROM baths WHERE child_id = $1
+               UNION ALL SELECT min(taken_at) FROM temperatures WHERE child_id = $1
+               UNION ALL SELECT min(given_at) FROM medication_doses WHERE child_id = $1
+               UNION ALL SELECT min(measured_at) FROM measurements WHERE child_id = $1
+               UNION ALL SELECT min(taken_at) FROM test_results WHERE child_id = $1
+             ) x",
+        )
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await?;
+        if first.is_some_and(|f| f.0 < born.0 - jiff::SignedDuration::from_mins(5)) {
+            return Err(invalid(
+                "born_at",
+                "something is already logged before that time",
+            ));
+        }
+    }
     let child = db::children::update(
         &mut *tx,
         id,

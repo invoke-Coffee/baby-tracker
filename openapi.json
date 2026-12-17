@@ -7,7 +7,7 @@
       "name": "MIT",
       "identifier": "MIT"
     },
-    "version": "0.23.0"
+    "version": "0.24.0"
   },
   "paths": {
     "/api/v1/appointments": {
@@ -14565,6 +14565,13 @@
             ],
             "description": "Required when changing your own password."
           },
+          "disabled": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Admins only, not for yourself. Disabling ends the user's sessions and\nstops every way of signing in; enabling lets them back."
+          },
           "display_name": {
             "type": [
               "string",
@@ -14655,9 +14662,14 @@
           "id",
           "username",
           "display_name",
-          "is_admin"
+          "is_admin",
+          "disabled"
         ],
         "properties": {
+          "disabled": {
+            "type": "boolean",
+            "description": "Can't sign in; kept so their records still name them."
+          },
           "display_name": {
             "type": "string"
           },

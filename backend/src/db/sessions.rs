@@ -39,10 +39,10 @@ pub async fn touch(pool: &PgPool, id: &str, days: i64) -> sqlx::Result<Option<(U
         stale: bool,
     }
     let row: Option<Row> = sqlx::query_as(
-        "SELECT u.id, u.username, u.display_name, u.email, u.is_admin,
+        "SELECT u.id, u.username, u.display_name, u.email, u.is_admin, false AS disabled,
                 s.last_used_at < now() - interval '1 minute' AS stale
          FROM sessions s JOIN users u ON u.id = s.user_id
-         WHERE s.id = $1 AND s.expires_at > now()",
+         WHERE s.id = $1 AND s.expires_at > now() AND u.disabled_at IS NULL",
     )
     .bind(id)
     .fetch_optional(pool)
